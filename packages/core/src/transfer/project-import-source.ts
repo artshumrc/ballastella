@@ -1,4 +1,4 @@
-import { ALIGNMENT_DIRECTORY, alignmentPath } from '../alignment/alignment.js';
+import { alignmentPath } from '../alignment/alignment.js';
 import { imageDirectory, imageInfoPath } from '../project/image-files.js';
 import { layerReferences, type Layer } from '../project/layer.js';
 import {
@@ -60,23 +60,9 @@ export interface ProjectImportSource {
 	files(): AsyncIterable<ClosureFile>;
 }
 
-type ImportSourceRefusal =
-	| 'unsafe-path'
-	| 'no-project-file'
-	| 'malformed-project-file'
-	| 'duplicate-entry'
-	| 'missing-annotation'
-	| 'missing-image'
-	| 'incomplete-image'
-	| 'missing-alignment'
-	| 'incomplete';
-
 export class ImportSourceRefusedError extends Error {
 	override readonly name = 'ImportSourceRefusedError';
-	constructor(
-		readonly refusal: ImportSourceRefusal,
-		message: string
-	) {
+	constructor(message: string) {
 		super(`${message} Nothing has been added to your Workspace.`);
 	}
 }
@@ -89,10 +75,6 @@ export interface OfferedFile {
 interface UnmetClosureReference {
 	readonly reference: ClosurePath;
 	readonly layer: string;
-	readonly refusal: Extract<
-		ImportSourceRefusal,
-		'missing-annotation' | 'missing-image' | 'incomplete-image'
-	>;
 }
 
 export function parseImportedProjectFile(bytes: Bytes): ProjectFile {
@@ -101,7 +83,6 @@ export function parseImportedProjectFile(bytes: Bytes): ProjectFile {
 	} catch (cause) {
 		if (cause instanceof ProjectFormatTooNewError) throw cause;
 		throw new ImportSourceRefusedError(
-			'malformed-project-file',
 			`The ${PROJECT_FILE_NAME} in this source could not be read as a Ballastella Project: ` +
 				`${messageOf(cause).replace(/\.$/, '')}.`
 		);
@@ -169,22 +150,18 @@ export function gatherProjectClosure(
 		for (const reference of layerReferences(layer)) {
 			if (reference === '') continue;
 			if (own.has(reference)) paths.add(reference);
-			else unmet.push({ reference, layer: named, refusal: 'missing-annotation' });
+			else unmet.push({ reference, layer: named });
 		}
 
 		if (layer.kind !== 'map' || layer.imageId === '' || taken.has(layer.imageId)) continue;
 		const directory = imageDirectory(layer.imageId);
 		const files = byImage.get(layer.imageId) ?? [];
 		if (files.length === 0) {
-			unmet.push({ reference: `${directory}/`, layer: named, refusal: 'missing-image' });
+			unmet.push({ reference: `${directory}/`, layer: named });
 			continue;
 		}
 		if (!imageDescriptionPaths(layer.imageId).some((path) => files.includes(path))) {
-			unmet.push({
-				reference: imageInfoPath(layer.imageId),
-				layer: named,
-				refusal: 'incomplete-image'
-			});
+			unmet.push({ reference: imageInfoPath(layer.imageId), layer: named });
 			continue;
 		}
 		taken.add(layer.imageId);
@@ -207,13 +184,11 @@ export function createProjectImportSource(input: {
 	for (const offer of input.offered) {
 		if (unsafeArchivePathReason(offer.path, 'Project') !== null) {
 			throw new ImportSourceRefusedError(
-				'unsafe-path',
 				`This source holds an entry that would not stay inside the Project: “${offer.path}”.`
 			);
 		}
 		if (declared.has(offer.path)) {
 			throw new ImportSourceRefusedError(
-				'duplicate-entry',
 				`This source holds “${offer.path}” more than once, so which copy of it belongs to the ` +
 					`Project cannot be decided. Everything else in it is read against ${PROJECT_FILE_NAME}, ` +
 					`so going on would be guessing.`
@@ -234,14 +209,12 @@ export function createProjectImportSource(input: {
 						.map((one) => `“${one.reference}”`)
 						.join(', ')}.`;
 		throw new ImportSourceRefusedError(
-			first.refusal,
 			`This Project needs “${first.reference}”, which the Layer “${first.layer}” is drawn from, and ` +
 				`the source does not hold it.${rest}`
 		);
 	}
 	if (!paths.includes(PROJECT_FILE_NAME)) {
 		throw new ImportSourceRefusedError(
-			'no-project-file',
 			`This source holds no ${PROJECT_FILE_NAME} for the Project it names.`
 		);
 	}
@@ -267,7 +240,6 @@ async function* deliver(
 	const first = [...outstanding].sort()[0];
 	if (first === undefined) return;
 	throw new ImportSourceRefusedError(
-		first.startsWith(`${ALIGNMENT_DIRECTORY}/`) ? 'missing-alignment' : 'incomplete',
 		`This source listed “${first}” and then did not hand it over, so the Project would arrive ` +
 			`incomplete. ${
 				outstanding.size === 1 ? 'It' : `${outstanding.size} of its files`
@@ -283,7 +255,6 @@ export async function readReviewWorkspaceSource(options: {
 	const directory = mark.directory;
 	if (directory === '') {
 		throw new ImportSourceRefusedError(
-			'no-project-file',
 			`This review copy does not record which Project it holds, so it was interrupted before the ` +
 				`Project was complete.`
 		);
@@ -292,7 +263,6 @@ export async function readReviewWorkspaceSource(options: {
 	const projectFileBytes = await readIfPresent(store, projectFilePath(directory));
 	if (projectFileBytes === null) {
 		throw new ImportSourceRefusedError(
-			'no-project-file',
 			`This review copy holds no ${PROJECT_FILE_NAME} for “${directory}”.`
 		);
 	}
@@ -328,14 +298,9 @@ export interface ReviewDestination {
 
 export type OpenReviewDestination = (preferredName: string) => Promise<ReviewDestination>;
 
-type ReviewDestinationRefusal = 'no-origin' | 'gone' | 'unreachable' | 'permission-denied';
-
 export class ReviewDestinationUnavailableError extends Error {
 	override readonly name = 'ReviewDestinationUnavailableError';
-	constructor(
-		readonly refusal: ReviewDestinationRefusal,
-		message: string
-	) {
+	constructor(message: string) {
 		super(`${message} Nothing has been Imported, and this review copy is still here.`);
 	}
 }
@@ -343,7 +308,6 @@ export class ReviewDestinationUnavailableError extends Error {
 export function reviewImportOrigin(mark: ReviewMark): ReviewOrigin {
 	if (mark.origin !== null) return mark.origin;
 	throw new ReviewDestinationUnavailableError(
-		'no-origin',
 		`This review copy does not record which of your Workspaces it was opened from, so there is no ` +
 			`one Workspace to Import ${describeReviewSubject(mark)} into — and Ballastella will not ` +
 			`choose one for you. Go back to your own Workspace and Import the file or the link there ` +
@@ -353,7 +317,7 @@ export function reviewImportOrigin(mark: ReviewMark): ReviewOrigin {
 
 export function refuseReviewDestination(
 	origin: ReviewOrigin,
-	refusal: Exclude<ReviewDestinationRefusal, 'no-origin'>
+	refusal: 'gone' | 'unreachable' | 'permission-denied'
 ): never {
 	const named = origin.backing === 'folder' ? `the folder “${origin.name}”` : `“${origin.name}”`;
 	const because = {
@@ -362,7 +326,6 @@ export function refuseReviewDestination(
 		'permission-denied': `and Ballastella was not given permission to write there.`
 	};
 	throw new ReviewDestinationUnavailableError(
-		refusal,
 		`This review copy was opened from ${named}, ${because[refusal]}`
 	);
 }

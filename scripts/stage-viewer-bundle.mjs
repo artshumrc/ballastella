@@ -31,19 +31,11 @@ if (!existsSync(viewerBuild)) {
 	process.exit(1);
 }
 
-function filesUnder(directory) {
-	const found = [];
-	const walk = (current, prefix) => {
-		for (const entry of readdirSync(current).sort()) {
-			const full = path.join(current, entry);
-			const relative = prefix === '' ? entry : `${prefix}/${entry}`;
-			if (statSync(full).isDirectory()) walk(full, relative);
-			else found.push(relative);
-		}
-	};
-	walk(directory, '');
-	return found.sort();
-}
+const filesUnder = (directory) =>
+	readdirSync(directory, { recursive: true })
+		.filter((entry) => statSync(path.join(directory, entry)).isFile())
+		.map((entry) => entry.split(path.sep).join('/'))
+		.sort();
 
 const staged = path.join(editorStatic, stagedDirectory);
 rmSync(staged, { recursive: true, force: true });

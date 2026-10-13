@@ -50,10 +50,7 @@
 	checked: boolean,
 	patch: BaseMapBorderStyle
 )}
-	<label
-		class="btn join-item btn-sm {KIND_STYLE.map.btnWhenChecked}"
-		data-testid="border-appearance-{value}"
-	>
+	<label class="btn join-item btn-sm {KIND_STYLE.map.btnWhenChecked}">
 		<input
 			type="radio"
 			class="sr-only"
@@ -66,7 +63,7 @@
 	</label>
 {/snippet}
 
-<fieldset class="flex w-full flex-col gap-3" data-testid="border-style-fields">
+<fieldset class="flex w-full flex-col gap-3">
 	<legend class="sr-only">Border appearance</legend>
 
 	<div class="flex items-center justify-between gap-2 text-sm">
@@ -88,12 +85,11 @@
 				caption="Colour"
 				value={shown.color}
 				name="border-color"
-				testid="border-color"
 				onchoose={(color) => commit({ color })}
 			/>
 
 			{#if illegibleIn.length > 0}
-				<p class="text-xs text-warning" data-testid="border-color-contrast-warning">
+				<p class="text-xs text-warning">
 					This colour is hard to see against {illegibleIn
 						.map((scheme) => THEME_NAME[scheme])
 						.join(' and ')}. Readers choose their own theme on a published site.
@@ -105,14 +101,12 @@
 				caption="Line"
 				value={shown.lineStyle}
 				name="border-line-style"
-				testid="border-line-style"
 				kind="map"
 				onchoose={(lineStyle) => commit({ lineStyle })}
 			/>
 
 			<RangeField
 				label="Width"
-				testid="border-width"
 				value={shown.width}
 				min={MIN_BORDER_WIDTH}
 				max={MAX_BORDER_WIDTH}
@@ -123,7 +117,7 @@
 			/>
 
 			{#if borders === 'all'}
-				<p class="text-xs opacity-60" data-testid="border-width-note">
+				<p class="text-xs opacity-60">
 					National borders are drawn at this width; the divisions inside them at {subnationalWidth(
 						shown.width
 					)}.
@@ -133,7 +127,7 @@
 	{/if}
 
 	{#if borders === 'none'}
-		<p class="text-xs opacity-60" data-testid="border-style-not-drawn">
+		<p class="text-xs opacity-60">
 			This Project is not drawing borders, so none of this is on the map yet.
 		</p>
 	{/if}

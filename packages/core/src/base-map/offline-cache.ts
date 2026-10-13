@@ -127,7 +127,7 @@ interface CachedTileSource {
 	readonly maxZoom: number;
 }
 
-export const baseMapTileSourcePath = (archive: string): string =>
+const baseMapTileSourcePath = (archive: string): string =>
 	`${baseMapTileDirectory(archive)}${TILE_SOURCE_NAME}`;
 
 async function readTileSourceAt(

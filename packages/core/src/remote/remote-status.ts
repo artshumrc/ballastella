@@ -165,20 +165,16 @@ export const UNCHECKED_REMOTE_STATUS: RemoteStatusState = {
 	shareLinks: false
 };
 
-export const AUTOMATIC_CHECK_INTERVAL_MS = 60_000;
+const AUTOMATIC_CHECK_INTERVAL_MS = 60_000;
 
 interface RemoteStatusCheckerOptions {
 	// null, not 'not-attempted': a check that never happens must not announce itself.
 	readonly observe: (trigger: RemoteStatusTrigger) => Promise<RemoteStatusObservation> | null;
-	readonly now: () => number;
-	readonly interval?: number;
 	readonly onChange?: (state: RemoteStatusState) => void;
 }
 
 export class RemoteStatusChecker {
 	readonly #observe: (trigger: RemoteStatusTrigger) => Promise<RemoteStatusObservation> | null;
-	readonly #now: () => number;
-	readonly #interval: number;
 	readonly #onChange: ((state: RemoteStatusState) => void) | undefined;
 	#state: RemoteStatusState = UNCHECKED_REMOTE_STATUS;
 	#running: Promise<void> | null = null;
@@ -187,8 +183,6 @@ export class RemoteStatusChecker {
 
 	constructor(options: RemoteStatusCheckerOptions) {
 		this.#observe = options.observe;
-		this.#now = options.now;
-		this.#interval = options.interval ?? AUTOMATIC_CHECK_INTERVAL_MS;
 		this.#onChange = options.onChange;
 	}
 
@@ -199,7 +193,7 @@ export class RemoteStatusChecker {
 	check(trigger: RemoteStatusTrigger): Promise<void> {
 		if (this.#closed) return Promise.resolve();
 		if (this.#running !== null) return this.#running;
-		if (trigger !== 'explicit' && this.#now() - this.#lastAttempt < this.#interval) {
+		if (trigger !== 'explicit' && Date.now() - this.#lastAttempt < AUTOMATIC_CHECK_INTERVAL_MS) {
 			return Promise.resolve();
 		}
 		const observation = this.#observe(trigger);
@@ -228,10 +222,10 @@ export class RemoteStatusChecker {
 			this.#announce({ ...this.#state, checking: false });
 			return;
 		}
-		if (found.requested) this.#lastAttempt = this.#now();
+		if (found.requested) this.#lastAttempt = Date.now();
 		this.#announce({
 			status: found.status,
-			at: this.#now(),
+			at: Date.now(),
 			checking: false,
 			failure: '',
 			publishedSiteStale: found.publishedSiteStale,
@@ -241,7 +235,7 @@ export class RemoteStatusChecker {
 
 	#refuse(cause: unknown): void {
 		if (this.#closed) return;
-		this.#lastAttempt = this.#now();
+		this.#lastAttempt = Date.now();
 		this.#announce({
 			...this.#state,
 			checking: false,

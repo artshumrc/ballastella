@@ -44,7 +44,6 @@ interface TransformationChoice {
 	readonly tier: TransformationTier;
 	readonly label: string;
 	readonly guidance: string;
-	readonly minimumControlPoints: number;
 }
 
 const choice = (
@@ -52,13 +51,7 @@ const choice = (
 	tier: TransformationTier,
 	label: string,
 	guidance: string
-): TransformationChoice => ({
-	type,
-	tier,
-	label,
-	guidance,
-	minimumControlPoints: MINIMUM_CONTROL_POINTS[type]
-});
+): TransformationChoice => ({ type, tier, label, guidance });
 
 const MANY_POINTS = 'Only with many well-spread points';
 

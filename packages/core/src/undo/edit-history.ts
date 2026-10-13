@@ -23,23 +23,18 @@ interface HistoryState {
 	readonly redoable: Step | null;
 }
 
-const DEFAULT_DEPTH = 5;
+const DEPTH = 5;
 
 export class EditHistory {
 	readonly #files: HistoryFiles;
-	readonly #depth: number;
 	readonly #byteCeiling: number;
 	readonly #listeners = new Set<(state: HistoryState) => void>();
 	#steps: Step[] = [];
 	#cursor = 0;
 	#writing = false;
 
-	constructor(
-		files: HistoryFiles,
-		options: { readonly depth?: number; readonly byteCeiling?: number } = {}
-	) {
+	constructor(files: HistoryFiles, options: { readonly byteCeiling?: number } = {}) {
 		this.#files = files;
-		this.#depth = Math.max(1, options.depth ?? DEFAULT_DEPTH);
 		this.#byteCeiling = options.byteCeiling ?? Number.POSITIVE_INFINITY;
 	}
 
@@ -134,7 +129,7 @@ export class EditHistory {
 		this.#steps.push(step);
 		this.#cursor = this.#steps.length;
 
-		while (this.#steps.length > this.#depth) this.#evictOldest();
+		while (this.#steps.length > DEPTH) this.#evictOldest();
 		while (this.#steps.length > 1 && this.#weight() > this.#byteCeiling) this.#evictOldest();
 
 		this.#announce();

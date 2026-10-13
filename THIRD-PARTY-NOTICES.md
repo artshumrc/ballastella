@@ -137,19 +137,6 @@ was never sufficient (ADR-0036).
 | `packages/ui/src/fonts/InstrumentSans.woff2` | OFL 1.1 | Instrument Sans, the text face — everything readable in both apps, one variable file carrying a weight and a width axis. From [`Instrument/instrument-sans`](https://github.com/Instrument/instrument-sans), `fonts/webfonts/InstrumentSans[wdth,wght].woff2` (88,784 bytes) |
 | `packages/ui/src/fonts/BluuNext-Bold.woff2`  | OFL 1.1 | Bluu Next Bold, the display face — headings, the app's name, dialog titles. From [`velvetyne/BluuNext`](https://github.com/velvetyne/BluuNext), `Fonts/webfonts/bluunext-bold-webfont.woff2` (30,652 bytes) |
 
-## Bundled test fixtures
-
-The image pane's fixture pyramid also ships as bytes rather than as a dependency, so the same
-"not in any `node_modules` manifest" caveat applies. Provenance and rights are recorded beside the
-files in [`apps/editor/static/fixtures/README.md`](apps/editor/static/fixtures/README.md).
-
-| Content                                  | Licence       | What it is                                     |
-| ---------------------------------------- | ------------- | ---------------------------------------------- |
-| `fixtures/images/floride-1657/**`        | public domain | Nicolas Sanson, _La Floride_, Paris [1657], from the US Library of Congress via Wikimedia Commons |
-
-No attribution is required for a 1657 work the Library of Congress records no known restrictions
-on, so there is no runtime obligation here — unlike the base map's ODbL condition above.
-
 ## Open: the licence texts do not ship
 
 **Needs a human.** Every licence below requires its text to accompany redistribution, and none of

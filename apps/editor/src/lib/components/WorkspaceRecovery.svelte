@@ -7,7 +7,7 @@
 </script>
 
 {#if storage.unavailable}
-	<Alert class="mt-8" heading="This Workspace is not open yet" testid="unrecovered-import">
+	<Alert class="mt-8" heading="This Workspace is not open yet">
 		<p>{storage.unavailable}</p>
 	</Alert>
 {:else}

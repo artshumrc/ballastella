@@ -3,18 +3,18 @@
 
 	let {
 		text,
-		testid,
+		key,
 		tone = 'warning',
 		refusal = false
 	}: {
 		text: string;
-		testid: string;
+		key: string;
 		tone?: ToastTone;
 		refusal?: boolean;
 	} = $props();
 
 	$effect(() => {
-		toasts.post({ text, testid, tone, refusal });
-		return () => toasts.withdraw(testid);
+		toasts.post({ text, key, tone, refusal });
+		return () => toasts.withdraw(key);
 	});
 </script>

@@ -5,13 +5,6 @@ import { isTempPath, messageOf, type Bytes, type ProjectStore } from '../store/p
 import type { TransferProgressListener } from './transfer.js';
 
 export const TAR_ENTRY_MTIME = new Date(Date.UTC(1980, 0, 1, 0, 0, 0, 0));
-export const bundleFileName = (directory: string): string => `${directory}.project.tar`;
-export const backupFileName = (workspaceName: string): string => `${workspaceName}.tar`;
-
-export const archivePathFor = (workspaceName: string, storePath: string): string =>
-	`${workspaceName}/${storePath}`;
-
-export const workspaceDirectoryEntry = (workspaceName: string): string => `${workspaceName}/`;
 export const BACKUP_DISPLAY_NAME_RECORD = 'BALLASTELLA.workspace';
 
 export function backupDisplayName(pax: Record<string, string> | undefined): string | null {
@@ -34,15 +27,9 @@ export function backupWorkspaceName(entryName: string): string | null {
 
 const MAX_ARCHIVE_PATH_BYTES = 1024;
 
-type BackupRejection =
-	'not-a-tar' | 'no-workspace-directory' | 'path-traversal' | 'too-large' | 'insufficient-quota';
-
 export class BackupRejectedError extends Error {
 	override readonly name = 'BackupRejectedError';
-	constructor(
-		readonly reason: BackupRejection,
-		message: string
-	) {
+	constructor(message: string) {
 		super(`${message} Nothing has been restored.`);
 	}
 }
@@ -126,7 +113,6 @@ export interface PackedArchive {
 	readonly body: ReadableStream<Uint8Array>;
 }
 
-/** Progress names each file as it sits under `root`, so a backup reports store paths. */
 export async function packTar(
 	store: Pick<ProjectStore, 'read' | 'size'>,
 	files: readonly { readonly name: string; readonly path: string }[],

@@ -1,5 +1,3 @@
-import { recordServedTile } from '../browser-test-handles.js';
-
 import { padTileToCell, type FetchFn, type ImagePane } from '@ballastella/core';
 import { addProtocol, type GetResourceResponse, type RequestParameters } from 'maplibre-gl';
 
@@ -15,7 +13,7 @@ export const imagePaneTileTemplate = (paneId: string) => `${PROTOCOL}://${paneId
 export function registerImagePaneTiles(
 	paneId: string,
 	pane: ImagePane,
-	fetchTile: FetchFn = (input, init) => fetch(input, init)
+	fetchTile: FetchFn
 ): () => void {
 	if (!protocolRegistered) {
 		addProtocol(PROTOCOL, loadTile);
@@ -58,8 +56,6 @@ async function loadTile(
 	if (!response.ok) {
 		throw new Error(`${response.status} ${response.statusText} fetching ${tile.url}`);
 	}
-
-	recordServedTile(paneId, tile);
 
 	const fillsItsCell =
 		tile.placement.width === pane.tileSize && tile.placement.height === pane.tileSize;

@@ -1,6 +1,7 @@
 import {
 	PathNotFoundError,
 	assertStorePath,
+	messageOf,
 	type ReadOnlyProjectStore,
 	type StorePath
 } from '../store/project-store.js';
@@ -25,12 +26,12 @@ const parseUrl = (url: string): URL | undefined => {
 const urlOf = (input: Request | string | URL): string =>
 	typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
 
-export function isImageServicePlaceholderUrl(url: string): boolean {
+function isImageServicePlaceholderUrl(url: string): boolean {
 	const hostname = parseUrl(url)?.hostname;
 	return hostname === PLACEHOLDER_HOST || (hostname?.endsWith(`.${PLACEHOLDER_HOST}`) ?? false);
 }
 
-export class MissingImageServiceOverrideError extends Error {
+class MissingImageServiceOverrideError extends Error {
 	override readonly name = 'MissingImageServiceOverrideError';
 
 	constructor(readonly url: string) {
@@ -64,20 +65,10 @@ function classifyTileFailure(cause: unknown, host: string | null = null): TileSo
 		return { kind: 'file-missing', host };
 	}
 	if (cause instanceof TypeError) {
-		// What `fetch` rejects with when no answer came: a dropped connection, a refused socket, CORS.
 		return { kind: 'no-answer', host };
 	}
-	return { kind: 'unreadable', host, detail: describeCause(cause) };
+	return { kind: 'unreadable', host, detail: messageOf(cause) };
 }
-
-const describeCause = (cause: unknown): string => {
-	if (cause instanceof Error && typeof cause.message === 'string') return cause.message;
-	try {
-		return String(cause);
-	} catch {
-		return 'the reason could not be read';
-	}
-};
 
 const MEDIA_TYPES: Record<string, string> = {
 	jpg: 'image/jpeg',
@@ -261,10 +252,8 @@ export function createStoreImageFetch(options: {
 
 const GUARDED = Symbol.for('ballastella.imageServiceGuard');
 
-export function refuseUnroutedImageServiceRequests(
-	scope: { fetch: FetchFn } = globalThis as unknown as { fetch: FetchFn }
-): () => void {
-	const original = scope.fetch;
+export function refuseUnroutedImageServiceRequests(): () => void {
+	const original = globalThis.fetch;
 
 	if (GUARDED in original) {
 		return () => undefined;
@@ -274,15 +263,15 @@ export function refuseUnroutedImageServiceRequests(
 		const url = urlOf(input);
 		return isImageServicePlaceholderUrl(url)
 			? Promise.reject(new MissingImageServiceOverrideError(url))
-			: original.call(scope, input, init);
+			: original.call(globalThis, input, init);
 	};
 
 	Object.defineProperty(guarded, GUARDED, { value: true });
-	scope.fetch = guarded;
+	globalThis.fetch = guarded;
 
 	return () => {
-		if (scope.fetch === guarded) {
-			scope.fetch = original;
+		if (globalThis.fetch === guarded) {
+			globalThis.fetch = original;
 		}
 	};
 }

@@ -50,7 +50,7 @@ changing anything.
 ```sh
 pnpm install
 pnpm --filter @ballastella/editor dev   # also builds and stages the viewer
-pnpm precommit                          # lint → check → test → e2e
+pnpm precommit                          # lint → check → test (name e2e to add it)
 ```
 
 Use `pnpm dev:clean` and `pnpm test:e2e` instead of `pkill` or running Playwright directly (see
@@ -58,10 +58,9 @@ Use `pnpm dev:clean` and `pnpm test:e2e` instead of `pkill` or running Playwrigh
 
 ## Deployment
 
-`.github/workflows/pages.yml` runs on every push to `main`. It runs `pnpm build:deploy`, which builds
-the viewer, stages it inside the editor, and removes dev-only routes and fixtures. It then checks the
-artifact (relative asset paths only, `.nojekyll`, no dev harness) and deploys `apps/editor/build`
-to GitHub Pages. `ci.yml` runs the test suite separately, so the deploy doesn't wait on it.
+`.github/workflows/pages.yml` runs on every push to `main`. It runs `pnpm build`, which builds the
+viewer and stages it inside the editor. It then checks the output (relative asset paths only,
+`.nojekyll`) and deploys `apps/editor/build` to GitHub Pages. `ci.yml` runs the test suite separately, so the deploy doesn't wait on it.
 
 To run your own instance, fork the repo, set **Settings → Pages → Source** to **GitHub Actions**,
 and push. You need no secrets or server. Things a fork should repoint:

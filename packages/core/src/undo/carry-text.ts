@@ -4,7 +4,7 @@ import type { Layer } from '../project/layer.js';
 import { parseProjectFile, serialiseProjectFile } from '../project/project-file.js';
 import type { Bytes, StorePath } from '../store/project-store.js';
 
-export function carryProjectText(before: Bytes, current: Bytes | null): Bytes {
+function carryProjectText(before: Bytes, current: Bytes | null): Bytes {
 	const pair = parsePair(before, current, parseProjectFile);
 	if (pair === null) return before;
 	const [image, typed] = pair;
@@ -23,7 +23,7 @@ export function carryProjectText(before: Bytes, current: Bytes | null): Bytes {
 		: before;
 }
 
-export function carryAnnotationText(before: Bytes, current: Bytes | null): Bytes {
+function carryAnnotationText(before: Bytes, current: Bytes | null): Bytes {
 	const pair = parsePair(before, current, (bytes, side) =>
 		parseAnnotations(bytes, { path: 'annotations', mintId: sequence(`${side}:`) })
 	);

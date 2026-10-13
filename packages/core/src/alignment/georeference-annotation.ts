@@ -29,7 +29,7 @@ export class AlignmentUnreadableError extends Error {
 	}
 }
 
-export class AlignmentUnwritableError extends Error {
+class AlignmentUnwritableError extends Error {
 	override readonly name = 'AlignmentUnwritableError';
 	constructor(imageId: string, reason: string) {
 		super(

@@ -5,7 +5,6 @@ import {
 	planOfflineCopy,
 	readRemoteImageService,
 	messageOf,
-	type FetchFn,
 	type OfflineCopyPlan,
 	type OfflineCopyProgress,
 	type ReferencedImage,
@@ -15,7 +14,6 @@ import {
 } from '@ballastella/core';
 
 import type { EditorSession } from '../editor-session.svelte.js';
-import { recordingFetch } from '../browser-test-handles.js';
 
 export class OfflineCopyJob {
 	readonly #session: () => EditorSession;
@@ -41,10 +39,6 @@ export class OfflineCopyJob {
 		return this.step === 'copying';
 	}
 
-	#fetch(): FetchFn {
-		return recordingFetch(this.#session().imageServiceFetch());
-	}
-
 	#forget(): void {
 		this.image = null;
 		this.service = null;
@@ -61,7 +55,9 @@ export class OfflineCopyJob {
 		this.step = 'preparing';
 
 		try {
-			const service = await readRemoteImageService(image.service, { fetch: this.#fetch() });
+			const service = await readRemoteImageService(image.service, {
+				fetch: this.#session().imageServiceFetch()
+			});
 			const plan = planOfflineCopy(service);
 			const workspace = plan.refusal === '' ? await workspaceSize(this.#session().store) : null;
 			if (this.image?.imageId !== image.imageId) return;

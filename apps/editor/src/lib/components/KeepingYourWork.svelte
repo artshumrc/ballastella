@@ -121,20 +121,20 @@
 
 	{#if storage.backing === 'folder'}
 		{#if !app.installed}
-			<p class="text-sm opacity-70" data-testid="folder-workspace-install-advice">
+			<p class="text-sm opacity-70">
 				Install Ballastella to let your browser keep permission to access this Workspace folder
 				between visits.
 			</p>
 		{/if}
 	{:else if durability !== null}
 		{#if durability.kind === 'seven-day'}
-			<div class="alert items-start alert-soft alert-warning" data-testid="durability">
+			<div class="alert items-start alert-soft alert-warning">
 				<TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
 				<div class="flex flex-col items-start gap-2">
-					<p class="font-semibold" data-testid="durability-lead">
+					<p class="font-semibold">
 						{DURABILITY_LEAD[durability.kind]}
 					</p>
-					<div class="flex flex-col items-start gap-2 text-sm" data-testid="durability-detail">
+					<div class="flex flex-col items-start gap-2 text-sm">
 						<p>
 							Seven days of using this browser without opening Ballastella is enough to lose
 							everything in this Workspace. A tap, a click or a keypress on the page counts as a
@@ -150,12 +150,9 @@
 				</div>
 			</div>
 		{:else}
-			<div class="flex flex-col items-start gap-2" data-testid="durability">
+			<div class="flex flex-col items-start gap-2">
 				<div class="flex flex-wrap items-center gap-2">
-					<p
-						class="text-sm {durability.kind === 'ephemeral' ? 'text-warning' : 'opacity-70'}"
-						data-testid="durability-lead"
-					>
+					<p class="text-sm {durability.kind === 'ephemeral' ? 'text-warning' : 'opacity-70'}">
 						{DURABILITY_LEAD[durability.kind]}
 					</p>
 					<button
@@ -163,7 +160,6 @@
 						class="btn btn-outline btn-xs"
 						aria-controls="durability-detail"
 						aria-expanded={durabilityShown}
-						data-testid="durability-learn-more"
 						onclick={() => (durabilityShown = !durabilityShown)}
 					>
 						{durabilityShown ? 'Hide this' : 'Learn more'}
@@ -173,7 +169,6 @@
 					<div
 						id="durability-detail"
 						class="flex max-w-prose flex-col items-start gap-2 rounded-box bg-base-200 px-3 py-2 text-sm"
-						data-testid="durability-detail"
 					>
 						{#if durability.kind === 'granted'}
 							<p>
@@ -188,15 +183,10 @@
 								half this disk — and takes this Workspace out of the allowance it shares with every
 								other site.
 							</p>
-							<button
-								type="button"
-								class="btn btn-sm"
-								data-testid="keep-storage"
-								onclick={() => void askToKeepStorage()}
-							>
+							<button type="button" class="btn btn-sm" onclick={() => void askToKeepStorage()}>
 								Ask this browser to keep my work…
 							</button>
-							<p aria-live="polite" data-testid="keep-storage-outcome">{keeping}</p>
+							<p aria-live="polite">{keeping}</p>
 						{:else if durability.kind === 'install-to-keep'}
 							<p>
 								<strong>Installing Ballastella makes this browser promise to keep your work</strong> —
@@ -237,14 +227,14 @@
 	</p>
 
 	{#if storage.review !== null}
-		<p class="text-sm text-warning" data-testid="no-backup-in-review">
+		<p class="text-sm text-warning">
 			This is a review copy of somebody else's Project, so it is not backed up. Restoring still
 			works, and lands in a new Workspace of your own.
 		</p>
 	{/if}
 
 	{#if storage.unavailable}
-		<p class="text-sm text-warning" data-testid="no-backup-unrecovered">
+		<p class="text-sm text-warning">
 			This Workspace has not opened yet, so it is not backed up. Reload the page to finish clearing
 			up the transfer that did not finish.
 		</p>
@@ -261,12 +251,7 @@
 				Back up “{storage.name}”
 			</BusyButton>
 		{/if}
-		<BusyButton
-			busy={task.working}
-			class="btn btn-sm"
-			data-testid="restore-workspace"
-			onclick={() => restoreInput?.click()}
-		>
+		<BusyButton busy={task.working} class="btn btn-sm" onclick={() => restoreInput?.click()}>
 			Restore from a backup…
 		</BusyButton>
 		<input
@@ -283,23 +268,16 @@
 	{#if storage.backing === 'folder'}
 		<h3 class="mt-3 text-sm font-semibold">Where this Workspace's files are</h3>
 		<p class="text-sm opacity-70">
-			A folder on this computer: <code data-testid="workspace-folder-place"
-				>{storage.folderName}</code
-			>. Real files you can back up, sync, or commit yourself.
+			A folder on this computer: <code>{storage.folderName}</code>. Real files you can back up,
+			sync, or commit yourself.
 		</p>
 	{:else if storage.canChooseFolder}
 		<h3 class="mt-3 text-sm font-semibold">Where this Workspace's files are</h3>
 		<p class="text-sm opacity-70">
-			This browser's own storage: <code data-testid="workspace-storage-place"
-				>{storage.workspaceName}</code
-			>. Kept between visits, but not visible as files and not shared with another browser.
+			This browser's own storage: <code>{storage.workspaceName}</code>. Kept between visits, but not
+			visible as files and not shared with another browser.
 		</p>
-		<BusyButton
-			busy={task.working}
-			class="btn btn-sm"
-			data-testid="move-into-folder"
-			onclick={moveIntoFolder}
-		>
+		<BusyButton busy={task.working} class="btn btn-sm" onclick={moveIntoFolder}>
 			Move this Workspace into a folder…
 		</BusyButton>
 		<p class="text-sm opacity-70">
@@ -310,13 +288,13 @@
 	{/if}
 
 	{#if transfer}
-		<p class="text-sm" data-testid="transfer-progress">{transfer}</p>
+		<p class="text-sm">{transfer}</p>
 	{/if}
 	<p aria-live="polite" class="text-sm" data-testid="transfer-outcome">{outcome}</p>
 	{#if task.problem}
 		<div role="alert" class="alert items-start alert-soft alert-warning">
 			<TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
-			<p data-testid="transfer-problem">{task.problem}</p>
+			<p>{task.problem}</p>
 		</div>
 	{/if}
 
@@ -326,18 +304,14 @@
 			<div class="alert items-start alert-soft alert-warning">
 				<TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
 				<div class="flex flex-col items-start gap-2">
-					<p data-testid="orphaned-journals">
+					<p>
 						Held for {storage.orphanedJournals.length === 1 ? 'a Workspace' : 'Workspaces'} not listed
 						here: {storage.orphanedJournals.map((key) => storage.workspaceLabel(key)).join(', ')}.
 						Open that Workspace and the changes go back into it; if it is gone for good, throw them
 						away.
 					</p>
 					{#each storage.orphanedJournals as key (key)}
-						<button
-							class="btn btn-sm"
-							data-testid="discard-orphaned-journal"
-							onclick={() => discardOrphanedJournal(key)}
-						>
+						<button class="btn btn-sm" onclick={() => discardOrphanedJournal(key)}>
 							Throw away the changes for {storage.workspaceLabel(key)}
 						</button>
 					{/each}
@@ -345,5 +319,5 @@
 			</div>
 		</div>
 	{/if}
-	<p aria-live="polite" class="text-sm" data-testid="discard-outcome">{discarded}</p>
+	<p aria-live="polite" class="text-sm">{discarded}</p>
 </section>

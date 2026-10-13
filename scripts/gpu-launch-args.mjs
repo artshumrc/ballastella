@@ -37,12 +37,7 @@ const canUseVulkan = () => {
 	return renderNode && driver;
 };
 
-/**
- * GPU flags, or `null` (Chromium defaults) on GitHub Actions, which has no GPU. A workstation never
- * rasterises in software: without Vulkan this throws.
- *
- * @returns {readonly string[] | null}
- */
+/** @returns {readonly string[] | null} */
 export function chromiumLaunchArgs() {
 	if (onGithubActions()) return null;
 	if (process.env.BALLASTELLA_E2E_GPU === '1' || canUseVulkan()) return GPU_LAUNCH_ARGS;

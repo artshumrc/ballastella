@@ -125,7 +125,7 @@ export type WorkspaceEntry = {
 	readonly isReviewCopy: boolean;
 };
 
-export interface ImportTarget {
+interface ImportTarget {
 	readonly name: string;
 	readonly key: string;
 }
@@ -1028,7 +1028,7 @@ export class WorkspaceStorage {
 		await leaving.flush().catch(() => undefined);
 		this.#teardownFlushOnHide?.();
 
-		const arriving = EditorSession.forWorkspace(
+		const arriving = new EditorSession(
 			folder?.store ?? openOpfsWorkspace(workspaceName),
 			workspaceKey,
 			this.#journalStorage,

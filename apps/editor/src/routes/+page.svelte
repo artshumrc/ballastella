@@ -125,8 +125,8 @@
 
 <svelte:head><title>{pageTitle}</title></svelte:head>
 
-<Toast text={signInOutcome} testid="sign-in-outcome" tone="info" />
-<Toast text={signInProblem} testid="sign-in-problem" refusal />
+<Toast text={signInOutcome} key="sign-in-outcome" tone="info" />
+<Toast text={signInProblem} key="sign-in-problem" refusal />
 
 {#if returnLink && storage}
 	<ReturnLinkOffer

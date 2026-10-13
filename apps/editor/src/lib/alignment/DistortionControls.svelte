@@ -22,14 +22,7 @@
 	};
 </script>
 
-<div
-	class="flex flex-col gap-1"
-	role="group"
-	aria-label="How the warped Map Image is drawn"
-	data-testid="distortion-controls"
-	data-distortion-measure={view.measure ?? ''}
-	data-distortion-grid={view.grid}
->
+<div class="flex flex-col gap-1" role="group" aria-label="How the warped Map Image is drawn">
 	<div class="flex flex-wrap items-center gap-4">
 		<label class="label cursor-pointer gap-2 text-sm">
 			<input
@@ -37,7 +30,6 @@
 				class="toggle toggle-sm"
 				checked={view.measure !== null}
 				disabled={!enabled}
-				data-testid="distortion-toggle"
 				onchange={(event) =>
 					onchange({ ...view, measure: event.currentTarget.checked ? lastMeasure : null })}
 			/>
@@ -50,7 +42,6 @@
 				class="toggle toggle-sm"
 				checked={view.grid}
 				disabled={!enabled}
-				data-testid="grid-toggle"
 				onchange={(event) => onchange({ ...view, grid: event.currentTarget.checked })}
 			/>
 			Draw a grid, bent by the Alignment
@@ -64,7 +55,6 @@
 				id="distortion-measure"
 				class="select select-sm"
 				aria-describedby="distortion-measure-question"
-				data-testid="distortion-measure"
 				value={view.measure}
 				onchange={(event) => chooseMeasure(event.currentTarget.value)}
 			>
@@ -79,7 +69,7 @@
 	{/if}
 
 	{#if !enabled}
-		<p class="max-w-prose text-sm opacity-70" data-testid="distortion-unavailable">
+		<p class="max-w-prose text-sm opacity-70">
 			There is nothing to colour yet — the Map Image has to be drawn over the Base Map first.
 		</p>
 	{/if}

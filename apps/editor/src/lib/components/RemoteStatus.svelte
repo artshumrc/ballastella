@@ -89,7 +89,6 @@
 		<WhereYourWorkIs
 			{saveState}
 			github={clause}
-			determination={remote.status ?? 'unchecked'}
 			{agreeing}
 			popoverTarget={detailId}
 			expanded={detailShown}
@@ -101,20 +100,19 @@
 		id={detailId}
 		popover="auto"
 		class="remote-status-popover max-w-80 rounded-box border border-base-300 bg-base-200 px-3 py-2 text-right shadow-lg"
-		data-testid="remote-status-detail"
 		aria-label="Sync status details"
 		style="position-anchor: --{detailId}"
 		ontoggle={(event) => (detailShown = (event as ToggleEvent).newState === 'open')}
 	>
-		<p class="text-sm font-medium" data-testid="remote-status-determination">{label}</p>
+		<p class="text-sm font-medium">{label}</p>
 		<p class="text-xs opacity-70">{detail}</p>
 		{#if checkedAt !== ''}
-			<p class="mt-1 text-xs opacity-70" data-testid="remote-status-checked">
+			<p class="mt-1 text-xs opacity-70">
 				Checked at {checkedAt}
 			</p>
 		{/if}
 		{#if baseline !== null}
-			<p class="mt-1 text-xs opacity-70" data-testid="remote-status-baseline">
+			<p class="mt-1 text-xs opacity-70">
 				Last agreed with GitHub at commit <code>{baseline.commit}</code>, over
 				{count(baseline.files.size, 'file')}.
 			</p>
@@ -122,25 +120,20 @@
 	</div>
 
 	{#if update !== null}
-		<p
-			aria-live="polite"
-			aria-atomic="true"
-			class="text-xs text-base-content opacity-70"
-			data-testid="update-progress"
-		>
+		<p aria-live="polite" aria-atomic="true" class="text-xs text-base-content opacity-70">
 			Getting from GitHub: {update.files} of {count(update.totalFiles, 'file')}.
 		</p>
 	{/if}
 </div>
 
-<Toast text={notice} testid="update-outcome" tone="info" />
-<Toast text={remote.failure} testid="remote-status-failure" refusal />
+<Toast text={notice} key="update-outcome" tone="info" />
+<Toast text={remote.failure} key="remote-status-failure" refusal />
 <Toast
 	text={remote.publishedSiteStale.length === 0
 		? ''
 		: `The Published Site was built from different files (${count(remote.publishedSiteStale.length, 'file')} ` +
 			`differ). The next Sync rebuilds it.`}
-	testid="published-site-stale"
+	key="published-site-stale"
 	tone="info"
 />
 

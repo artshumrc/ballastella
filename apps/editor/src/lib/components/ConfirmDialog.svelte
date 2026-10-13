@@ -9,7 +9,6 @@
 		confirm,
 		confirmClass = 'btn-error',
 		cancel = 'Cancel',
-		testid,
 		onconfirm,
 		children
 	}: {
@@ -18,7 +17,6 @@
 		confirm: string;
 		confirmClass?: string;
 		cancel?: string;
-		testid?: string;
 		onconfirm: () => unknown;
 		children: Snippet;
 	} = $props();
@@ -28,12 +26,7 @@
 	{@render children()}
 	{#snippet actions()}
 		<button type="button" class="btn" onclick={() => (open = false)}>{cancel}</button>
-		<button
-			type="button"
-			class="btn {confirmClass}"
-			data-testid={testid}
-			onclick={() => void onconfirm()}
-		>
+		<button type="button" class="btn {confirmClass}" onclick={() => void onconfirm()}>
 			{confirm}
 		</button>
 	{/snippet}

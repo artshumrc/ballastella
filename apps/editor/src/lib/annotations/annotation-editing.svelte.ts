@@ -26,33 +26,12 @@ import {
 
 import type { AnnotationDragPreview } from '@ballastella/ui/LayerStackMap.svelte';
 import type { BaseMapOverlayPoint } from '$lib/base-map/BaseMapPane.svelte';
+import type { EditorSession } from '$lib/editor-session.svelte.js';
 
 import { AnnotationDrawing } from './drawing.svelte.js';
 
-export interface AnnotationWriter {
-	readAnnotations(layer: AnnotationLayer): Promise<AnnotationCollection>;
-	writeAnnotations(
-		layer: AnnotationLayer,
-		collection: AnnotationCollection,
-		options?: { debounce?: boolean; label?: string }
-	): Promise<void>;
-	dragAnnotations(
-		layer: AnnotationLayer,
-		collection: AnnotationCollection,
-		drag: { key: string; label: string }
-	): Promise<void>;
-	moveAnnotationBetweenLayers(
-		to: AnnotationLayer,
-		target: AnnotationCollection,
-		from: AnnotationLayer,
-		source: AnnotationCollection,
-		label: string
-	): Promise<void>;
-	hasPendingAnnotationWrite(layer: AnnotationLayer): boolean;
-}
-
 interface AnnotationEdges {
-	session: () => AnnotationWriter;
+	session: () => EditorSession;
 	layers: () => readonly Layer[];
 	documents: () => Readonly<Record<string, unknown>>;
 	replaceDocument: (layerId: string, collection: AnnotationCollection) => void;

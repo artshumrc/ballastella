@@ -5,14 +5,12 @@
 	let {
 		value,
 		name,
-		testid,
 		label,
 		caption = undefined,
 		onchoose
 	}: {
 		value: string;
 		name: string;
-		testid: string;
 		label: string;
 		caption?: string;
 		onchoose: (colour: string) => void;
@@ -41,7 +39,7 @@
 		<legend class="sr-only">{label}</legend>
 		<span aria-hidden="true">{caption ?? label}</span>
 
-		<span class="text-xs opacity-60" aria-live="polite" data-testid="{testid}-chosen">
+		<span class="text-xs opacity-60" aria-live="polite">
 			{#if chosenName === null}
 				{chosen} — not one of the nine
 			{:else}
@@ -50,7 +48,7 @@
 		</span>
 	</div>
 
-	<div class="flex items-center gap-2" data-testid={testid}>
+	<div class="flex items-center gap-2">
 		{#each GROUPS as group, at (at)}
 			<div class="flex gap-1">
 				{#each group as colour (colour.value)}
@@ -58,8 +56,6 @@
 					<label
 						class="relative size-6 cursor-pointer rounded-box border border-base-content/30 transition-transform hover:scale-110 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-base-content"
 						style="background-color: {colour.value}"
-						data-testid="{testid}-{colour.name.toLowerCase()}"
-						data-chosen={isChosen ? 'true' : 'false'}
 					>
 						<input
 							type="radio"
@@ -75,7 +71,6 @@
 							<Check
 								class="absolute inset-0 m-auto size-4"
 								style="color: {ink}"
-								data-ink={ink}
 								aria-hidden="true"
 							/>
 						{/if}
@@ -88,8 +83,6 @@
 			<span
 				class="size-6 shrink-0 rounded-box border-2 border-dashed border-base-content/50"
 				style="background-color: {chosen}"
-				data-testid="{testid}-current"
-				data-colour={chosen}
 				aria-hidden="true"
 			></span>
 		{/if}

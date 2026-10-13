@@ -15,7 +15,6 @@
 
 	import { showOverlayPoints } from '$lib/map/pane.svelte';
 
-	import { exposeImagePaneToBrowserTests } from '$lib/browser-test-handles';
 	import { imagePaneTileTemplate, registerImagePaneTiles } from './tile-protocol';
 
 	let {
@@ -26,13 +25,12 @@
 		overlayPoints = [],
 		maskRing = [],
 		onclickpoint,
-		onview,
-		onready
+		onview
 	}: {
 		pane: ImagePane;
 		paneId: string;
 		label: string;
-		fetchTile?: FetchFn;
+		fetchTile: FetchFn;
 		overlayPoints?: PaneOverlayPoint[];
 		maskRing?: readonly ResourcePoint[];
 		onclickpoint?: (point: ResourcePoint) => void;
@@ -41,36 +39,14 @@
 			pointer: ResourcePoint | undefined;
 			tilesLoaded: boolean;
 		}) => void;
-		onready?: () => void;
 	} = $props();
 
 	const projection = $derived(pane.projection);
-	const imageCentre = $derived({ x: pane.image.width / 2, y: pane.image.height / 2 });
 	let container: HTMLDivElement;
 	let map: MapLibreMap | undefined = $state.raw();
 	let pointer: ResourcePoint | undefined;
 	let tilesLoaded = false;
 	const report = () => onview?.({ mapZoom: map?.getZoom() ?? 0, pointer, tilesLoaded });
-
-	export function fitImage() {
-		map?.fitBounds([...projection.bounds], { animate: false, padding: 16 });
-	}
-
-	export function zoomToFullResolution(point: ResourcePoint = imageCentre) {
-		map?.jumpTo({
-			center: pane.resourceToSynthetic(point),
-			zoom: projection.fullResolutionMapZoom
-		});
-	}
-
-	export function zoomBy(levels: number) {
-		map?.setZoom((map?.getZoom() ?? 0) + levels);
-	}
-
-	export function centreResourcePoint(): ResourcePoint | undefined {
-		const centre = map?.getCenter();
-		return centre && pane.syntheticToResource(centre);
-	}
 
 	onMount(() => {
 		const unregisterTiles = registerImagePaneTiles(paneId, pane, fetchTile);
@@ -108,7 +84,6 @@
 			attributionControl: false,
 			fadeDuration: 0
 		});
-		const unexpose = exposeImagePaneToBrowserTests(created);
 
 		created.addControl(new NavigationControl({ showCompass: false }), 'bottom-left');
 
@@ -134,13 +109,11 @@
 		});
 
 		created.on('move', report);
-		created.once('idle', () => onready?.());
 
 		map = created;
 		report();
 
 		return () => {
-			unexpose();
 			created.remove();
 			unregisterTiles();
 		};
@@ -150,8 +123,7 @@
 		() => map,
 		{
 			toLngLat: (point) => pane.resourceToSynthetic(point),
-			fromLngLat: (lngLat) => pane.syntheticToResource(lngLat),
-			datasetFor: (point) => ({ resourceX: String(point.x), resourceY: String(point.y) })
+			fromLngLat: (lngLat) => pane.syntheticToResource(lngLat)
 		},
 		() => overlayPoints
 	);

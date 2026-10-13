@@ -62,12 +62,7 @@
 
 <div class="flex items-center gap-2">
 	{#if undoable !== null}
-		<button
-			type="button"
-			class="btn btn-sm btn-warning"
-			data-testid="edit-history-undo"
-			onclick={() => void walk('undo')}
-		>
+		<button type="button" class="btn btn-sm btn-warning" onclick={() => void walk('undo')}>
 			{undoLabel}
 		</button>
 	{/if}
@@ -76,7 +71,6 @@
 		<button
 			type="button"
 			class="btn btn-sm"
-			data-testid="edit-history-redo"
 			aria-label={redoLabel}
 			title={redoLabel}
 			onclick={() => void walk('redo')}
@@ -87,4 +81,4 @@
 	{/if}
 </div>
 
-<Toast text={announced} testid="edit-history-outcome" tone="info" />
+<Toast text={announced} key="edit-history-outcome" tone="info" />

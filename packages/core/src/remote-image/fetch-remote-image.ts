@@ -7,34 +7,29 @@ export const REMOTE_IMAGE_LIMITS = {
 	timeoutMs: 120_000
 };
 
-export class RemoteImageRefusedError extends RemoteRefusal {
+class RemoteImageRefusedError extends RemoteRefusal {
 	override readonly name = 'RemoteImageRefusedError';
 }
 
 export async function fetchRemoteImageFile(
 	input: string | URL,
-	options: {
-		readonly fetch: FetchFn;
-		readonly limits?: Partial<typeof REMOTE_IMAGE_LIMITS>;
-		readonly signal?: AbortSignal;
-	}
+	options: { readonly fetch: FetchFn }
 ): Promise<File> {
 	const url = input instanceof URL ? input : remoteIiifUrl(input);
-	const limits = { ...REMOTE_IMAGE_LIMITS, ...options.limits };
 	const host = url.hostname;
+	const { responseBytes, timeoutMs } = REMOTE_IMAGE_LIMITS;
 	const refuse = (reason: string) => new RemoteImageRefusedError({ url: url.href, host, reason });
 
 	return fetchWithin(
 		url.href,
 		{
 			fetch: options.fetch,
-			signal: options.signal,
-			timeoutMs: limits.timeoutMs,
+			timeoutMs,
 			refuse: (fault) =>
 				refuse(
 					fault.kind === 'timeout'
 						? `${host} did not finish sending that image within ` +
-								`${Math.round(limits.timeoutMs / 1000)} seconds. Nothing has been added.`
+								`${Math.round(timeoutMs / 1000)} seconds. Nothing has been added.`
 						: fault.kind === 'unreachable'
 							? `${host} could not be reached (${fault.detail}). Either it is not responding, ` +
 								`you are offline, or it does not allow other websites to read its files — which ` +
@@ -62,10 +57,10 @@ export async function fetchRemoteImageFile(
 				);
 			}
 
-			const bytes = await readCapped(response, limits.responseBytes, (read) =>
+			const bytes = await readCapped(response, responseBytes, (read) =>
 				refuse(
 					`${host} is sending an image larger than the ` +
-						`${Math.round(limits.responseBytes / (1024 * 1024))} MB Ballastella will hold in one ` +
+						`${Math.round(responseBytes / (1024 * 1024))} MB Ballastella will hold in one ` +
 						`piece (${read} bytes so far). Nothing has been added.`
 				)
 			);

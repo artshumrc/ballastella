@@ -2,7 +2,6 @@ import type { ProjectStore } from '../store/project-store.js';
 import {
 	planRemoteSend,
 	sendToRemote,
-	type PendingLocalFile,
 	type RemoteSendPlan,
 	type SendToRemoteOptions
 } from './send-to-remote.js';
@@ -19,7 +18,6 @@ interface SendWorkspaceOptions extends Pick<
 	readonly metadata?: SynchronizationMetadata;
 	readonly changes?: SharedStateRecorder;
 	readonly overwrite?: readonly string[];
-	readonly pending?: readonly PendingLocalFile[];
 }
 
 export async function sendWorkspaceToRemote(
@@ -29,13 +27,11 @@ export async function sendWorkspaceToRemote(
 	readonly commit: string;
 	readonly plan: RemoteSendPlan;
 	readonly baselineKept: boolean;
-	readonly shared: readonly string[];
 }> {
-	const { metadata, changes, overwrite, pending, onProgress, ...request } = options;
+	const { metadata, changes, overwrite, onProgress, ...request } = options;
 	const plan = await planRemoteSend(store, {
 		...request,
-		baseline: (await metadata?.readBaseline(request.remote)) ?? null,
-		...(pending === undefined ? {} : { pending })
+		baseline: (await metadata?.readBaseline(request.remote)) ?? null
 	});
 	const { commit, baseline, shared } = await sendToRemote(store, {
 		...request,
@@ -48,5 +44,5 @@ export async function sendWorkspaceToRemote(
 		metadata === undefined ||
 		(await metadata.writeBaseline({ remote: request.remote, commit, files: baseline }));
 	if (baselineKept) await changes?.clearShared(shared);
-	return { commit, plan, baselineKept, shared };
+	return { commit, plan, baselineKept };
 }

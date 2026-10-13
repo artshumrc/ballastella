@@ -25,7 +25,6 @@ export type BaseMapEntry = {
 	readonly id: string;
 	readonly label: string;
 	readonly needsNetwork: boolean;
-	/** A deployment-relative path for a bundled archive, or an absolute URL for a remote one. */
 	readonly archive: string;
 };
 

@@ -38,7 +38,7 @@ export function imagePaneSourceFor(source: MapImageSource): ImagePaneSource {
 	return { tiles: base, infoUrl: `${base}/info.json` };
 }
 
-export const REFERENCED_IMAGE_FILE = 'remote.json';
+const REFERENCED_IMAGE_FILE = 'remote.json';
 
 export const referencedImagePath = (imageId: string): StorePath =>
 	`${imageDirectory(imageId)}/${REFERENCED_IMAGE_FILE}`;
@@ -85,20 +85,9 @@ export const referencedImage = (fields: ReferencedImageFields): ReferencedImage 
 });
 
 export const serialiseReferencedImage = (image: ReferencedImage): Bytes =>
-	serialiseJson({
-		service: image.service,
-		source: image.source,
-		label: image.label,
-		partOf: image.partOf,
-		canvas: image.canvas,
-		rights: image.rights,
-		attribution: image.attribution,
-		width: image.width,
-		height: image.height,
-		tileSize: image.tileSize
-	});
+	serialiseJson({ ...image, imageId: undefined });
 
-export class ReferencedImageUnreadableError extends Error {
+class ReferencedImageUnreadableError extends Error {
 	override readonly name = 'ReferencedImageUnreadableError';
 
 	constructor(imageId: string, reason: string) {

@@ -220,8 +220,7 @@
 		() => map,
 		{
 			toLngLat: (point) => point,
-			fromLngLat: (lngLat) => ({ lng: lngLat.lng, lat: lngLat.lat }),
-			datasetFor: (point) => ({ lng: String(point.lng), lat: String(point.lat) })
+			fromLngLat: (lngLat) => ({ lng: lngLat.lng, lat: lngLat.lat })
 		},
 		() => overlayPoints
 	);
@@ -320,7 +319,7 @@
 			: ''}"
 	>
 		<div class="w-72 max-w-full">
-			<PlaceSearch testid="base-map-place-search" onchoose={frameOnPlace} />
+			<PlaceSearch onchoose={frameOnPlace} />
 		</div>
 		{@render controls?.()}
 	</div>

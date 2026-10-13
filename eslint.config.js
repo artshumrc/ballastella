@@ -13,14 +13,7 @@ import viewerSvelteConfig from './apps/viewer/svelte.config.js';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
-/**
- * Each app and the shared component package carry their own svelte.config.js, so the parser has to
- * be told which one applies to which files — there is no single config at the workspace root to
- * infer.
- *
- * @param {string} directory
- * @param {import('@sveltejs/kit').Config} svelteConfig
- */
+// Each app and package has its own svelte.config.js, so the parser needs the right one.
 const svelteFiles = (directory, svelteConfig) => ({
 	files: [`${directory}/**/*.svelte`, `${directory}/**/*.svelte.ts`, `${directory}/**/*.svelte.js`],
 	languageOptions: {
@@ -49,5 +42,61 @@ export default defineConfig(
 	},
 	svelteFiles('apps/editor', editorSvelteConfig),
 	svelteFiles('apps/viewer', viewerSvelteConfig),
-	svelteFiles('packages/ui', uiSvelteConfig)
+	svelteFiles('packages/ui', uiSvelteConfig),
+	{
+		files: ['packages/ui/**/*.{ts,js,svelte}'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'$lib',
+								'$lib/**',
+								'$app',
+								'$app/**',
+								'$env',
+								'$env/**',
+								'$service-worker',
+								'@ballastella/editor',
+								'@ballastella/editor/**',
+								'@ballastella/viewer',
+								'@ballastella/viewer/**',
+								'**/apps/**'
+							],
+							message:
+								'@ballastella/ui is compiled by both apps and may not reach into either one (ADR-0034). Pass what it needs as a prop.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
+		files: ['e2e/**/*.e2e.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@playwright/test',
+							importNames: ['test'],
+							message:
+								"Import `test` from './support/test.js': Playwright's own is not behind the network fence."
+						}
+					],
+					patterns: [
+						{
+							group: ['**/network-fence*'],
+							importNames: ['test'],
+							message:
+								"Import `test` from './support/test.js': the fence layer alone carries no `workspaceRoot()`."
+						}
+					]
+				}
+			]
+		}
+	}
 );

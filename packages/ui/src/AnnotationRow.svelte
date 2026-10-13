@@ -3,9 +3,9 @@
 	import GripVertical from '@lucide/svelte/icons/grip-vertical';
 
 	import { ANNOTATION_DRAG_TYPE, ANNOTATION_INSPECTOR_ID } from './constants.js';
-	import { annotationName, shapeWord } from './annotation-name.js';
+	import { annotationName } from './annotation-name.js';
 	import { KIND_STYLE } from './layer-kind-style.js';
-	import { iconForAnnotation } from './shape-icons.js';
+	import { shapeOf } from './shape-icons.js';
 
 	let {
 		annotation,
@@ -17,21 +17,18 @@
 		over = $bindable('')
 	}: {
 		annotation: Annotation;
-		/** Read for the ordinal this row draws, for the untitled fallback's number, and for the position a drop onto this row asks for. */
 		index: number;
 		open: boolean;
 		onopen: (id: string | null) => void;
 		onmove?: (id: string, toIndex: number) => void;
-		/** The Annotation being dragged and the row a drop would land on, both `''` for neither. */
 		dragging?: string;
 		over?: string;
 	} = $props();
 
 	const name = $derived(annotationName(annotation, index));
-	const Icon = $derived(iconForAnnotation(annotation));
+	const shape = $derived(shapeOf(annotation));
 </script>
 
-<!-- Colour is not the only channel: the name goes semibold, which survives a monochrome screen, and `aria-expanded` is what carries the state to a screen reader. -->
 <li
 	class={[
 		'group/annotation-row border-b border-base-200 last:border-b-0',
@@ -42,18 +39,16 @@
 			dragging !== annotation.id &&
 			'outline-2 -outline-offset-2 outline-[var(--color-info-content)]'
 	]}
-	data-testid="annotation-row-item"
-	data-drop-target={over === annotation.id && dragging !== annotation.id ? 'true' : 'false'}
 	ondragover={onmove &&
 		((event) => {
-			// A Layer being dragged across the stack passes over these rows on its way to a card, and a row that highlighted for it would be promising a drop it has no way to perform.
+			// Layer drags pass over these rows; only Annotation drags highlight them.
 			if (!event.dataTransfer?.types.includes(ANNOTATION_DRAG_TYPE)) return;
 			event.preventDefault();
 			over = annotation.id;
 		})}
 	ondragleave={onmove &&
 		((event) => {
-			// **Only when the pointer has really left this row.** `dragleave` fires on every descendant and bubbles, so crossing from the row's padding onto the name, the ordinal or the shape word inside it delivers a leave *for the…
+			// dragleave fires for descendants too: only clear when leaving the row.
 			const entered = event.relatedTarget;
 			if (entered instanceof Node && event.currentTarget.contains(entered)) return;
 			if (over === annotation.id) over = '';
@@ -70,12 +65,11 @@
 >
 	<div class="flex items-center gap-1 rounded-none">
 		{#if onmove}
-			<!-- `aria-hidden` because it is pointer-only and redundant: the Inspector's Move buttons are the contract and the drag is the convenience (ADR-0016). -->
+			<!-- Hidden from AT: the Move buttons are the accessible route. -->
 			<span
 				class="shrink-0 cursor-grab leading-none opacity-30 transition-opacity select-none group-focus-within/annotation-row:opacity-70 group-hover/annotation-row:opacity-70"
 				draggable="true"
 				aria-hidden="true"
-				data-testid="annotation-drag-handle"
 				ondragstart={(event) => {
 					dragging = annotation.id;
 					event.dataTransfer?.setData(ANNOTATION_DRAG_TYPE, annotation.id);
@@ -90,7 +84,7 @@
 			</span>
 		{/if}
 
-		<!-- **That button's expanded state is the selection.** There is deliberately no `aria-pressed` beside it: a row that was pressed but not open, or open but not pressed, would be two answers to "which… -->
+		<!-- No aria-pressed: aria-expanded is the selection. -->
 		<button
 			type="button"
 			class={['flex grow items-center gap-2 bg-transparent p-0 text-left', open && 'font-semibold']}
@@ -100,18 +94,14 @@
 			data-annotation-id={annotation.id}
 			onclick={() => onopen(open ? null : annotation.id)}
 		>
-			<!-- **The number, so that "look at 3" identifies one Annotation across a desk.** It is the same number the mark on the map draws, from `annotationOrdinal` in `core` — one rule, so the canvas and the… -->
-			<span
-				class={['shrink-0 text-xs font-semibold tabular-nums', KIND_STYLE.annotation.ink]}
-				data-testid="annotation-row-ordinal"
-			>
+			<!-- The map mark's number: use annotationOrdinal, not index + 1. -->
+			<span class={['shrink-0 text-xs font-semibold tabular-nums', KIND_STYLE.annotation.ink]}>
 				{annotationOrdinal(index)}
 			</span>
 
-			<!-- The same glyph the tool that drew it carries, and **beside the word rather than instead of it** — the word is what a screen reader reads and what a glyph alone would have taken away. -->
-			<Icon class="size-4 shrink-0 opacity-60" aria-hidden="true" />
-			<span class="shrink-0 text-xs opacity-60">{shapeWord(annotation)}</span>
-			<span class="truncate" data-testid="annotation-row-name">
+			<shape.icon class="size-4 shrink-0 opacity-60" aria-hidden="true" />
+			<span class="shrink-0 text-xs opacity-60">{shape.word}</span>
+			<span class="truncate">
 				{name}
 			</span>
 		</button>

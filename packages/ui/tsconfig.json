@@ -20,5 +20,5 @@
 		"skipLibCheck": true,
 		"sourceMap": true
 	},
-	"include": ["src/**/*.ts", "src/**/*.svelte", "vitest.config.ts", "vitest-setup/**/*.ts"]
+	"include": ["src/**/*.ts", "src/**/*.svelte"]
 }

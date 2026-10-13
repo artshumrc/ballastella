@@ -30,7 +30,6 @@ export function appearanceFrom(value: unknown): BaseMapAppearance | null {
 	const flag = (field: unknown) => (typeof field === 'boolean' ? field : null);
 	const streets = flag(fields.streets);
 	const relief = flag(fields.relief);
-	// `muted` is the name `highContrast` shipped under.
 	const highContrast = flag(fields.highContrast) ?? flag(fields.muted);
 	const imagery = flag(fields.imagery);
 	if (streets === null && relief === null && highContrast === null && imagery === null) return null;

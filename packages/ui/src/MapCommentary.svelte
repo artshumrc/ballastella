@@ -1,5 +1,5 @@
 <script lang="ts">
-	// **Announced, not drawn.** Every sentence here is for a screen reader — a sighted user reads the
+	// Every sentence here is for screen readers; nothing is drawn.
 
 	import { openingViewSentence, type OpeningViewOutcome } from '@ballastella/core';
 	import type { DrawnOutcome } from '@ballastella/core/render';
@@ -16,10 +16,8 @@
 		layerCount: number;
 		outcomes: Readonly<Record<string, DrawnOutcome>>;
 		emptyStackNote: Snippet;
-		/** What the opening view settled on. */
 		openingOutcome: OpeningViewOutcome;
 		refitted?: boolean;
-		/** The editor adds whether the Project works with no network and what a copy finished doing: making an offline copy is one button away there and nowhere at all for a Reader, so it is a fact the one user… */
 		children?: Snippet;
 	} = $props();
 

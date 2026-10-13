@@ -4,7 +4,7 @@ export type ToastTone = 'info' | 'warning' | 'error';
 
 interface Toast {
 	id: number;
-	testid: string;
+	key: string;
 	text: string;
 	tone: ToastTone;
 	refusal: boolean;
@@ -21,18 +21,18 @@ class ToastStore {
 	post(message: Omit<Toast, 'id'>): void {
 		untrack(() => {
 			if (message.text === '') {
-				this.#withdraw(message.testid);
+				this.#withdraw(message.key);
 				return;
 			}
-			const standing = this.#items.find((item) => item.testid === message.testid);
+			const standing = this.#items.find((item) => item.key === message.key);
 			if (standing?.text === message.text) return;
 			const posted = { ...message, id: this.#nextId++ };
-			this.#items = [...this.#items.filter((item) => item.testid !== message.testid), posted];
+			this.#items = [...this.#items.filter((item) => item.key !== message.key), posted];
 		});
 	}
 
-	withdraw(testid: string): void {
-		untrack(() => this.#withdraw(testid));
+	withdraw(key: string): void {
+		untrack(() => this.#withdraw(key));
 	}
 
 	dismiss(id: number): void {
@@ -41,9 +41,9 @@ class ToastStore {
 		});
 	}
 
-	#withdraw(testid: string): void {
-		if (!this.#items.some((item) => item.testid === testid)) return;
-		this.#items = this.#items.filter((item) => item.testid !== testid);
+	#withdraw(key: string): void {
+		if (!this.#items.some((item) => item.key === key)) return;
+		this.#items = this.#items.filter((item) => item.key !== key);
 	}
 }
 

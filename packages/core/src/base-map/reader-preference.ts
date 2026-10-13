@@ -1,9 +1,9 @@
 import { asRecord } from '../store/project-store.js';
 import { appearanceFrom, type BaseMapAppearance } from './appearance.js';
 
-export const BASE_MAP_PREFERENCE_PREFIX = 'ballastella.baseMap';
+const BASE_MAP_PREFERENCE_PREFIX = 'ballastella.baseMap';
 
-export function baseMapPreferenceKey(siteUrl: string): string {
+function baseMapPreferenceKey(siteUrl: string): string {
 	return `${BASE_MAP_PREFERENCE_PREFIX}:${siteIdentity(siteUrl)}`;
 }
 
@@ -18,7 +18,7 @@ function siteIdentity(siteUrl: string): string {
 	return `${url.origin}${path.endsWith('/') ? path : `${path}/`}`;
 }
 
-export type PreferenceStorage = {
+type PreferenceStorage = {
 	getItem(key: string): string | null;
 	setItem(key: string, value: string): void;
 };

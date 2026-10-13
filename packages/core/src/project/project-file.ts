@@ -61,17 +61,12 @@ export interface ProjectFile {
 
 export class ProjectFormatTooNewError extends Error {
 	override readonly name = 'ProjectFormatTooNewError';
-	readonly supportedFormatVersion = CURRENT_FORMAT_VERSION;
 
-	constructor(
-		readonly formatVersion: number,
-		appUrl: string = BALLASTELLA_CANONICAL_URL,
-		closing: string = 'It has been left untouched.'
-	) {
+	constructor(formatVersion: number, closing = 'It has been left untouched.') {
 		super(
 			`This Project was made with a newer version of Ballastella ` +
 				`(format ${formatVersion}; this copy understands ${CURRENT_FORMAT_VERSION}). ` +
-				`Open it at ${appUrl}, or update your copy. ` +
+				`Open it at ${BALLASTELLA_CANONICAL_URL}, or update your copy. ` +
 				closing
 		);
 	}
@@ -129,7 +124,7 @@ export function parseProjectFile(bytes: Uint8Array, closing?: string): ProjectFi
 		throw new ProjectFileUnreadableError('formatVersion is missing or is not an integer');
 	}
 	if (formatVersion > CURRENT_FORMAT_VERSION) {
-		throw new ProjectFormatTooNewError(formatVersion, BALLASTELLA_CANONICAL_URL, closing);
+		throw new ProjectFormatTooNewError(formatVersion, closing);
 	}
 
 	return {

@@ -1,31 +1,19 @@
-import type { DrawnStackObjects, StackBuiltListener } from '@ballastella/core/render';
+import type { StackRender } from '@ballastella/core/render';
+import type { Map as MapLibreMap } from 'maplibre-gl';
 
-type TileAddress = { z: number; x: number; y: number };
-type StackHandle = DrawnStackObjects & { builds: number };
+type StackHandle = { map: MapLibreMap; warped: StackRender['warped'] };
 
 declare global {
 	interface Window {
-		ballastellaServedBaseMapTiles?: (TileAddress & { bytes: number })[];
-		ballastellaMissedBaseMapTiles?: TileAddress[];
 		ballastellaLayerStack?: StackHandle;
 		ballastellaReaderMap?: StackHandle;
 	}
 }
 
-export const recordCachedBaseMapTiles = () => ({
-	onServed: (tile: TileAddress & { bytes: number }) => {
-		(window.ballastellaServedBaseMapTiles ??= []).push(tile);
-	},
-	onMissed: (tile: TileAddress) => {
-		(window.ballastellaMissedBaseMapTiles ??= []).push(tile);
-	}
-});
-
-const builds = { ballastellaLayerStack: 0, ballastellaReaderMap: 0 };
-
-export const exposeStackToBrowserTests =
-	(name: keyof typeof builds): StackBuiltListener =>
-	(map, warped) => {
-		window[name] = { map, warped, builds: ++builds[name] };
-		return () => delete window[name];
-	};
+export const exposeStackToBrowserTests = (
+	name: 'ballastellaLayerStack' | 'ballastellaReaderMap',
+	handle: StackHandle
+): (() => void) => {
+	window[name] = handle;
+	return () => delete window[name];
+};

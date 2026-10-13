@@ -114,12 +114,10 @@ export function updateAlignment(
 ): void {
 	try {
 		layer.setMapOptions(mapId, mapOptionsFor(alignment, distortion));
-	} catch {
-		// No map to update.
-	}
+	} catch {}
 }
 
-export interface WarpedViewportTiles {
+interface WarpedViewportTiles {
 	readonly mapsWithFetchableTilesForViewport: ReadonlySet<string>;
 	readonly warpedMapList: {
 		getWarpedMap(

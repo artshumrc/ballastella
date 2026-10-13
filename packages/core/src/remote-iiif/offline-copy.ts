@@ -1,27 +1,16 @@
 import type { Region } from '@allmaps/types';
 
 import type { FetchFn } from '../injection/store-image-fetch.js';
+import { REMOTE_IMAGE_LIMITS } from '../remote-image/fetch-remote-image.js';
 import { RemoteRefusal, fetchWithin, hostOf, readCapped } from '../remote-image/fetch-within.js';
 import { messageOf, type ProjectStore } from '../store/project-store.js';
 import { MAX_INGEST_PIXELS } from '../tiler/decode-ceiling.js';
 import { IMAGE_HEADER_BYTES, readImageHeader } from '../tiler/image-header.js';
-import {
-	ingestImageFile,
-	type IngestProgress,
-	type IngestResult,
-	type OpenTileSource
-} from '../tiler/ingest.js';
+import { ingestImageFile, type IngestProgress, type OpenTileSource } from '../tiler/ingest.js';
 import type { RemoteImageService } from './image-service.js';
 
-export const ESTIMATED_OFFLINE_COPY_BYTES_PER_PIXEL = 0.7;
-
 export const estimateOfflineCopyBytes = (width: number, height: number): number =>
-	Math.round(width * height * ESTIMATED_OFFLINE_COPY_BYTES_PER_PIXEL);
-
-export const OFFLINE_COPY_LIMITS = {
-	responseBytes: 256 * 1024 * 1024,
-	timeoutMs: 120_000
-};
+	Math.round(width * height * 0.7);
 
 type OfflineCopyPiece = { readonly url: string; readonly region: Region };
 
@@ -37,17 +26,13 @@ export type OfflineCopyPlan = {
 	readonly refusal: string;
 };
 
-export class OfflineCopyRefusedError extends RemoteRefusal {
+class OfflineCopyRefusedError extends RemoteRefusal {
 	override readonly name = 'OfflineCopyRefusedError';
 }
 
-export function planOfflineCopy(
-	service: RemoteImageService,
-	options: { readonly maxIngestPixels?: number } = {}
-): OfflineCopyPlan {
+export function planOfflineCopy(service: RemoteImageService): OfflineCopyPlan {
 	const { width, height, uri } = service;
 	const host = hostOf(uri);
-	const maxIngestPixels = options.maxIngestPixels ?? MAX_INGEST_PIXELS;
 	const cappedBy = declaredCap(service);
 	const path =
 		service.pane.image.supportsAnyRegionAndSize && cappedBy === '' ? 'full-max' : 'assembled';
@@ -75,10 +60,10 @@ export function planOfflineCopy(
 	}
 
 	// Both paths hold the whole source at full resolution before re-cutting it, so both meet the decode ceiling.
-	if (pixels > maxIngestPixels) {
+	if (pixels > MAX_INGEST_PIXELS) {
 		refusal =
 			`At ${megapixels(pixels)} megapixels this Map Image is past the ` +
-			`${megapixels(maxIngestPixels)} megapixels a browser will decode in one piece, and an ` +
+			`${megapixels(MAX_INGEST_PIXELS)} megapixels a browser will decode in one piece, and an ` +
 			`offline copy has to be held whole before it can be cut into tiles` +
 			(path === 'assembled'
 				? ` — ${host} serves only pre-cut tiles${cappedBy === '' ? '' : ` and ${cappedBy}`}, so ` +
@@ -143,7 +128,7 @@ export type OfflineCopyProgress = {
 
 const FETCH_SHARE = 0.3;
 
-export type AssembleImage = (
+type AssembleImage = (
 	dimensions: { readonly width: number; readonly height: number },
 	pieces: readonly (OfflineCopyPiece & { readonly bytes: Blob })[]
 ) => Promise<Blob>;
@@ -155,28 +140,18 @@ export async function makeOfflineCopy(options: {
 	readonly fetch: FetchFn;
 	readonly assemble: AssembleImage;
 	readonly openDecodeAndCrop: OpenTileSource;
-	readonly maxIngestPixels?: number;
-	readonly plan?: OfflineCopyPlan;
-	readonly limits?: Partial<typeof OFFLINE_COPY_LIMITS>;
+	readonly plan: OfflineCopyPlan;
 	readonly onProgress?: (progress: OfflineCopyProgress) => void;
 	readonly signal?: AbortSignal;
-}): Promise<{
-	readonly imageId: string;
-	readonly path: OfflineCopyPlan['path'];
-	readonly requests: readonly string[];
-	readonly bytesFetched: number;
-	readonly ingest: IngestResult;
-}> {
-	const { store, service, signal } = options;
-	const limits = { ...OFFLINE_COPY_LIMITS, ...options.limits };
-	const plan = options.plan ?? planOfflineCopy(service, options);
+}): Promise<void> {
+	const { store, service, plan, signal } = options;
 	const host = plan.host;
+	const { responseBytes, timeoutMs } = REMOTE_IMAGE_LIMITS;
 	const refuse = (reason: string, url = service.uri) =>
 		new OfflineCopyRefusedError({ host, url, reason });
 
 	if (plan.refusal !== '') throw refuse(plan.refusal);
 	let requestsDone = 0;
-	let bytesFetched = 0;
 	let ingest: IngestProgress | null = null;
 
 	const report = (phase: OfflineCopyProgress['phase']) => {
@@ -200,12 +175,12 @@ export async function makeOfflineCopy(options: {
 			{
 				fetch: options.fetch,
 				signal,
-				timeoutMs: limits.timeoutMs,
+				timeoutMs,
 				refuse: (fault) =>
 					refuse(
 						fault.kind === 'timeout'
 							? `${host} did not finish sending this map within ` +
-									`${Math.round(limits.timeoutMs / 1000)} seconds. Nothing has been copied.`
+									`${Math.round(timeoutMs / 1000)} seconds. Nothing has been copied.`
 							: fault.kind === 'unreachable'
 								? `${host} could not be reached for ${url} (${fault.detail}). Nothing has been copied.`
 								: `${host} answered ${fault.answered} for ${url}. Nothing has been copied, and ` +
@@ -214,16 +189,15 @@ export async function makeOfflineCopy(options: {
 					)
 			},
 			(response) =>
-				readCapped(response, limits.responseBytes, (read) =>
+				readCapped(response, responseBytes, (read) =>
 					refuse(
 						`${host} is sending an image larger than the ` +
-							`${Math.round(limits.responseBytes / (1024 * 1024))} MB Ballastella will hold in one piece ` +
+							`${Math.round(responseBytes / (1024 * 1024))} MB Ballastella will hold in one piece ` +
 							`(${read} bytes so far). Nothing has been copied.`,
 						url
 					)
 				)
 		);
-		bytesFetched += bytes.size;
 		requestsDone += 1;
 		report('fetching');
 		return bytes;
@@ -270,7 +244,6 @@ export async function makeOfflineCopy(options: {
 		imageId: service.imageId,
 		...(options.label === undefined ? {} : { label: options.label }),
 		openDecodeAndCrop: options.openDecodeAndCrop,
-		...(options.maxIngestPixels === undefined ? {} : { maxIngestPixels: options.maxIngestPixels }),
 		...(signal === undefined ? {} : { signal }),
 		onProgress: (progress) => {
 			ingest = progress;
@@ -285,14 +258,6 @@ export async function makeOfflineCopy(options: {
 	}
 
 	report('done');
-
-	return {
-		imageId: result.imageId,
-		path: plan.path,
-		requests: plan.requests,
-		bytesFetched,
-		ingest: result
-	};
 }
 
 const servedWrongSizeReason = (

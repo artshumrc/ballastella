@@ -2,8 +2,6 @@
 	lang="ts"
 	generics="Item extends { readonly name: string; readonly directory: string; readonly href?: string }"
 >
-	// One hairline between rows and one above and below the list is the whole of the structure; the rule is `--color-rule`, which is a mix against `base-content` so that it is equally visible on either ground.
-
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -15,8 +13,7 @@
 		actions,
 		showDirectory = true,
 		class: listClass,
-		testid,
-		itemTestid
+		testid
 	}: {
 		projects: readonly Item[];
 		heading?: 'h2' | 'h3';
@@ -27,13 +24,12 @@
 		showDirectory?: boolean;
 		class?: string;
 		testid?: string;
-		itemTestid?: string;
 	} = $props();
 </script>
 
 <ul class={['divide-y divide-rule border-y border-rule', listClass]} data-testid={testid}>
 	{#each projects as project (project.directory)}
-		<li class="flex flex-wrap items-center gap-4 py-4" data-testid={itemTestid}>
+		<li class="flex flex-wrap items-center gap-4 py-4">
 			{#if media}{@render media(project)}{/if}
 			<div class="min-w-0 grow">
 				<svelte:element this={heading} class="text-lg font-medium">

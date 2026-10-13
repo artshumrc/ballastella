@@ -35,14 +35,13 @@
 		const directory = openDirectory;
 		const currentLayer = layer;
 		const breadcrumbs = [
-			{ label: 'Projects', destination: {}, testid: 'all-projects' },
+			{ label: 'Projects', destination: {} },
 			...(directory === null
 				? []
 				: [
 						{
 							label: project?.name || directory,
-							destination: { project: directory },
-							testid: 'back-to-project'
+							destination: { project: directory }
 						}
 					]),
 			{ label: currentLayer === null ? 'Align' : `Align: ${currentLayer.name}` }
@@ -105,7 +104,7 @@
 					{@render backToAll()}
 				</Alert>
 			{:else if layerId === null}
-				<Alert heading="No Map Image chosen" tone="info" testid="no-layer">
+				<Alert heading="No Map Image chosen" tone="info">
 					<p>
 						This screen aligns one Map Image, so it needs to be told which. Choose one on the
 						Project and press Align.
@@ -115,7 +114,7 @@
 			{:else if resolution === null}
 				<p>Opening Project “{openDirectory}”…</p>
 			{:else if layer === null}
-				<Alert heading="That Map Image is not in this Project" testid="layer-missing">
+				<Alert heading="That Map Image is not in this Project">
 					<p>
 						“{openDirectory}” has no Map Image Layer with the id <code>{layerId}</code>. It may have
 						been removed from the Project, or this link may have come from a different Workspace.

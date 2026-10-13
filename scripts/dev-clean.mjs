@@ -51,7 +51,7 @@ const describe = (pid) => {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Free `ports` of this checkout's servers. SIGTERM first (no TIME_WAIT), then SIGKILL by pid for the wedged. @returns ports still held. */
+/** SIGTERM first (no TIME_WAIT), then SIGKILL by pid for the wedged. */
 export const cleanPorts = async (ports) => {
 	const held = [];
 	for (const port of ports) {

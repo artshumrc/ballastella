@@ -20,14 +20,8 @@ export function registerTerrainProtocols(terrain: BaseMapTerrain): TerrainTileTe
 
 	const templates = {
 		dem: source.sharedDemProtocolUrl,
-		contours: source.contourProtocolUrl({
-			...CONTOUR_TILE_OPTIONS,
-			thresholds: mutableThresholds(CONTOUR_TILE_OPTIONS.thresholds)
-		})
+		contours: source.contourProtocolUrl(CONTOUR_TILE_OPTIONS)
 	};
 	registered = { key, templates };
 	return templates;
 }
-
-const mutableThresholds = (thresholds: Readonly<Record<number, readonly [number, number]>>) =>
-	Object.fromEntries(Object.entries(thresholds).map(([zoom, pair]) => [zoom, [...pair]]));

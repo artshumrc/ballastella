@@ -1,7 +1,7 @@
 import { parseLayers, type Layer } from '../project/layer.js';
 import { projectFilePath } from '../project/project-file.js';
 import { PathNotFoundError, parseJsonBytes, type ProjectStore } from '../store/project-store.js';
-import { bundleFileName, packTar, type PackedArchive } from './archive.js';
+import { packTar, type PackedArchive } from './archive.js';
 import { projectClosureFiles } from './project-import-source.js';
 import type { TransferProgressListener } from './transfer.js';
 import { isViewerFile } from './viewer-files.js';
@@ -25,7 +25,7 @@ export async function exportProjectBundle(
 	}
 
 	return {
-		fileName: bundleFileName(directory),
+		fileName: `${directory}.project.tar`,
 		...(await packTar(store, files, options.onProgress))
 	};
 }

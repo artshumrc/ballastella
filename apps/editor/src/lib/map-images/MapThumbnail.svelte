@@ -46,7 +46,7 @@
 	style="width: {size}px; height: {size}px"
 >
 	{#if shown === null}
-		<MapGlyph {size} class="opacity-30" aria-hidden="true" data-testid="map-thumbnail-glyph" />
+		<MapGlyph {size} class="opacity-30" aria-hidden="true" />
 	{:else}
 		<img
 			src={shown}
@@ -55,7 +55,6 @@
 			height={size}
 			loading={tiles === 'referenced' ? 'lazy' : undefined}
 			class="max-h-full max-w-full object-contain"
-			data-testid="map-thumbnail-image"
 			onerror={() => (failedSource = shown)}
 		/>
 	{/if}

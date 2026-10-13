@@ -137,7 +137,7 @@ export const ANNOTATION_COLORS: readonly { readonly name: string; readonly value
 	{ name: 'Purple', value: '#7b1fa2' }
 ];
 
-export const DEFAULT_ANNOTATION_COLOR = '#555555';
+const DEFAULT_ANNOTATION_COLOR = '#555555';
 
 export function annotationColorName(value: string): string | null {
 	const wanted = value.toLowerCase();
@@ -381,47 +381,4 @@ export function setLineStyle(
 	return restyle(collection, id, (properties) =>
 		withProperty(properties, 'stroke-dasharray', dashArrayFor(line))
 	);
-}
-
-const isHexColour = (value: unknown): boolean =>
-	typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value);
-
-const isNonNegative = (value: unknown): value is number =>
-	typeof value === 'number' && Number.isFinite(value) && value >= 0;
-
-const isFraction = (value: unknown): boolean => isNonNegative(value) && value <= 1;
-
-export function simpleStyleViolations(properties: AnnotationProperties): string[] {
-	const raw = properties as Record<string, unknown>;
-	const problems: string[] = [];
-
-	const wrongType = (key: string, expected: string) =>
-		problems.push(`${key} should be ${expected}, and is ${JSON.stringify(raw[key])}`);
-
-	if ('title' in raw && typeof raw['title'] !== 'string') wrongType('title', 'a string');
-	if ('description' in raw && typeof raw['description'] !== 'string') {
-		wrongType('description', 'a string');
-	}
-	if ('marker-size' in raw && !MARKER_SIZES.includes(raw['marker-size'] as string)) {
-		wrongType('marker-size', 'small, medium, or large');
-	}
-	if ('marker-symbol' in raw && !/^([0-9]|[a-z]|[\w-]{2,})$/.test(String(raw['marker-symbol']))) {
-		wrongType('marker-symbol', 'an icon id, 0–9, or a–z');
-	}
-	for (const key of ['marker-color', 'stroke', 'fill']) {
-		if (key in raw && !isHexColour(raw[key])) wrongType(key, 'a #RRGGBB colour');
-	}
-	for (const key of ['stroke-opacity', 'fill-opacity']) {
-		if (key in raw && !isFraction(raw[key])) wrongType(key, 'a number from 0.0 to 1.0');
-	}
-	if ('stroke-width' in raw && !isNonNegative(raw['stroke-width'])) {
-		wrongType('stroke-width', 'a number ≥ 0');
-	}
-	if ('stroke-dasharray' in raw) {
-		const dash = raw['stroke-dasharray'];
-		const ok = Array.isArray(dash) && dash.length === 2 && dash.every(isNonNegative);
-		if (!ok) wrongType('stroke-dasharray', 'a [dash, gap] tuple of two numbers, never a keyword');
-	}
-
-	return problems;
 }

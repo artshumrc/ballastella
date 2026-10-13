@@ -10,7 +10,7 @@ export const byPath = (
 	right: { readonly path: string }
 ): number => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
 
-export type PathClass = 'source' | 'published-output' | 'outside-ballastella';
+type PathClass = 'source' | 'published-output' | 'outside-ballastella';
 
 const SOURCE_DIRECTORIES = [`${IMAGE_DIRECTORY}/`, `${ALIGNMENT_DIRECTORY}/`];
 
@@ -60,7 +60,6 @@ export const isOwnedPath = (
 type ClassifiedInventory<E> = {
 	readonly source: readonly E[];
 	readonly publishedOutput: readonly E[];
-	readonly outside: readonly E[];
 };
 
 export function classifyInventory<E extends { readonly path: string }>(
@@ -69,14 +68,12 @@ export function classifyInventory<E extends { readonly path: string }>(
 ): ClassifiedInventory<E> {
 	const source: E[] = [];
 	const publishedOutput: E[] = [];
-	const outside: E[] = [];
 	for (const entry of entries) {
 		const bucket = classifyPath(entry.path, projects);
 		if (bucket === 'source') source.push(entry);
 		else if (bucket === 'published-output') publishedOutput.push(entry);
-		else outside.push(entry);
 	}
-	return { source, publishedOutput, outside };
+	return { source, publishedOutput };
 }
 
 export function publishedOutputDrift(

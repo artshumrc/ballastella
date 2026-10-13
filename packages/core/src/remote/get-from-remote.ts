@@ -52,24 +52,16 @@ interface GetFromRemoteOptions {
 	readonly fetch?: FetchFn;
 	readonly onProgress?: TransferProgressListener;
 	readonly estimateStorage?: EstimateStorage;
-	readonly now?: () => Date;
-	readonly transaction?: () => string;
 	readonly workspace?: string;
 	readonly alignmentChoices?: ReadonlyMap<string, AlignmentChoice>;
 	readonly mintLayerId?: () => string;
 }
 
 export interface WorkspaceUpdate {
-	readonly remote: RemoteRelationship;
 	readonly commit: string;
 	readonly added: readonly string[];
 	readonly replaced: readonly string[];
 	readonly removed: readonly string[];
-	readonly retained: readonly string[];
-	readonly copies: readonly ConflictCopy[];
-	readonly unansweredAlignments: readonly string[];
-	readonly totalFiles: number;
-	readonly totalBytes: number;
 	readonly baseline: ReadonlyMap<string, string>;
 	readonly shared: readonly string[];
 	readonly notice: string;
@@ -108,16 +100,12 @@ export async function getFromRemote(
 	const localShas = new Map(local.map((entry) => [entry.path, entry.sha]));
 	const inventory = { local, remote: blobs.map(({ path, sha }) => ({ path, sha })) };
 	const planned = planWorkspaceSync({ ...inventory, baseline: options.baseline });
-	assertGettable(remote, planned.comparison.graph);
+	assertGettable(remote, planned.graph);
 
 	const rawFetch = token === null ? options.fetch : authorisedFetch(options.fetch, token);
 	const read = verifiedReader(remote, commit, rawFetch, {
-		missing: (path, cause) =>
-			new UpdateRefusedError('incomplete', missingFileMessage(remote, path, cause), {
-				paths: [path]
-			}),
-		corrupt: (path) =>
-			new UpdateRefusedError('incomplete', corruptFileMessage(remote, path), { paths: [path] })
+		missing: (path, cause) => new UpdateRefusedError(missingFileMessage(remote, path, cause)),
+		corrupt: (path) => new UpdateRefusedError(corruptFileMessage(remote, path))
 	});
 
 	const manifests = await prospectiveManifests(store, read, planned, localShas);
@@ -126,7 +114,7 @@ export async function getFromRemote(
 		baseline: options.baseline,
 		projectFiles: manifests.byShaOnly
 	});
-	assertGettable(remote, plan.comparison.graph);
+	assertGettable(remote, plan.graph);
 
 	const files: PlannedFile[] = plan.toGet.changes
 		.filter((change): change is PathChoice & { sha: string } => change.sha !== null)
@@ -155,7 +143,7 @@ export async function getFromRemote(
 	const removals = plan.toGet.removed.map((path) => path as StorePath);
 
 	await assertRoomToUpdate(store, files, removals, options.estimateStorage);
-	const transferred = await transfer(store, read, files, removals, commit, options);
+	await transfer(store, read, files, removals, commit, options);
 	const settled = new Map<string, string>();
 	for (const path of [...resolution.settled, ...answered.settled]) {
 		const sha = listed.get(path)?.sha;
@@ -163,16 +151,10 @@ export async function getFromRemote(
 	}
 
 	return {
-		remote,
 		commit,
 		added: pathsWith(files, 'add'),
 		replaced: pathsWith(files, 'replace'),
 		removed: removals,
-		retained: plan.retained,
-		copies: resolution.copies,
-		unansweredAlignments: answered.unanswered,
-		totalFiles: files.length,
-		totalBytes: transferred,
 		baseline: advancedBaseline(options.baseline, plan, settled),
 		// A settled path is not shared: the file there is still the author's own, still to be sent.
 		shared: [...plan.toGet.advances.keys(), ...plan.toGet.retires].sort(),
@@ -207,16 +189,12 @@ async function answerAlignments(
 	localShas: ReadonlyMap<string, string>,
 	resolution: ConflictResolution,
 	options: GetFromRemoteOptions
-): Promise<{ files: PlannedFile[]; settled: string[]; unanswered: string[] }> {
+): Promise<{ files: PlannedFile[]; settled: string[] }> {
 	const files: PlannedFile[] = [];
 	const settled: string[] = [];
-	const unanswered: string[] = [];
 	for (const contested of resolution.alignments) {
 		const choice = options.alignmentChoices?.get(contested.path);
-		if (choice === undefined) {
-			unanswered.push(contested.path);
-			continue;
-		}
+		if (choice === undefined) continue;
 		settled.push(contested.path);
 		if (choice === 'keep-mine') continue;
 		const blob = listed.get(contested.path);
@@ -230,7 +208,7 @@ async function answerAlignments(
 			answered: true
 		});
 	}
-	return { files, settled, unanswered };
+	return { files, settled };
 }
 
 function advancedBaseline(
@@ -266,15 +244,13 @@ async function hashWorkspace(store: ProjectStore): Promise<InventoryEntry[]> {
 	try {
 		paths = await store.list('');
 	} catch (cause) {
-		throw new UpdateRefusedError('unreadable', unreadableWorkspaceMessage(cause));
+		throw new UpdateRefusedError(unreadableWorkspaceMessage(cause));
 	}
 	const inventory: InventoryEntry[] = [];
 	for (const path of paths) {
 		if (path === UPDATE_TRANSACTION_PATH || path.startsWith(UPDATE_BEFORE_DIRECTORY)) continue;
 		const bytes = await readIfPresent(store, path).catch((cause: unknown) => {
-			throw new UpdateRefusedError('unreadable', unreadableWorkspaceMessage(cause), {
-				paths: [path]
-			});
+			throw new UpdateRefusedError(unreadableWorkspaceMessage(cause));
 		});
 		if (bytes !== null) inventory.push({ path, sha: await gitBlobSha(bytes) });
 	}
@@ -327,7 +303,6 @@ async function assertRoomToUpdate(
 	if (free >= needed) return;
 
 	throw new UpdateRefusedError(
-		'insufficient-quota',
 		`This get needs about ${describeBytes(needed)} — the files coming from GitHub, and a copy ` +
 			`of each file it replaces or removes so it can be undone — and there is ${describeBytes(
 				Math.max(0, free)
@@ -343,15 +318,15 @@ async function transfer(
 	removals: readonly StorePath[],
 	commit: string,
 	options: GetFromRemoteOptions
-): Promise<number> {
+): Promise<void> {
 	const planned = {
-		transaction: options.transaction?.() ?? crypto.randomUUID(),
+		transaction: crypto.randomUUID(),
 		workspace: options.workspace ?? '',
 		commit,
 		added: pathsWith(files, 'add'),
 		replaced: files.filter((file) => file.effect === 'replace').map((file) => file.path),
 		deleted: removals,
-		startedAt: (options.now?.() ?? new Date()).toISOString()
+		startedAt: new Date().toISOString()
 	};
 	const totalBytes = files.reduce((sum, file) => sum + file.bytes, 0);
 	let written = 0;
@@ -375,7 +350,6 @@ async function transfer(
 		});
 		report(null);
 	});
-	return bytes;
 }
 
 function asUpdateRefusal(
@@ -385,12 +359,11 @@ function asUpdateRefusal(
 ): UpdateRefusedError {
 	const named = describeRemote(remote);
 	if (!(cause instanceof RemoteTreeRefusedError)) {
-		return new UpdateRefusedError('refused', unreachableMessage(remote, cause));
+		return new UpdateRefusedError(unreachableMessage(remote, cause));
 	}
 	switch (cause.refusal) {
 		case 'no-repository':
 			return new UpdateRefusedError(
-				'no-repository',
 				token === null
 					? `Getting reads GitHub without signing in, and from there ${named} could not be read ` +
 							`at all — which is what both a private repository and a missing one look like. If it ` +
@@ -402,7 +375,6 @@ function asUpdateRefusal(
 			);
 		case 'not-public':
 			return new UpdateRefusedError(
-				'no-repository',
 				token === null
 					? `GitHub would not let this page read ${named} without signing in. Sign in to GitHub ` +
 							`and get again. Nothing has been changed.`
@@ -412,7 +384,6 @@ function asUpdateRefusal(
 		case 'rate-limited': {
 			const at = describeReset(cause.resetAt);
 			return new UpdateRefusedError(
-				'rate-limited',
 				token === null
 					? `GitHub's hourly limit for anonymous readers has been used up, so ${named} could not ` +
 							`be read. Nothing is wrong with it: getting without signing in allows 60 requests an ` +
@@ -428,23 +399,20 @@ function asUpdateRefusal(
 		}
 		case 'empty':
 			return new UpdateRefusedError(
-				'empty',
 				`${named} has nothing in it — no files, no branches, nothing to bring down. Nothing has ` +
 					`been changed.`
 			);
 		case 'truncated':
 			return new UpdateRefusedError(
-				'truncated',
 				`GitHub could only list the first ${cause.listed} files in ${named}, so Ballastella ` +
 					`cannot know what the rest of them are. Updating from a partial list would take some ` +
 					`of somebody's work and silently treat the rest as deleted, so nothing has been ` +
 					`changed. That repository has to hold fewer files before it can be updated from.`
 			);
 		case 'unreachable':
-			return new UpdateRefusedError('refused', unreachableMessage(remote, cause.detail));
+			return new UpdateRefusedError(unreachableMessage(remote, cause.detail));
 		case 'refused':
 			return new UpdateRefusedError(
-				'refused',
 				`GitHub refused to read ${named}: ${cause.detail}. Nothing has been changed.`
 			);
 	}
@@ -455,7 +423,6 @@ function assertGettable(remote: RemoteRelationship, graph: GraphVerdict): void {
 	if (graph.outcome === 'failed') {
 		const unsupported = graph.failures.find((failure) => failure.kind === 'unsupported');
 		throw new UpdateRefusedError(
-			unsupported ? 'unsupported' : 'invalid',
 			unsupported
 				? `${unsupported.path} on ${named} was written by a newer version of Ballastella than ` +
 						`this one, so this browser cannot tell whether the result would be complete. Update ` +
@@ -463,14 +430,11 @@ function assertGettable(remote: RemoteRelationship, graph: GraphVerdict): void {
 						`author can see. Nothing has been changed.`
 				: `What ${named} holds could not be checked over: ${describeGraphFailure(graph.failures)} ` +
 						`Nothing has been changed, because a result this app cannot check is one it cannot ` +
-						`promise to open.`,
-			{ paths: graph.failures.map((failure) => failure.path).sort() }
+						`promise to open.`
 		);
 	}
 	if (graph.outcome === 'invalid') {
-		throw new UpdateRefusedError('invalid', describeGraphViolations(graph.violations), {
-			paths: graph.violations.map((violation) => violation.path).sort()
-		});
+		throw new UpdateRefusedError(describeGraphViolations(graph.violations));
 	}
 }
 

@@ -21,11 +21,9 @@
 		noAnnotationsGuidance?: Snippet;
 	} = $props();
 
-	/** The Annotation being dragged and the row a drop would land on, both `''` for neither. */
 	let dragging = $state('');
 	let over = $state('');
 
-	/** `aria-live` rather than `role="status"`, because the save indicator already owns that role on this page — the same reasoning, and the same shape, as the Layer stack's own announcement one level up. */
 	let moved = $state('');
 
 	const move = (id: string, toIndex: number): void => {
@@ -39,16 +37,15 @@
 	};
 </script>
 
-<!-- Named by `aria-label` rather than by a heading of its own. -->
 <section aria-label="Annotations" class="flex flex-col gap-3">
 	{@render tools?.()}
 
-	<p class="sr-only" aria-live="polite" aria-atomic="true" data-testid="annotation-move-status">
+	<p class="sr-only" aria-live="polite" aria-atomic="true">
 		{moved}
 	</p>
 
 	{#if annotations?.length === 0}
-		<p class="text-sm opacity-70" data-testid="annotation-list-empty">
+		<p class="text-sm opacity-70">
 			{#if noAnnotationsGuidance}
 				{@render noAnnotationsGuidance()}
 			{:else}
@@ -65,11 +62,7 @@
 				{annotations.length === 1 ? 'Annotation' : 'Annotations'}
 			</p>
 
-			<ol
-				class="menu w-full gap-0 menu-sm p-0"
-				aria-labelledby="annotation-list-caption"
-				data-testid="annotation-list"
-			>
+			<ol class="menu w-full gap-0 menu-sm p-0" aria-labelledby="annotation-list-caption">
 				{#each annotations as annotation, index (annotation.id)}
 					<AnnotationRow
 						{annotation}

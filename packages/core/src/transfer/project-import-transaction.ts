@@ -7,7 +7,6 @@ import {
 	PathNotFoundError,
 	assertStorePath,
 	serialiseJson,
-	type Bytes,
 	type ProjectStore,
 	type ReadOnlyProjectStore,
 	type StorePath
@@ -29,31 +28,9 @@ export interface ImportTransaction extends TransactionHeader {
 	readonly paths: readonly StorePath[];
 }
 
-type ImportRefusal =
-	| 'import-in-progress'
-	| 'plan-mismatch'
-	| 'remote-unavailable'
-	| 'own-remote'
-	| 'destination-exists'
-	| 'insufficient-quota'
-	| 'unresolved-residue'
-	| 'unresolved-commit';
-
 export class ImportRefusedError extends Error {
 	override readonly name = 'ImportRefusedError';
-	readonly requiredBytes: number;
-	constructor(
-		readonly refusal: ImportRefusal,
-		message: string,
-		options: { readonly requiredBytes?: number; readonly cause?: unknown } = {}
-	) {
-		super(message, options);
-		this.requiredBytes = options.requiredBytes ?? 0;
-	}
 }
-
-export const serialiseImportTransaction = (transaction: ImportTransaction): Bytes =>
-	serialiseJson(transaction);
 
 function parseImportTransaction(
 	{ paths, project }: Record<string, unknown>,
@@ -75,10 +52,9 @@ export async function commitProjectImport(
 		readonly now?: () => Date;
 		readonly transaction?: () => string;
 	} = {}
-): Promise<{ readonly transaction: string; readonly files: number; readonly bytes: number }> {
+): Promise<void> {
 	if ((await readImportTransaction(store)) !== null) {
 		throw new ImportRefusedError(
-			'import-in-progress',
 			'This Workspace has an Import that has not finished, so another cannot start until it has ' +
 				'been recovered. Reopen the Workspace and try again.'
 		);
@@ -97,21 +73,17 @@ export async function commitProjectImport(
 		startedAt: now().toISOString()
 	};
 
-	const committed = serialiseImportTransaction({ ...marker, state: 'committed' });
+	const committed = serialiseJson({ ...marker, state: 'committed' });
 	const required = source.totalBytes + 2 * committed.byteLength;
 	const short = await storageShortfall(required, options.estimateStorage);
 	if (short !== null) {
 		throw new ImportRefusedError(
-			'insufficient-quota',
 			`This Project ${short} Delete a Project or a Workspace you no longer need, or free space ` +
-				`on this device, and try again. Nothing has been added to your Workspace.`,
-			{ requiredBytes: required }
+				`on this device, and try again. Nothing has been added to your Workspace.`
 		);
 	}
 
-	await store.write(IMPORT_TRANSACTION_PATH, serialiseImportTransaction(marker));
-	let files = 0;
-	let bytes = 0;
+	await store.write(IMPORT_TRANSACTION_PATH, serialiseJson(marker));
 	try {
 		for await (const file of source.files()) {
 			if (file.path === PROJECT_FILE_NAME) continue;
@@ -119,19 +91,14 @@ export async function commitProjectImport(
 			if ((await writeArrivedFile(store, destination, file.bytes)) === 'declined') {
 				throw new Error(`${destination} already held an Alignment, which preflight ruled out`);
 			}
-			files += 1;
-			bytes += file.bytes.byteLength;
 		}
 		await store.write(plan.project, source.projectFileBytes);
-		files += 1;
-		bytes += source.projectFileBytes.byteLength;
 		await store.write(IMPORT_TRANSACTION_PATH, committed);
 	} catch (cause) {
 		try {
 			await discardImportTransaction(store, marker);
 		} catch (residue) {
 			throw new ImportRefusedError(
-				'unresolved-residue',
 				'The Import failed and what it had already written could not be removed, so this Workspace ' +
 					'stays closed until it has been recovered. Reopen it to finish clearing the Import.',
 				{ cause: residue }
@@ -144,14 +111,12 @@ export async function commitProjectImport(
 		await clearImportTransaction(store);
 	} catch (cause) {
 		throw new ImportRefusedError(
-			'unresolved-commit',
 			'The Project was Imported and this Workspace’s record of the Import could not be cleared, ' +
 				'so it stays closed until it is reopened. Nothing has been lost — reopen the Workspace ' +
 				'and the Project will be there.',
 			{ cause }
 		);
 	}
-	return { transaction: marker.transaction, files, bytes };
 }
 
 export async function discardImportTransaction(
@@ -174,10 +139,7 @@ function validatePlan(
 	destinations: ReadonlyMap<ClosurePath, StorePath>
 ): { readonly project: StorePath; readonly paths: readonly StorePath[] } {
 	const refuse = (message: string): never => {
-		throw new ImportRefusedError(
-			'plan-mismatch',
-			`${message} Nothing has been added to your Workspace.`
-		);
+		throw new ImportRefusedError(`${message} Nothing has been added to your Workspace.`);
 	};
 	const paths: StorePath[] = [];
 	const folded = new Map<string, StorePath>();
@@ -239,37 +201,21 @@ async function assertDestinationsFree(
 		const held = existing.get(foldName(destination));
 		if (held === undefined) continue;
 		throw new ImportRefusedError(
-			'destination-exists',
 			`This Workspace already holds “${held}”, and the Import was about to write ` +
 				`“${destination}” there. Nothing has been added to your Workspace.`
 		);
 	}
 }
 
-export type ImportRecovery =
-	| { readonly outcome: 'nothing' }
-	| { readonly outcome: 'discarded'; readonly transaction: string }
-	| { readonly outcome: 'completed'; readonly transaction: string };
-
-type ImportRecoveryFailure = 'unreadable' | 'incomplete' | 'unverifiable' | 'residue';
-
 export class ImportRecoveryFailedError extends Error {
 	override readonly name = 'ImportRecoveryFailedError';
-	constructor(
-		readonly failure: ImportRecoveryFailure,
-		message: string,
-		options?: { readonly cause?: unknown }
-	) {
-		super(message, options);
-	}
 }
 
-export async function recoverProjectImport(store: ProjectStore): Promise<ImportRecovery> {
+export async function recoverProjectImport(store: ProjectStore): Promise<void> {
 	const mark = await readImportTransaction(store);
-	if (mark === null) return { outcome: 'nothing' };
+	if (mark === null) return;
 	if (mark.state === 'unreadable') {
 		throw new ImportRecoveryFailedError(
-			'unreadable',
 			'This Workspace has a record of an Import that cannot be read, so Ballastella cannot tell ' +
 				'whether the Project arrived or not and will not open the Workspace until it can. Reload ' +
 				'this page to try again. Nothing has been lost.'
@@ -281,14 +227,13 @@ export async function recoverProjectImport(store: ProjectStore): Promise<ImportR
 			await discardImportTransaction(store, mark);
 		} catch (cause) {
 			throw new ImportRecoveryFailedError(
-				'residue',
 				'An Import did not finish, and what it had already written could not be removed — so this ' +
 					'Workspace stays closed rather than opening with part of a Project in it. Reload this page ' +
 					'to try again. None of your own work has been touched.',
 				{ cause }
 			);
 		}
-		return { outcome: 'discarded', transaction: mark.transaction };
+		return;
 	}
 
 	let missing = 0;
@@ -298,7 +243,6 @@ export async function recoverProjectImport(store: ProjectStore): Promise<ImportR
 		} catch (cause) {
 			if (!(cause instanceof PathNotFoundError)) {
 				throw new ImportRecoveryFailedError(
-					'unverifiable',
 					'An Import finished and Ballastella cannot reach this Workspace to check that the ' +
 						'Project is all there, so it will not open it yet. Reload this page to try again.',
 					{ cause }
@@ -309,7 +253,6 @@ export async function recoverProjectImport(store: ProjectStore): Promise<ImportR
 	}
 	if (missing > 0) {
 		throw new ImportRecoveryFailedError(
-			'incomplete',
 			`An Import was recorded as finished, but ${
 				missing === 1 ? 'one of the Project’s files is' : `${missing} of the Project’s files are`
 			} not in this Workspace — so it stays closed rather than opening with an incomplete Project ` +
@@ -322,12 +265,10 @@ export async function recoverProjectImport(store: ProjectStore): Promise<ImportR
 		await clearImportTransaction(store);
 	} catch (cause) {
 		throw new ImportRecoveryFailedError(
-			'residue',
 			'An Import finished and this Workspace’s record of it could not be cleared, so it stays ' +
 				'closed until that record goes. Nothing has been lost — the Project is there. Reload this ' +
 				'page to try again.',
 			{ cause }
 		);
 	}
-	return { outcome: 'completed', transaction: mark.transaction };
 }

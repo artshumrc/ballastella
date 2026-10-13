@@ -81,7 +81,6 @@
 	<section
 		aria-label="Review copy"
 		class="flex flex-wrap items-center gap-3 border-b border-warning bg-warning/15 px-4 py-2 text-sm"
-		data-testid="review-banner"
 	>
 		<p class="grow">
 			<strong>Review copy.</strong>
@@ -89,7 +88,7 @@
 			untouched, nothing here reaches one unless you Import it, and discarding it removes everything in
 			it.
 			{#if destination === null}
-				<span data-testid="review-import-unavailable">
+				<span>
 					This copy does not record which of your Workspaces it was opened from, so it cannot be
 					Imported. Go back to your own Workspace and Import the file or the link there instead.
 				</span>
@@ -101,20 +100,13 @@
 				class="btn btn-primary btn-sm"
 				class:btn-disabled={importing.working}
 				aria-disabled={importing.working}
-				data-testid="import-review"
 				onclick={() => !importing.working && (confirmingImport = true)}
 			>
 				Import into “{destination.name}”
 			</button>
 		{/if}
-		<button class="btn btn-sm" data-testid="leave-review" onclick={() => void leave()}>
-			Back to my Workspace
-		</button>
-		<button
-			class="btn btn-outline btn-error btn-sm"
-			data-testid="discard-review"
-			onclick={() => (confirmingDiscard = true)}
-		>
+		<button class="btn btn-sm" onclick={() => void leave()}> Back to my Workspace </button>
+		<button class="btn btn-outline btn-error btn-sm" onclick={() => (confirmingDiscard = true)}>
 			Discard this review copy
 		</button>
 	</section>
@@ -127,21 +119,15 @@
 	class="px-4 text-sm"
 	class:sr-only={announcement === ''}
 	class:py-2={announcement !== ''}
-	data-testid="review-announcement"
 >
 	{announcement}
 </p>
 
-<p
-	aria-live="polite"
-	class="px-4 text-sm"
-	class:sr-only={importProgress === ''}
-	data-testid="review-import-progress"
->
+<p aria-live="polite" class="px-4 text-sm" class:sr-only={importProgress === ''}>
 	{importProgress}
 </p>
 
-<Alert text={importing.problem} testid="review-import-problem" tone="error" class="m-4" />
+<Alert text={importing.problem} tone="error" class="m-4" />
 
 {#if review !== null && storage !== null && destination !== null}
 	<ConfirmDialog
@@ -149,15 +135,14 @@
 		title={`Import into “${destination.name}”`}
 		confirm="Import and discard the review copy"
 		confirmClass="btn-primary"
-		testid="confirm-import-review"
 		onconfirm={importReviewed}
 	>
-		<p data-testid="import-review-state">
+		<p>
 			Copy {subject} <strong>as it is now</strong>, including any edits you have made in this review
 			copy, into your Workspace <strong>{destination.name}</strong>? The copy is yours to edit: its
 			Map Images arrive as new ones of your own, so nothing you have already aligned is changed.
 		</p>
-		<p class="mt-3 text-sm opacity-70" data-testid="import-review-consequence">
+		<p class="mt-3 text-sm opacity-70">
 			This review copy <strong>“{storage.name}”</strong> is discarded once the copy has succeeded
 			and you are back in {destination.name} — and only then. If anything goes wrong, it stays exactly
 			as it is and you can try again.
@@ -170,7 +155,6 @@
 		bind:open={confirmingDiscard}
 		title="Discard this review copy"
 		confirm="Discard this review copy"
-		testid="confirm-discard-review"
 		onconfirm={discard}
 	>
 		<p>
@@ -178,7 +162,7 @@
 			goes: the Project, its Annotations, and the Map Images and Alignments the bundle carried. This
 			cannot be undone.
 		</p>
-		<p class="mt-3 text-sm opacity-70" data-testid="discard-review-consequence">
+		<p class="mt-3 text-sm opacity-70">
 			Nothing of your own is touched. The file you were sent is not changed either, so you can open
 			it again; and if you want to keep this Project, Import it instead — that copies it into your
 			own Workspace and discards this one afterwards.

@@ -44,12 +44,11 @@
 	}
 </script>
 
-<div aria-live="polite" aria-atomic="true" data-testid="recovered-region">
+<div aria-live="polite" aria-atomic="true">
 	{#if showing}
 		<section
 			class="max-h-[40vh] overflow-y-auto border-b border-base-300 bg-base-200"
 			aria-labelledby={headingId}
-			data-testid="recovered-edits"
 		>
 			<div class="flex flex-col gap-2 p-4">
 				<h2 id={headingId} class="text-base font-semibold">
@@ -62,7 +61,7 @@
 							: 'A deletion was not finished'}
 				</h2>
 				{#if deletions !== null && deletions.finished.length > 0}
-					<p class="text-sm" data-testid="deletion-finished">
+					<p class="text-sm">
 						Ballastella closed before {deletions.finished.length === 1
 							? 'a Project you deleted was'
 							: 'some Projects you deleted were'} finished being removed, so {deletions.finished
@@ -72,12 +71,11 @@
 					</p>
 				{/if}
 				{#each deletions?.refused ?? [] as entry (entry.directory)}
-					<p class="text-sm text-warning" data-testid="deletion-refused">
+					<p class="text-sm text-warning">
 						{entry.detail}
 						<button
 							type="button"
 							class="btn ml-1 align-baseline btn-xs"
-							data-testid="forget-deletion"
 							aria-label="Forget the unfinished deletion of “{entry.directory}”"
 							onclick={() => forget(() => storage?.session.forgetDeletion(entry.directory))}
 						>
@@ -86,7 +84,7 @@
 					</p>
 				{/each}
 				{#if deletions !== null && deletions.unfinished.length > 0}
-					<p class="text-sm text-warning" data-testid="deletion-unfinished">
+					<p class="text-sm text-warning">
 						{deletions.unfinished.length === 1 ? 'A Project you deleted' : 'Projects you deleted'} could
 						not be removed and {deletions.unfinished.length === 1 ? 'is' : 'are'} still here: {deletions.unfinished.join(
 							', '
@@ -103,7 +101,7 @@
 							: 'these files were'}
 						finished saving in “{restoredInto}”, so the change has been written now:
 					</p>
-					<ul class="list-inside list-disc text-sm" data-testid="recovered-restored">
+					<ul class="list-inside list-disc text-sm">
 						{#each report.restored as path (path)}
 							<li>{path}</li>
 						{/each}
@@ -111,13 +109,12 @@
 				{/if}
 				{#each report?.skipped ?? [] as entry (`${entry.path}:${entry.copy ?? ''}`)}
 					{@const copy = entry.copy}
-					<p class="text-sm text-warning" data-testid="recovered-skipped">
+					<p class="text-sm text-warning">
 						{entry.detail}
 						{#if copy !== null}
 							<button
 								type="button"
 								class="btn ml-1 align-baseline btn-xs"
-								data-testid="forget-replay-skip"
 								aria-label="Throw away the kept copy of “{entry.path}”"
 								onclick={() => forget(() => storage?.session.forgetReplaySkip(entry.path, copy))}
 							>
@@ -127,19 +124,13 @@
 					</p>
 				{/each}
 				{#each report?.failed ?? [] as entry (entry.path)}
-					<p class="text-sm text-warning" data-testid="recovered-failed">{entry.detail}</p>
+					<p class="text-sm text-warning">{entry.detail}</p>
 				{/each}
 				{#each report?.problems ?? [] as problem (problem.key)}
-					<p class="text-sm text-warning" data-testid="recovered-problem">{problem.detail}</p>
+					<p class="text-sm text-warning">{problem.detail}</p>
 				{/each}
 				<div class="flex justify-end">
-					<button
-						type="button"
-						class="btn btn-sm"
-						data-testid="recovered-dismiss"
-						bind:this={dismissButton}
-						onclick={dismiss}
-					>
+					<button type="button" class="btn btn-sm" bind:this={dismissButton} onclick={dismiss}>
 						Got it
 					</button>
 				</div>

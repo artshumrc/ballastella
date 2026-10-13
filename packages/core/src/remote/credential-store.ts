@@ -44,7 +44,7 @@ export function memoryCredentialStore(): CredentialStore {
 	};
 }
 
-// Probe with a read: opening a Project must not write to web storage (ADR-0010).
+// Probe with a read: opening a Project must not write to web storage.
 export function browserCredentialStore(): CredentialStore {
 	try {
 		if (typeof sessionStorage === 'undefined') return memoryCredentialStore();

@@ -10,16 +10,6 @@
 	pointer-events: none;
 }
 
-.pane-overlay-point-reference {
-	border: 2px solid oklch(0.55 0.22 25);
-	box-shadow: 0 0 0 1px oklch(1 0 0 / 0.85);
-}
-
-.pane-overlay-point-reported {
-	border: 3px solid oklch(0.6 0.19 250);
-	box-shadow: 0 0 0 1px oklch(1 0 0 / 0.85);
-}
-
 .pane-overlay-point-control-point {
 	pointer-events: auto;
 	display: block;

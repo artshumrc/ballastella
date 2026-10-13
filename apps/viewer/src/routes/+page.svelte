@@ -54,10 +54,9 @@
 	import type { Map as MapLibreMap } from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { onMount, untrack } from 'svelte';
+	import { online } from 'svelte/reactivity/window';
 
-	import { online } from '$lib/online.svelte';
 	import { readLayerDocuments, toContentLayers, type ReadDocuments } from '$lib/project-documents';
-	import { returnLink } from '$lib/return-link.svelte.js';
 	import { resolveSiteAsset, siteStore, sitePrefix } from '$lib/site-files';
 	import { startTheme, theme } from '$lib/theme.svelte';
 	import UnwarpedView from '$lib/UnwarpedView.svelte';
@@ -70,7 +69,6 @@
 		startTheme();
 		chosen = readBaseMapPreference(readerStorage(), sitePrefix());
 		void loadSite();
-		return online.start();
 	});
 
 	const openDirectory = $derived(hydrated ? page.url.searchParams.get('p') : null);
@@ -130,24 +128,23 @@
 		unwarpedLayerId !== null && openDirectory !== null && openProject !== null
 			? {
 					label: 'Back to this Project’s map',
-					project: openDirectory,
-					testid: 'back-to-project'
+					project: openDirectory
 				}
 			: null
 	);
 
-	$effect(() => {
-		const said = barHeading;
-		pageChrome.show(said, barBack);
-		return () => pageChrome.clear(said);
-	});
-
-	$effect(() => {
+	const barReturnLink = $derived.by(() => {
 		const [href, label] =
 			openDirectory === null
 				? [cloneLink, 'Open this Workspace in Ballastella']
 				: [reviewLink, 'Open this Project in Ballastella'];
-		returnLink.current = href === null ? null : { href, label };
+		return href === null ? null : { href, label };
+	});
+
+	$effect(() => {
+		const said = barHeading;
+		pageChrome.show(said, barBack, barReturnLink);
+		return () => pageChrome.clear(said);
 	});
 
 	$effect(() => {
@@ -371,7 +368,9 @@
 	});
 
 	const siteRecordKnown = $derived(site !== null || siteError !== '');
-	const archiveUnavailable = $derived(view.unavailableNotice(baseMap.entry, online.current));
+	const archiveUnavailable = $derived(
+		view.unavailableNotice(baseMap.entry, online.current ?? true)
+	);
 
 	const baseMapNotInSite = $derived(
 		baseMapNotInSiteNotice(baseMap.entry, {
@@ -492,7 +491,6 @@
 		shape="always-present"
 		variant="plain"
 		class="max-w-prose text-sm text-warning"
-		testid="base-map-notice"
 		text={showingTheMap ? baseMapNotice : ''}
 	/>
 
@@ -500,7 +498,6 @@
 		shape="always-present"
 		variant="plain"
 		class="max-w-prose text-sm text-warning"
-		testid="base-map-not-in-site"
 		text={showingTheMap ? baseMapNotInSite : ''}
 	/>
 
@@ -515,7 +512,7 @@
 				</p>
 
 				{#if cloneLink !== null}
-					<p class="mt-4 max-w-prose" data-testid="no-account-needed">
+					<p class="mt-4 max-w-prose">
 						Opening this Workspace in Ballastella takes a copy of all of it onto your own computer.
 						You do not need an account, and nothing on this site is changed.
 					</p>
@@ -524,7 +521,7 @@
 				{#if siteError}
 					<div role="alert" class="mt-8 alert flex-col items-start alert-warning">
 						<h2 class="font-semibold">This site has no list of Projects</h2>
-						<p data-testid="site-problem">{siteError}</p>
+						<p>{siteError}</p>
 					</div>
 				{:else if site === null}
 					<p class="mt-8">Looking for the Projects on this site…</p>
@@ -541,7 +538,7 @@
 		{#if projectError}
 			<div role="alert" class="alert flex-col items-start alert-warning">
 				<h2 class="text-xl font-semibold">This Project cannot be shown</h2>
-				<p data-testid="project-problem">{projectError}</p>
+				<p>{projectError}</p>
 			</div>
 		{:else if openProject === null}
 			<p>Opening…</p>
@@ -549,14 +546,12 @@
 			{#if unwarpedLayerId !== null}
 				<!-- A separate branch: two tile viewers exceed a phone's memory. -->
 				{#if unwarpedLayer === null}
-					<p class="mt-4" data-testid="unwarped-problem">
-						This Project has no Map Image with that name.
-					</p>
+					<p class="mt-4">This Project has no Map Image with that name.</p>
 				{:else if unwarpedSheet === null}
 					<p class="mt-4">Opening the sheet…</p>
 				{:else if 'error' in unwarpedSheet}
 					<div role="alert" class="mt-4 alert flex-col items-start alert-warning">
-						<p data-testid="unwarped-problem">{unwarpedSheet.error}</p>
+						<p>{unwarpedSheet.error}</p>
 					</div>
 				{:else}
 					<UnwarpedView
@@ -567,20 +562,18 @@
 					/>
 				{/if}
 			{:else}
-				<div class="flex min-h-0 grow flex-col" data-testid="project-screen">
+				<div class="flex min-h-0 grow flex-col">
 					<div class="relative flex min-h-0 grow flex-col lg:flex-row">
 						<div class="flex min-h-0 grow flex-col">
 							<MapNotice
 								shape="comes-and-goes"
 								heading="The Base Map did not load"
-								testid="base-map-unavailable"
 								text={archiveUnavailable}
 							/>
 
 							<MapNotice
 								shape="comes-and-goes"
 								heading="A Map Image stopped drawing"
-								testid="map-image-tiles-unavailable"
 								text={view.tilesUnavailable}
 							/>
 
@@ -642,14 +635,8 @@
 						<div
 							bind:this={layerColumn}
 							class="shrink-0 border-t border-base-content/10 bg-base-300 p-4 lg:order-first lg:w-96 lg:overflow-y-auto lg:border-t-0 lg:border-r"
-							data-testid="layer-sidebar"
 						>
-							<div
-								aria-live="polite"
-								aria-atomic="true"
-								class="min-h-6 text-sm"
-								data-testid="layer-view-status"
-							>
+							<div aria-live="polite" aria-atomic="true" class="min-h-6 text-sm">
 								{announced}
 							</div>
 
@@ -664,12 +651,7 @@
 								{annotationContents}
 							/>
 							{#if needsNetwork.length > 0}
-								<MapNotice
-									shape="comes-and-goes"
-									variant="plain"
-									class="mt-4 text-sm text-warning"
-									testid="project-needs-network"
-								>
+								<MapNotice shape="comes-and-goes" variant="plain" class="mt-4 text-sm text-warning">
 									{needsNetwork.length === 1
 										? 'One Map Image'
 										: `${needsNetwork.length} Map Images`}
@@ -686,7 +668,7 @@
 									class="mt-4"
 								>
 									{#each unreachable as failure (failure.name)}
-										<p data-testid="layer-unreachable">{failure.reason}</p>
+										<p>{failure.reason}</p>
 									{/each}
 								</MapNotice>
 							{/if}
@@ -721,7 +703,6 @@
 	<button
 		type="button"
 		class="btn btn-sm"
-		data-testid="fit-to-project"
 		onclick={() => view.frame(projectOpeningFit(toContentLayers(layers, documents)), true)}
 	>
 		<Scan size={16} aria-hidden="true" />
@@ -768,12 +749,7 @@
 
 {#snippet mapContents(layer: MapLayer)}
 	<div>
-		<button
-			class="btn btn-xs"
-			type="button"
-			data-testid="read-as-document"
-			onclick={() => readAsDocument(layer.id)}
-		>
+		<button class="btn btn-xs" type="button" onclick={() => readAsDocument(layer.id)}>
 			Read as a document<span class="sr-only"> — {layer.name || 'Untitled Layer'}</span>
 		</button>
 	</div>

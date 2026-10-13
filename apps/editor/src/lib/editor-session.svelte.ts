@@ -81,7 +81,6 @@ import {
 	type AnnotationLayer,
 	type Bytes,
 	type StorePath,
-	type BaseMapBorderStyle,
 	type FetchFn,
 	type HistoryFiles,
 	type MapImageSource,
@@ -119,7 +118,6 @@ import {
 	readIfPresent
 } from '@ballastella/core';
 
-import { recordAlignmentWrite, recordAnnotationWrite } from './browser-test-handles.js';
 import { track } from './analytics.js';
 import { opfsWorkspaceKey, workspaceIdentityOf } from './workspace-key.js';
 
@@ -156,19 +154,12 @@ type OpacityDrag = HeldStep & { readonly id: string };
 type AnnotationDrag = HeldStep & {
 	readonly key: string;
 	readonly path: StorePath;
-	written: { annotations: number; bytes: number } | null;
 };
 
 type ReferencedMapAdded = {
 	readonly layer: MapLayer;
 	readonly keptExistingAlignment: boolean;
 };
-
-export interface EditorSessionOptions {
-	readonly journalStorage?: JournalStorage | null;
-	readonly workspaceKey?: string;
-	readonly metadataStorage?: MetadataStorage | null;
-}
 
 const HISTORY_BYTE_CEILING = 32 * 1024 * 1024;
 
@@ -264,25 +255,27 @@ export class EditorSession {
 
 	constructor(
 		store: ProjectStore,
-		{ journalStorage, metadataStorage, workspaceKey = '' }: EditorSessionOptions = {}
+		workspaceKey: string,
+		journalStorage: JournalStorage | null,
+		metadataStorage: MetadataStorage | null
 	) {
-		this.#store = store;
+		this.#store = trackLocalChanges(store, workspaceKey, metadataStorage);
 		this.#workspaceKey = workspaceKey;
-		if (journalStorage && workspaceKey) {
+		if (journalStorage) {
 			this.#journalStorage = journalStorage;
 			this.#journal = new WriteAheadJournal(journalStorage, workspaceKey);
 			this.#deleted = new DeletedProjects(journalStorage, workspaceKey);
 		}
-		if (metadataStorage && workspaceKey) {
+		if (metadataStorage) {
 			this.#synchronization = new SynchronizationMetadata(metadataStorage, workspaceKey);
 		}
-		this.#autosave = new Autosave(store, {
+		this.#autosave = new Autosave(this.#store, {
 			journal: this.#journal,
 			onJournalRefused: (problem) => {
 				this.protectionWarning = problem === null ? '' : messageOf(problem);
 			}
 		});
-		this.#workspace = new Workspace(store, {
+		this.#workspace = new Workspace(this.#store, {
 			autosave: this.#autosave,
 			deleted: this.#deleted,
 			identity: workspaceIdentityOf(workspaceKey),
@@ -308,21 +301,8 @@ export class EditorSession {
 		return this.#store instanceof ManagedProjectStore ? this.#store : null;
 	}
 
-	static forWorkspace(
-		store: ProjectStore,
-		workspaceKey: string,
-		journalStorage: JournalStorage | null,
-		metadataStorage: MetadataStorage | null
-	): EditorSession {
-		return new EditorSession(trackLocalChanges(store, workspaceKey, metadataStorage), {
-			journalStorage,
-			metadataStorage,
-			workspaceKey
-		});
-	}
-
 	static opfs(name: string): EditorSession {
-		return EditorSession.forWorkspace(
+		return new EditorSession(
 			OpfsProjectStore.open(name),
 			opfsWorkspaceKey(name),
 			browserJournalStorage(),
@@ -453,14 +433,6 @@ export class EditorSession {
 		);
 	}
 
-	dismissProjectProblem(): void {
-		this.projectProblem = null;
-	}
-
-	dismissMapImageError(): void {
-		this.mapImageError = '';
-	}
-
 	async open(directory: string | null): Promise<void> {
 		if (directory !== null && directory === this.openDirectory && this.openProject !== null) {
 			return;
@@ -582,10 +554,6 @@ export class EditorSession {
 		}
 	}
 
-	dismissAlignmentChangedElsewhere(): void {
-		this.alignmentChangedElsewhere = null;
-	}
-
 	async restoreAlignmentChangedElsewhere(): Promise<boolean> {
 		const pending = this.alignmentChangedElsewhere;
 		if (!pending || !this.openDirectory) return false;
@@ -631,7 +599,6 @@ export class EditorSession {
 	}
 
 	async #writeAlignmentNow(alignment: Alignment): Promise<void> {
-		const path = alignmentPath(alignment.imageId);
 		try {
 			const report = await writeAlignmentFileReporting(this.#alignmentFile, {
 				alignment,
@@ -648,8 +615,6 @@ export class EditorSession {
 				};
 				this.#discardHistory(alignment.imageId);
 			}
-
-			recordAlignmentWrite(path, alignment.controlPoints.length);
 		} catch (cause) {
 			this.saveError = messageOf(cause);
 		}
@@ -1281,11 +1246,11 @@ export class EditorSession {
 		if (label !== undefined) {
 			this.saveState = 'saving';
 			await this.historyFor(directory).step(label, [path], () =>
-				this.#putAnnotations(path, collection, bytes, options)
+				this.#putAnnotations(path, bytes, options)
 			);
 			return;
 		}
-		await this.#putAnnotations(path, collection, bytes, options);
+		await this.#putAnnotations(path, bytes, options);
 	}
 
 	async moveAnnotationBetweenLayers(
@@ -1301,8 +1266,8 @@ export class EditorSession {
 		const fromPath = annotationStorePath(directory, from.id);
 		this.saveState = 'saving';
 		await this.historyFor(directory).step(label, [toPath, fromPath], async () => {
-			await this.#putAnnotations(toPath, target, serialiseAnnotations(target), {});
-			await this.#putAnnotations(fromPath, source, serialiseAnnotations(source), {});
+			await this.#putAnnotations(toPath, serialiseAnnotations(target), {});
+			await this.#putAnnotations(fromPath, serialiseAnnotations(source), {});
 		});
 	}
 
@@ -1318,11 +1283,8 @@ export class EditorSession {
 		const standing = this.#annotationDrag;
 		if (standing && standing.key !== drag.key) await this.#closeAnnotationDrag();
 		const open = this.#openAnnotationStep(directory, path, drag);
-		open.written = { annotations: collection.annotations.length, bytes: bytes.length };
 
-		const applied = open.applied.then(() =>
-			this.#putAnnotations(path, collection, bytes, { debounce: true })
-		);
+		const applied = open.applied.then(() => this.#putAnnotations(path, bytes, { debounce: true }));
 		open.applied = applied;
 		await applied;
 	}
@@ -1338,7 +1300,6 @@ export class EditorSession {
 		this.#annotationDrag = {
 			key: drag.key,
 			path,
-			written: null,
 			...this.#holdStep(directory, drag.label, [path])
 		};
 		return this.#annotationDrag;
@@ -1349,15 +1310,10 @@ export class EditorSession {
 		if (!drag) return;
 		this.#annotationDrag = null;
 		await this.#release(drag);
-
-		if (drag.written) {
-			recordAnnotationWrite(drag.path, drag.written.annotations, drag.written.bytes);
-		}
 	}
 
 	async #putAnnotations(
 		path: StorePath,
-		collection: AnnotationCollection,
 		bytes: Bytes,
 		options: { debounce?: boolean }
 	): Promise<void> {
@@ -1368,8 +1324,6 @@ export class EditorSession {
 		try {
 			await this.#autosave.commit(path, bytes);
 			this.saveError = '';
-
-			recordAnnotationWrite(path, collection.annotations.length, bytes.length);
 		} catch (cause) {
 			this.saveError = messageOf(cause);
 		}
@@ -1392,16 +1346,6 @@ export class EditorSession {
 		if (!directory || !this.openProject) return;
 		this.openProject = { ...this.openProject, ...patch };
 		await this.#write(directory, options);
-	}
-
-	async chooseBorderStyle(
-		patch: Partial<BaseMapBorderStyle>,
-		options: { debounce?: boolean } = {}
-	): Promise<void> {
-		const project = this.openProject;
-		if (project) {
-			await this.updateProject({ borderStyle: { ...project.borderStyle, ...patch } }, options);
-		}
 	}
 
 	async commitProject(): Promise<void> {

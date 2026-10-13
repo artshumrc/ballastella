@@ -166,10 +166,10 @@
 	const anythingIn = (column: SyncColumn): boolean =>
 		column.added.length + column.changed.length + column.removed.length > 0;
 
-	const parts = (column: SyncColumn, testid: string) => [
+	const parts = (column: SyncColumn) => [
 		{ heading: 'New', changes: column.added },
 		{ heading: 'Changed', changes: column.changed },
-		{ heading: 'Removals', changes: column.removed, testid: `${testid}-removals` }
+		{ heading: 'Removals', changes: column.removed, removal: true }
 	];
 
 	const siteIsCurrent = $derived(
@@ -357,9 +357,9 @@
 </script>
 
 <!-- Outside the <dialog>: showModal() makes the rest inert, and inert live regions are silent. -->
-<Toast text={result} testid="sync-status" tone="info" />
-<Toast text={open ? '' : staleness} testid="sync-stale" tone="info" />
-<Toast text={open ? '' : standingRefusal} testid="sync-failure" tone="error" refusal />
+<Toast text={result} key="sync-status" tone="info" />
+<Toast text={open ? '' : staleness} key="sync-stale" tone="info" />
+<Toast text={open ? '' : standingRefusal} key="sync-failure" tone="error" refusal />
 
 {#snippet changeList(changes: readonly Change[], className = 'text-sm')}
 	<ul class={className}>
@@ -372,19 +372,16 @@
 	</ul>
 {/snippet}
 
-{#snippet column(column: SyncColumn, testid: string, heading: string, where: string)}
-	<section class="min-w-0 flex-1" data-testid={testid}>
+{#snippet column(column: SyncColumn, heading: string, where: string)}
+	<section class="min-w-0 flex-1">
 		<h3 class="font-semibold">{heading}</h3>
 		<p class="mt-1 text-sm opacity-70">{where}</p>
 		{#if !anythingIn(column)}
-			<p class="mt-3 text-sm" data-testid="{testid}-nothing">Nothing.</p>
+			<p class="mt-3 text-sm">Nothing.</p>
 		{:else}
-			{#each parts(column, testid) as part (part.heading)}
+			{#each parts(column) as part (part.heading)}
 				{#if part.changes.length > 0}
-					<h4
-						class={['mt-3 text-sm font-medium', !part.testid && 'opacity-70']}
-						data-testid={part.testid}
-					>
+					<h4 class={['mt-3 text-sm font-medium', !part.removal && 'opacity-70']}>
 						{part.heading}
 					</h4>
 					{@render changeList(part.changes)}
@@ -395,14 +392,13 @@
 {/snippet}
 
 <ModalDialog bind:open wide title="Sync with GitHub" {restoreFocusTo}>
-	<div class="mx-auto flex w-full max-w-[46rem] flex-col gap-6" data-testid="sync-modal">
+	<div class="mx-auto flex w-full max-w-[46rem] flex-col gap-6">
 		<Alert text={failure} tone="error" />
-		<Alert text={rightsNotice} testid="sync-no-push" />
+		<Alert text={rightsNotice} />
 
 		{#if remote !== null}
 			<p
 				class="flex flex-wrap items-baseline gap-x-3 border-b border-rule pb-3 text-sm [&>*]:whitespace-nowrap"
-				data-testid="sync-destination"
 			>
 				<code>{describeRemote(remote)}</code>
 				<span aria-hidden="true" class="opacity-40">·</span>
@@ -415,7 +411,6 @@
 				<button
 					class="link text-sm link-hover"
 					type="button"
-					data-testid="sync-repository-settings"
 					onclick={() => {
 						open = false;
 						onrepositorysettings?.();
@@ -426,17 +421,17 @@
 			</p>
 		{/if}
 
-		<Alert text={problem} testid="sync-problem" tone="error" />
+		<Alert text={problem} tone="error" />
 
 		{#if remote === null}
-			<p data-testid="sync-unbound">
+			<p>
 				This Workspace belongs to no repository yet. <strong>Sync with GitHub</strong> on the bar connects
 				it to one.
 			</p>
 		{:else}
 			{#if !signedIn && storage.github.signInWithGitHubOffered}
-				<div class="flex flex-col gap-1" data-testid="sync-signed-out">
-					<p class="text-sm" data-testid="sync-sign-in-needed">
+				<div class="flex flex-col gap-1">
+					<p class="text-sm">
 						Sign in to GitHub to send this Workspace to <code>{describeRemote(remote)}</code>.
 						Getting from it needs no sign-in. This takes you to GitHub and brings you back here.
 						Nothing is kept on this computer beyond this tab.
@@ -444,15 +439,14 @@
 					<button
 						class="btn mt-2 w-fit btn-primary btn-sm"
 						type="button"
-						data-testid="sync-sign-in-with-github"
 						onclick={() => beginSignIn()}
 					>
 						Sign in with GitHub
 					</button>
 				</div>
 			{:else if !signedIn}
-				<form data-testid="sync-signed-out" onsubmit={(event) => void signIn(event)}>
-					<p class="text-sm" data-testid="sync-sign-in-needed">
+				<form onsubmit={(event) => void signIn(event)}>
+					<p class="text-sm">
 						Getting from <code>{describeRemote(remote)}</code> needs no sign-in. To send to it, sign
 						in with a token that has
 						<strong>Contents: Read and write</strong>
@@ -463,17 +457,12 @@
 						the repository, so it is a choice rather than something to grant by default.
 					</p>
 					<div class="mt-3 flex flex-wrap items-end gap-3">
-						<TokenField
-							bind:value={token}
-							testid="sync-token-field"
-							class="min-w-0 grow basis-72"
-						/>
+						<TokenField bind:value={token} class="min-w-0 grow basis-72" />
 						<button
 							class="btn btn-sm"
 							class:btn-disabled={signingIn}
 							aria-disabled={signingIn}
 							type="submit"
-							data-testid="sync-sign-in"
 						>
 							{signingIn ? 'Asking GitHub…' : 'Sign in to GitHub'}
 						</button>
@@ -481,7 +470,7 @@
 				</form>
 			{/if}
 			{#if !problem && sync === null}
-				<p class="flex items-center gap-2 text-sm opacity-70" data-testid="sync-reading">
+				<p class="flex items-center gap-2 text-sm opacity-70">
 					<span aria-hidden="true" class="loading loading-xs loading-spinner"></span>
 					Reading <code>{describeRemote(remote)}</code> and this Workspace…
 				</p>
@@ -504,7 +493,7 @@
 								>{siteBreakdown.totalFiles} files total</span
 							>
 						</p>
-						<p class="mt-2 text-sm" data-testid="sync-site-projects">
+						<p class="mt-2 text-sm">
 							This site will carry {count(plan.projects.length, 'Project')}.
 						</p>
 						<dl
@@ -518,11 +507,7 @@
 						</dl>
 					</section>
 					{#each plan.warnings.filter((warning) => warning.kind !== 'base-map-size') as warning (warning.kind)}
-						<div
-							role="alert"
-							class="alert flex-col items-start alert-warning"
-							data-warning={warning.kind}
-						>
+						<div role="alert" class="alert flex-col items-start alert-warning">
 							<p>{warning.message}</p>
 						</div>
 					{/each}
@@ -531,14 +516,12 @@
 				<div class="flex flex-col gap-6 sm:flex-row sm:gap-8">
 					{@render column(
 						sync.toGet,
-						'to-get',
 						'To get',
 						`On ${describeRemote(remote)} and not in this Workspace.`
 					)}
 					{#if canSend === true}
 						{@render column(
 							sync.toSend,
-							'to-send',
 							'To send',
 							`In this Workspace and not on ${describeRemote(remote)}.`
 						)}
@@ -546,7 +529,7 @@
 				</div>
 
 				{#if canSend === false}
-					<Alert tone="info" testid="sync-read-only">
+					<Alert tone="info">
 						<p>
 							Your GitHub account can read <code>{describeRemote(remote)}</code> but cannot write to it,
 							so this Workspace can take its changes and not send any. Ask whoever owns it for write access
@@ -556,7 +539,7 @@
 				{/if}
 
 				{#if contested.length > 0}
-					<div class="alert alert-vertical items-start alert-info" data-testid="sync-conflicts">
+					<div class="alert alert-vertical items-start alert-info">
 						<p>
 							{contested.length === 1 ? 'One thing has' : `${contested.length} things have`} changed both
 							here and on <code>{describeRemote(remote)}</code> since the two last agreed. Getting
@@ -569,11 +552,7 @@
 				{/if}
 
 				{#each alignmentQuestions as question (question.path)}
-					<fieldset
-						class="rounded-box border border-rule p-4"
-						data-testid="sync-alignment-question"
-						data-image={question.imageId}
-					>
+					<fieldset class="rounded-box border border-rule p-4">
 						<legend class="px-1 text-sm font-medium">
 							Two alignments of <code>{question.imageId}</code>
 						</legend>
@@ -606,7 +585,7 @@
 				{/each}
 
 				{#if sync.overwrites.length > 0 && canSend === true}
-					<section data-testid="sync-overwrite-removals">
+					<section>
 						<h3 class="text-sm font-medium opacity-70">
 							Overwriting the repository would also remove
 						</h3>
@@ -615,30 +594,18 @@
 				{/if}
 
 				{#if outbound !== null && !overwriteAgreed}
-					<div
-						role="alert"
-						class="alert alert-vertical items-start alert-warning"
-						data-testid="sync-shared-remote"
-					>
+					<div role="alert" class="alert alert-vertical items-start alert-warning">
 						<p>{outbound.message}</p>
 						<p class="text-sm">
 							The version you replace stays in the repository's history on GitHub.
 						</p>
 						<div class="flex flex-wrap gap-2">
-							<button
-								class="btn btn-sm btn-warning"
-								data-testid="confirm-shared-overwrite"
-								onclick={() => (overwriteAgreed = true)}
-							>
+							<button class="btn btn-sm btn-warning" onclick={() => (overwriteAgreed = true)}>
 								{outbound.paths.length === 0
 									? 'Yes, replace their work'
 									: 'Yes, remove them and overwrite'}
 							</button>
-							<button
-								class="btn btn-sm"
-								data-testid="cancel-shared-overwrite"
-								onclick={() => (outbound = null)}
-							>
+							<button class="btn btn-sm" onclick={() => (outbound = null)}>
 								Leave it as it is
 							</button>
 						</div>
@@ -650,17 +617,17 @@
 						class="border-t border-rule text-sm tabular-nums [&>li]:py-2 [&>li+li]:border-t [&>li+li]:border-rule"
 						data-testid="sync-budget"
 					>
-						<li data-budget="files">
+						<li>
 							{sync.size.files} of {upload === null
 								? 0
 								: upload.files.length + upload.pending.length} files need uploading (limit: {MAX_SENT_FILES}).
 						</li>
-						<li data-budget="bytes">
+						<li>
 							Sending would move {describeBytes(sync.size.bytes)}; the repository would hold
 							{describeBytes(upload?.bytes ?? 0)} / {describeBytes(STATIC_HOSTING_LIMIT_BYTES)}
 							GitHub Pages limit.
 						</li>
-						<li data-budget="requests">
+						<li>
 							{#if sync.budget.remaining === null}
 								Requests this hour: unavailable.
 							{:else}
@@ -671,11 +638,7 @@
 						</li>
 					</ul>
 					{#each upload?.warnings ?? [] as warning (warning.kind)}
-						<div
-							role="alert"
-							class="alert flex-col items-start alert-warning"
-							data-remote-warning={warning.kind}
-						>
+						<div role="alert" class="alert flex-col items-start alert-warning">
 							<p>{warning.message}</p>
 						</div>
 					{/each}
@@ -683,7 +646,7 @@
 			{/if}
 		{/if}
 
-		<p aria-live="polite" aria-atomic="true" class="text-sm" data-testid="sync-progress">
+		<p aria-live="polite" aria-atomic="true" class="text-sm">
 			{progressLine}
 		</p>
 	</div>
@@ -696,7 +659,6 @@
 			<BusyButton
 				busy={syncing || !(somethingToGet || somethingToResolve)}
 				class="btn"
-				data-testid="sync-get"
 				onclick={() => run('get')}
 			>
 				{running === 'get' ? 'Getting…' : 'Get changes'}
@@ -713,27 +675,16 @@
 				<BusyButton
 					busy={syncing || !(somethingToGet || somethingToSend)}
 					class="btn btn-primary"
-					data-testid="sync-both"
 					onclick={() => run('both')}
 				>
 					{running === 'both' ? 'Syncing…' : 'Get and send'}
 				</BusyButton>
 				{#if overwriteAgreed}
-					<BusyButton
-						busy={syncing}
-						class="btn btn-warning"
-						data-testid="sync-overwrite"
-						onclick={() => run('overwrite')}
-					>
+					<BusyButton busy={syncing} class="btn btn-warning" onclick={() => run('overwrite')}>
 						{running === 'overwrite' ? 'Overwriting…' : 'Overwrite the repository'}
 					</BusyButton>
 				{:else}
-					<BusyButton
-						busy={syncing || askingSharing}
-						class="btn"
-						data-testid="sync-arm-overwrite"
-						onclick={askToOverwrite}
-					>
+					<BusyButton busy={syncing || askingSharing} class="btn" onclick={askToOverwrite}>
 						{askingSharing ? 'Asking GitHub…' : 'Overwrite the repository'}
 					</BusyButton>
 				{/if}

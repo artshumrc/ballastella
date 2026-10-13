@@ -9,7 +9,7 @@ export interface TileCoordinate {
 
 export const BASE_MAP_TILE_ROOT = 'base-map/tiles/';
 
-export function baseMapArchiveKey(archive: string): string {
+function baseMapArchiveKey(archive: string): string {
 	const slug = (archive.split(/[/\\]/).pop() ?? '')
 		.replace(/\.pmtiles$/i, '')
 		.toLowerCase()
@@ -65,8 +65,8 @@ export function parseCachedTilePath(archive: string, path: string): TileCoordina
 	return parsed !== null && parsed.key === baseMapArchiveKey(archive) ? parsed.tile : null;
 }
 
-export const ESTIMATED_BYTES_PER_TILE = 152_000;
-export const OFFLINE_TILE_LIMIT = 500;
+const ESTIMATED_BYTES_PER_TILE = 152_000;
+const OFFLINE_TILE_LIMIT = 500;
 const MERCATOR_LATITUDE_LIMIT = 85.0511287798066;
 
 const clamp = (value: number, low: number, high: number): number =>
@@ -98,7 +98,7 @@ function* zoomSpans(bounds: GeoBounds, maxZoom: number) {
 	}
 }
 
-export function tilesForBounds(bounds: GeoBounds, maxZoom: number): TileCoordinate[] {
+function tilesForBounds(bounds: GeoBounds, maxZoom: number): TileCoordinate[] {
 	const tiles: TileCoordinate[] = [];
 	for (const { z, width, first, columns, north, south } of zoomSpans(bounds, maxZoom)) {
 		for (let step = 0; step < columns; step += 1) {
@@ -109,7 +109,7 @@ export function tilesForBounds(bounds: GeoBounds, maxZoom: number): TileCoordina
 	return tiles;
 }
 
-export function countTilesForBounds(bounds: GeoBounds, maxZoom: number): number {
+function countTilesForBounds(bounds: GeoBounds, maxZoom: number): number {
 	let total = 0;
 	for (const { columns, north, south } of zoomSpans(bounds, maxZoom)) {
 		total += columns * Math.max(0, south - north + 1);

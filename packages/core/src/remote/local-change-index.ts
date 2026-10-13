@@ -8,7 +8,7 @@ import { classifyInventory, recognisedProjectDirectories } from './synchronizati
 import { isRecord } from '../store/project-store.js';
 import { carriesPublishedSite } from '../transfer/viewer-files.js';
 import type { MetadataStorage, SynchronizationBaseline } from './synchronization-metadata.js';
-import type { InventoryEntry, SourcePath, SourceStatus } from './synchronization-planner.js';
+import type { InventoryEntry, SourceStatus } from './synchronization-planner.js';
 
 export type LocalChangeKind = 'written' | 'deleted';
 
@@ -31,13 +31,11 @@ interface StoredLocalChanges {
 	readonly projects?: readonly string[];
 }
 
-const DEFAULT_FLUSH_INTERVAL = 250;
+const FLUSH_INTERVAL = 250;
 
 export class LocalChangeIndex implements LocalChangeSource {
 	readonly #storage: MetadataStorage;
 	readonly #key: string;
-	readonly #interval: number;
-	readonly #onNotRecorded: ((problem: unknown) => void) | undefined;
 	#changes: Map<string, LocalChangeKind> | null = null;
 	#projects: Set<string> | null = null;
 	#seeded = false;
@@ -46,18 +44,9 @@ export class LocalChangeIndex implements LocalChangeSource {
 	#writes: Promise<boolean> = Promise.resolve(true);
 	#lastWriteAt = Number.NEGATIVE_INFINITY;
 
-	constructor(
-		storage: MetadataStorage,
-		workspaceKey: string,
-		options: {
-			readonly flushInterval?: number;
-			readonly onChangeNotRecorded?: (problem: unknown) => void;
-		} = {}
-	) {
+	constructor(storage: MetadataStorage, workspaceKey: string) {
 		this.#storage = storage;
 		this.#key = localChangeKey(workspaceKey);
-		this.#interval = options.flushInterval ?? DEFAULT_FLUSH_INTERVAL;
-		this.#onNotRecorded = options.onChangeNotRecorded;
 	}
 
 	async localChanges(): Promise<LocalChanges> {
@@ -140,7 +129,7 @@ export class LocalChangeIndex implements LocalChangeSource {
 	}
 
 	async #afterInterval(): Promise<void> {
-		const wait = this.#interval - (Date.now() - this.#lastWriteAt);
+		const wait = FLUSH_INTERVAL - (Date.now() - this.#lastWriteAt);
 		if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
 	}
 
@@ -165,8 +154,7 @@ export class LocalChangeIndex implements LocalChangeSource {
 			};
 			await this.#storage.put(this.#key, stored);
 			return true;
-		} catch (problem) {
-			this.#onNotRecorded?.(problem);
+		} catch {
 			return false;
 		}
 	}
@@ -200,9 +188,6 @@ const LOCALLY_CHANGED = 'locally-changed-bytes-unknown';
 
 interface AutomaticStatus {
 	readonly status: SourceStatus;
-	readonly paths: readonly SourcePath[];
-	readonly written: readonly string[];
-	readonly deleted: readonly string[];
 	readonly publishedSiteStale: readonly string[];
 	readonly shareLinks: boolean;
 }
@@ -233,9 +218,6 @@ export async function checkSourceStatus(input: {
 	const held = classifyInventory(local, projects).publishedOutput.length > 0;
 	return {
 		status: comparison.status,
-		paths: comparison.paths,
-		written: changes.written,
-		deleted: changes.deleted,
 		publishedSiteStale: held ? comparison.publishedSiteStale : [],
 		shareLinks: carriesPublishedSite(remote.map((entry) => entry.path))
 	};

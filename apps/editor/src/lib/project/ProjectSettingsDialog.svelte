@@ -40,18 +40,12 @@
 	} = $props();
 
 	let open = $state(false);
-	let shareLinks = $state<boolean | null>(null);
-	let unsentWork = $state(true);
+	let sharing: ProjectSharing;
 	const provenance = $derived(project.importProvenance ?? []);
-
-	async function reReadSharing(): Promise<void> {
-		shareLinks = await storage.remote.hasShareLinks();
-		unsentWork = (await storage.remote.projectReach(directory)).unsent;
-	}
 
 	export async function show(): Promise<void> {
 		open = true;
-		await reReadSharing();
+		await sharing.reRead();
 	}
 </script>
 
@@ -64,7 +58,6 @@
 				<span class="text-sm font-medium">Project name</span>
 				<input
 					class="input w-full"
-					data-testid="project-name-input"
 					value={project.name}
 					oninput={(event) =>
 						session.updateProject({ name: event.currentTarget.value }, { debounce: true })}
@@ -77,7 +70,7 @@
 				<div class="flex flex-col gap-1">
 					<dt class="text-sm font-semibold opacity-70">Last saved</dt>
 					<dd>
-						<time class="tabular-nums" data-testid="project-updated-at" datetime={project.updatedAt}
+						<time class="tabular-nums" datetime={project.updatedAt}
 							>{formatWhen(project.updatedAt, project.updatedAt)}</time
 						>
 					</dd>
@@ -86,7 +79,7 @@
 		</section>
 
 		{#if provenance.length > 0}
-			<section class="flex flex-col items-start gap-3 pt-6" data-testid="import-provenance">
+			<section class="flex flex-col items-start gap-3 pt-6">
 				<h3 class="font-serif text-lg">How this Project got here</h3>
 				<p class="max-w-prose text-sm opacity-70">
 					A read-only record of the transfers that brought this Project into this Workspace. It does
@@ -94,15 +87,10 @@
 				</p>
 				<ol class="flex w-full flex-col gap-3 text-sm">
 					{#each provenance as entry, at (at)}
-						<li
-							class="flex flex-col gap-1 border-l-2 border-rule pl-3"
-							data-testid="provenance-entry"
-							data-provenance-kind={entry.kind}
-							data-provenance-evidence={entry.evidence}
-						>
+						<li class="flex flex-col gap-1 border-l-2 border-rule pl-3">
 							<p>{describeImportProvenance(entry)}</p>
 							<p class="text-xs opacity-70">
-								<span data-testid="provenance-evidence">{describeImportEvidence(entry)}</span>
+								<span>{describeImportEvidence(entry)}</span>
 								<time class="tabular-nums" datetime={entry.observedAt}
 									>{formatWhen(entry.observedAt, entry.observedAt)}</time
 								>
@@ -113,7 +101,7 @@
 			</section>
 		{/if}
 
-		<section class="flex flex-col items-start gap-3 pt-6" data-testid="border-settings">
+		<section class="flex flex-col items-start gap-3 pt-6">
 			<h3 class="font-serif text-lg">Borders</h3>
 			<p class="max-w-prose text-sm opacity-70">
 				How this Project draws administrative boundaries. Which boundaries it draws — none,
@@ -126,30 +114,16 @@
 				illegibleIn={borderStyle.color === null
 					? []
 					: bordersIllegibleThemes(appearance, borderStyle.color)}
-				onchange={(patch, options) => void session.chooseBorderStyle(patch, options ?? {})}
+				onchange={(patch, options) =>
+					void session.updateProject(
+						{ borderStyle: { ...project.borderStyle, ...patch } },
+						options
+					)}
 				oncommit={() => void session.commitProject()}
 			/>
 		</section>
 
-		<ProjectSharing
-			name={project.name}
-			{directory}
-			onFrontPage={project.onFrontPage}
-			{shareLinks}
-			link={storage.remote.projectShareLink(directory)}
-			unsent={unsentWork}
-			setOnFrontPage={(on) => session.setProjectOnFrontPage(directory, on)}
-			enableShareLinks={async () => {
-				const outcome = await storage.remote.enableShareLinks();
-				await reReadSharing();
-				if (!outcome.enabled) throw new Error(outcome.instruction);
-			}}
-			verifyShareLinks={() => storage.remote.verifyShareLinks()}
-			send={async () => {
-				await storage.remote.sync('send');
-				await reReadSharing();
-			}}
-		/>
+		<ProjectSharing bind:this={sharing} {session} {storage} {project} {directory} />
 
 		<section class="flex flex-col items-start gap-3 pt-6">
 			<h3 class="font-serif text-lg">Base Map offline</h3>
@@ -160,7 +134,6 @@
 			<button
 				type="button"
 				class="btn btn-sm"
-				data-testid="make-offline"
 				onclick={() => {
 					open = false;
 					onmakeoffline();

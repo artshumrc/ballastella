@@ -33,7 +33,7 @@ export type IngestProgress = {
 	readonly fraction: number;
 };
 
-export type IngestResult = {
+type IngestResult = {
 	readonly imageId: string;
 	readonly directory: StorePath;
 	readonly infoPath: StorePath;
@@ -62,7 +62,7 @@ export async function listIngestedImages(store: ProjectStore): Promise<IngestedI
 		.filter((image) => !image.imageId.includes('/'));
 }
 
-export class ImageTooLargeError extends Error {
+class ImageTooLargeError extends Error {
 	override readonly name = 'ImageTooLargeError';
 
 	constructor(
@@ -78,7 +78,7 @@ export class ImageTooLargeError extends Error {
 	}
 }
 
-export class UnreadableImageError extends Error {
+class UnreadableImageError extends Error {
 	override readonly name = 'UnreadableImageError';
 
 	constructor(cause: unknown) {
@@ -97,18 +97,10 @@ export async function ingestImageFile(options: {
 	// Only an offline copy passes one: it must keep `generateId(uri)`.
 	readonly imageId?: string;
 	readonly openDecodeAndCrop: OpenTileSource;
-	readonly maxIngestPixels?: number;
 	readonly onProgress?: (progress: IngestProgress) => void;
 	readonly signal?: AbortSignal;
 }): Promise<IngestResult> {
-	const {
-		store,
-		file,
-		openDecodeAndCrop,
-		maxIngestPixels = MAX_INGEST_PIXELS,
-		onProgress,
-		signal
-	} = options;
+	const { store, file, openDecodeAndCrop, onProgress, signal } = options;
 
 	const label = options.label ?? (file instanceof File ? file.name : 'Untitled image');
 	let tilesWritten = 0;
@@ -130,8 +122,8 @@ export async function ingestImageFile(options: {
 	const header = await readImageHeaderFromBlob(file);
 	const headerPixels = header ? header.width * header.height : undefined;
 
-	if (headerPixels !== undefined && headerPixels > maxIngestPixels) {
-		throw new ImageTooLargeError(headerPixels, maxIngestPixels);
+	if (headerPixels !== undefined && headerPixels > MAX_INGEST_PIXELS) {
+		throw new ImageTooLargeError(headerPixels, MAX_INGEST_PIXELS);
 	}
 
 	report('opening');

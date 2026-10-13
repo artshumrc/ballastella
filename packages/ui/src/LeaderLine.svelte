@@ -36,13 +36,8 @@
 						sidebar: column
 					});
 
-		if (path === null) {
-			line.removeAttribute('points');
-			layer.dataset.drawn = 'no';
-			return;
-		}
-		line.setAttribute('points', path);
-		layer.dataset.drawn = 'yes';
+		if (path === null) line.removeAttribute('points');
+		else line.setAttribute('points', path);
 	};
 
 	let queued = false;
@@ -66,7 +61,7 @@
 			);
 		if (!running()) return;
 		following = true;
-		// Drawn before the test, so the frame that finds nothing running is also the frame that draws the settled geometry.
+		// Draw before testing, so the last frame draws the settled geometry.
 		const step = (): void => {
 			draw();
 			if (running()) requestAnimationFrame(step);
@@ -109,14 +104,6 @@
 	});
 </script>
 
-<!-- `aria-hidden` and `pointer-events: none` are in the stylesheet beside the dashes — see `.leader-line` in `layout.css` — and the element holds nothing focusable, so it is not in the tab order and… -->
-<svg
-	bind:this={layer}
-	class="leader-line"
-	aria-hidden="true"
-	focusable="false"
-	data-testid="leader-line"
-	data-drawn="no"
->
+<svg bind:this={layer} class="leader-line" aria-hidden="true" focusable="false">
 	<polyline bind:this={line} class="leader-line-path" />
 </svg>

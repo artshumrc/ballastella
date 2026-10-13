@@ -75,29 +75,17 @@
 				disabled={busy}
 			/>
 		</label>
-		<button class="btn btn-primary" type="submit" data-testid="remote-read" disabled={busy}>
+		<button class="btn btn-primary" type="submit" disabled={busy}>
 			{busy ? 'Working…' : 'Look up'}
 		</button>
 		{#if job.described || job.error}
-			<button
-				class="btn btn-outline"
-				type="button"
-				data-testid="remote-reset"
-				onclick={() => job.reset()}
-			>
-				Clear
-			</button>
+			<button class="btn btn-outline" type="button" onclick={() => job.reset()}> Clear </button>
 		{/if}
 	</form>
 
 	<div class="mt-4 max-w-2xl">
 		<label class="label cursor-pointer justify-start gap-3">
-			<input
-				class="toggle toggle-sm"
-				type="checkbox"
-				data-testid="community-lookup-toggle"
-				bind:checked={job.lookupEnabled}
-			/>
+			<input class="toggle toggle-sm" type="checkbox" bind:checked={job.lookupEnabled} />
 			<span
 				>{job.lookupEnabled
 					? COMMUNITY_ALIGNMENT_DISCLOSURE
@@ -107,19 +95,19 @@
 	</div>
 
 	<div aria-live="polite" aria-atomic="true" class="mt-3 min-h-6">
-		{#if status}<p class="text-sm" data-testid="remote-status">{status}</p>{/if}
+		{#if status}<p class="text-sm">{status}</p>{/if}
 	</div>
 
-	<Alert class="mt-4 max-w-prose whitespace-pre-line" testid="remote-error" text={job.error} />
+	<Alert class="mt-4 max-w-prose whitespace-pre-line" text={job.error} />
 
 	{#if job.described}
 		{@const described = job.described}
 		<div class="mt-6 max-w-2xl rounded-box border border-base-300 p-4">
-			<h4 class="font-semibold" data-testid="remote-label">{described.label || described.uri}</h4>
+			<h4 class="font-semibold">{described.label || described.uri}</h4>
 			{#if described.summary}<p class="mt-1 text-sm">{described.summary}</p>{/if}
 
 			{#if described.rights}
-				<p class="mt-3 text-sm" data-testid="remote-rights">
+				<p class="mt-3 text-sm">
 					<span class="font-medium">Rights:</span>
 					{#if described.rightsLink}
 						<ExternalLink class="link" href={described.rightsLink}>{described.rights}</ExternalLink>
@@ -129,7 +117,7 @@
 				</p>
 			{/if}
 			{#if described.attribution}
-				<p class="mt-1 text-sm" data-testid="remote-attribution">
+				<p class="mt-1 text-sm">
 					<span class="font-medium">{described.attribution.label || 'Attribution'}:</span>
 					{described.attribution.value}
 				</p>
@@ -161,7 +149,6 @@
 							<button
 								class="btn w-full justify-start btn-outline btn-sm"
 								type="button"
-								data-testid="remote-item"
 								disabled={busy}
 								onclick={() => look(item.uri, true)}
 							>
@@ -184,7 +171,6 @@
 									class:btn-primary={canvas.uri === job.selectedCanvas}
 									aria-current={canvas.uri === job.selectedCanvas ? 'true' : undefined}
 									type="button"
-									data-testid="remote-canvas"
 									disabled={busy || canvas.imageService === ''}
 									onclick={() => job.select(canvas.imageService)}
 								>
@@ -214,7 +200,7 @@
 
 					{#if job.community?.state === 'found' && job.community.alignments.length > 0}
 						{@const alignments = job.community.alignments}
-						<label class="mt-3 block text-sm" data-testid="community-offer">
+						<label class="mt-3 block text-sm">
 							<span class="font-medium">Import existing alignment — {alignments.length} found.</span
 							>
 							<select class="select mt-1 select-sm" bind:value={job.importIndex}>
@@ -228,23 +214,17 @@
 							</select>
 						</label>
 					{:else if job.community?.state === 'unavailable'}
-						<p class="mt-3 text-sm opacity-70" data-testid="community-unavailable">
+						<p class="mt-3 text-sm opacity-70">
 							Allmaps could not be reached, so Ballastella cannot say whether anyone has aligned
 							this map already. You can still add it. ({job.community.detail})
 						</p>
 					{:else if job.community?.state === 'off'}
-						<p class="mt-3 text-sm opacity-70" data-testid="community-off">
+						<p class="mt-3 text-sm opacity-70">
 							Ballastella did not check Allmaps for existing georeferences of this map.
 						</p>
 					{/if}
 
-					<button
-						class="btn mt-4 btn-primary"
-						type="button"
-						data-testid="remote-add"
-						disabled={busy}
-						onclick={add}
-					>
+					<button class="btn mt-4 btn-primary" type="button" disabled={busy} onclick={add}>
 						Add as a Layer
 					</button>
 				</div>

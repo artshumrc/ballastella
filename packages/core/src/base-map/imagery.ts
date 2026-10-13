@@ -6,7 +6,7 @@ import type {
 import type { BaseMapImagery, BaseMapRegionalImagery } from './entry';
 
 export const IMAGERY_SOURCE_ID = 'satellite';
-export const IMAGERY_LAYER = 'satellite';
+const IMAGERY_LAYER = 'satellite';
 export const regionalImageryId = (index: number): string => `${IMAGERY_LAYER}-regional-${index}`;
 const GROUND_LAYERS = ['background', 'earth', 'landcover'] as const;
 

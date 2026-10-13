@@ -3,7 +3,6 @@
 
 	let {
 		label,
-		testid,
 		value,
 		min,
 		max,
@@ -13,7 +12,6 @@
 		oncommit
 	}: {
 		label: string;
-		testid: string;
 		value: number;
 		min: number;
 		max: number;
@@ -34,11 +32,10 @@
 			{max}
 			{step}
 			{value}
-			data-testid={testid}
 			oninput={(event) => oninput(Number(event.currentTarget.value))}
 			onchange={() => oncommit()}
 		/>
-		<span class="w-10 shrink-0 text-right tabular-nums" data-testid="{testid}-value">
+		<span class="w-10 shrink-0 text-right tabular-nums">
 			{value}
 		</span>
 	</span>

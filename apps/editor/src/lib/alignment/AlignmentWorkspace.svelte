@@ -17,6 +17,7 @@
 		type FetchFn,
 		type GeoPoint,
 		type ImagePane,
+		type MapImageSource,
 		type OpeningViewFit,
 		type ResourcePoint
 	} from '@ballastella/core';
@@ -38,7 +39,6 @@
 	import type { EditorSession } from '../editor-session.svelte.js';
 	import ControlPointList from './ControlPointList.svelte';
 	import DistortionControls from './DistortionControls.svelte';
-	import { mapImageSourceOf } from './map-source.svelte.js';
 	import { AlignmentPairing, type PendingHalf } from './pairing.svelte.js';
 	import TransformationPicker from './TransformationPicker.svelte';
 
@@ -60,11 +60,15 @@
 		projectDirectory: string;
 	} = $props();
 
-	const held = mapImageSourceOf(
-		(wanted) => session.mapImageSource(wanted),
-		() => imageId
+	const service = $derived.by(() => {
+		const found = session.mapImageSource(imageId);
+		return found.imageMode === 'referenced' ? found.service : '';
+	});
+	const mapSource = $derived<MapImageSource>(
+		service === ''
+			? { imageMode: 'offline-copy', imageId }
+			: { imageMode: 'referenced', imageId, service }
 	);
-	const mapSource = $derived(held.current);
 	const paneSource = $derived(imagePaneSourceFor(mapSource));
 	let pairing = $state.raw<AlignmentPairing | undefined>(undefined);
 	let failure = $state('');
@@ -172,7 +176,7 @@
 	const selectedMark = (): Box | null => {
 		if (selectedOrdinal === null || !baseMapFrame) return null;
 		const half = baseMapFrame.querySelector(
-			`[data-testid="pane-overlay-point-control-point"][data-ordinal="${selectedOrdinal}"]`
+			`.pane-overlay-point-control-point[data-ordinal="${selectedOrdinal}"]`
 		);
 		if (!half) return null;
 		const box = half.getBoundingClientRect();
@@ -188,11 +192,8 @@
 	const selectedRow = (): Element | null =>
 		selectedOrdinal === null || !controlPointColumn
 			? null
-			: (controlPointColumn
-					.querySelector(
-						`[data-testid="control-point-row-ordinal"][data-ordinal="${selectedOrdinal}"]`
-					)
-					?.closest('[data-testid="control-point-row"]') ?? null);
+			: (controlPointColumn.querySelector(`[data-ordinal="${selectedOrdinal}"]`)?.closest('li') ??
+				null);
 
 	const solvable = $derived<Alignment | null>(
 		pairing && canSolve(pairing.alignment) ? pairing.alignment : null
@@ -365,7 +366,7 @@
 />
 
 {#if failure || session.alignmentError}
-	<Alert text={failure || session.alignmentError} testid="alignment-failure" class="max-w-prose" />
+	<Alert text={failure || session.alignmentError} class="max-w-prose" />
 {:else}
 	<div class="relative flex min-h-0 grow flex-col gap-4 lg:flex-row lg:gap-0">
 		<div class="flex shrink-0 flex-col gap-4 lg:min-h-0 lg:min-w-0 lg:shrink lg:grow lg:flex-row">
@@ -382,7 +383,6 @@
 									type="checkbox"
 									class="toggle toggle-sm"
 									checked={editingMask}
-									data-testid="mask-edit-toggle"
 									onchange={(event) => {
 										editingMask = event.currentTarget.checked;
 										maskStatus = null;
@@ -394,7 +394,6 @@
 							{#if editingMask}
 								<button
 									class="btn btn-outline btn-sm"
-									data-testid="mask-reset"
 									onclick={() => {
 										const current = pairing;
 										if (!current) return;
@@ -430,13 +429,9 @@
 				/>
 
 				{#if pairing}
-					<div
-						class="mt-2 flex shrink-0 flex-col gap-1"
-						data-testid="resource-mask-controls"
-						data-mask-vertices={pairing.resourceMask.length}
-					>
+					<div class="mt-2 flex shrink-0 flex-col gap-1">
 						{#if editingMask}
-							<p class="text-sm opacity-70" data-testid="mask-summary">
+							<p class="text-sm opacity-70">
 								{pairing.resourceMask.length} corners. Drag a corner to move it. Click a dashed handle
 								to add a corner there. Arrow keys move the corner you have focused; Delete removes it.
 							</p>
@@ -448,8 +443,6 @@
 							class:opacity-70={maskStatus?.kind === 'done'}
 							aria-live="polite"
 							aria-atomic="true"
-							data-testid="mask-status"
-							data-mask-status={maskStatus?.kind ?? ''}
 						>
 							{maskStatus?.message ?? ''}
 						</p>
@@ -471,7 +464,7 @@
 						onSelectEntry={(id) => session.updateProject({ baseMap: id })}
 					/>
 					{#if solvable}
-						<div class="w-44" data-testid="overlay-opacity-controls">
+						<div class="w-44">
 							<label class="block text-center" for="overlay-opacity">
 								<span class="label-text">Opacity</span>
 							</label>
@@ -484,13 +477,9 @@
 									max="100"
 									step="5"
 									value={Math.round(overlayOpacity * 100)}
-									data-testid="overlay-opacity"
 									oninput={(event) => (overlayOpacity = event.currentTarget.valueAsNumber / 100)}
 								/>
-								<span
-									class="w-10 text-right text-sm tabular-nums opacity-70"
-									data-testid="overlay-opacity-value"
-								>
+								<span class="w-10 text-right text-sm tabular-nums opacity-70">
 									{Math.round(overlayOpacity * 100)}%
 								</span>
 							</div>
@@ -516,13 +505,7 @@
 						onwarped={(render) => (warped = render)}
 					/>
 				</div>
-				<p
-					class="sr-only"
-					aria-live="polite"
-					aria-atomic="true"
-					data-testid="alignment-opening-view"
-					data-opening-view={openingOutcome}
-				>
+				<p class="sr-only" aria-live="polite" aria-atomic="true">
 					{#if openingOutcome === 'control-points'}
 						Framed on this Map Image’s Control Points, where the work was left.
 					{:else if openingOutcome === 'content'}
@@ -538,7 +521,6 @@
 		<div
 			bind:this={controlPointColumn}
 			class="flex shrink-0 flex-col gap-3 bg-base-300 p-4 lg:min-h-0 lg:w-96 lg:overflow-y-auto lg:border-l lg:border-base-content/10"
-			data-testid="alignment-sidebar"
 		>
 			<div class="flex flex-wrap items-center gap-3">
 				<p
@@ -569,7 +551,7 @@
 			</div>
 
 			{#if session.alignmentChangedElsewhere?.imageId === imageId}
-				<Alert testid="alignment-changed-elsewhere">
+				<Alert>
 					<p class="max-w-prose">
 						Somebody else changed this Map Image’s Alignment while you had it open — through a
 						Workspace shared with this one — and your edit has just been saved over theirs. A Map
@@ -577,19 +559,13 @@
 						one file to change.
 					</p>
 					<div class="flex flex-wrap gap-2">
-						<BusyButton
-							busy={restoring}
-							class="btn btn-sm"
-							data-testid="restore-changed-elsewhere"
-							onclick={restoreTheirs}
-						>
+						<BusyButton busy={restoring} class="btn btn-sm" onclick={restoreTheirs}>
 							Put their version back instead
 						</BusyButton>
 						<button
 							class="btn btn-outline btn-sm"
-							data-testid="dismiss-changed-elsewhere"
 							onclick={() => {
-								session.dismissAlignmentChangedElsewhere();
+								session.alignmentChangedElsewhere = null;
 								concurrentEditOutcome =
 									'Your version has been kept. Theirs is not on disk any more, and nothing on this ' +
 									'screen has changed.';
@@ -607,19 +583,12 @@
 				tabindex="-1"
 				aria-live="polite"
 				class="max-w-prose text-sm opacity-80"
-				data-testid="changed-elsewhere-outcome"
 			>
 				{concurrentEditOutcome}
 			</p>
 
 			{#if fold}
-				<div
-					role="alert"
-					class="alert max-w-prose alert-warning"
-					data-testid="fold-warning"
-					data-fold-kind={fold.kind}
-					data-fold-where={fold.where}
-				>
+				<div role="alert" class="alert max-w-prose alert-warning">
 					<p>{fold.message}</p>
 				</div>
 			{/if}
@@ -653,7 +622,6 @@
 							class="btn btn-sm"
 							aria-expanded={checking}
 							aria-controls={checking ? 'check-alignment' : undefined}
-							data-testid="check-alignment-toggle"
 							onclick={() => closeOrOpenChecking(!checking)}
 						>
 							Check this alignment
@@ -696,7 +664,6 @@
 			<a
 				class="btn mt-auto w-full shrink-0 btn-lg btn-success"
 				href="{resolve('/')}?p={encodeURIComponent(projectDirectory)}"
-				data-testid="alignment-done"
 			>
 				<ArrowLeft class="size-5" aria-hidden="true" />
 				Back to project

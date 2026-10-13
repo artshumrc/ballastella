@@ -14,7 +14,7 @@ function headerNumber(headers: Headers, name: string): number | null {
 	return Number.isFinite(value) ? value : null;
 }
 
-export type RateLimit = {
+type RateLimit = {
 	readonly remaining: number | null;
 	readonly resetAt: Date | null;
 };

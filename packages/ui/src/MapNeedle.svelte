@@ -1,6 +1,4 @@
 <script lang="ts">
-	// The glyph for a Pin: a needle, a round head on a slender shaft.
-
 	let { class: className = '', ...rest }: { class?: string } & Record<string, unknown> = $props();
 </script>
 

@@ -6,7 +6,6 @@
 	let {
 		saveState,
 		github = '',
-		determination = '',
 		agreeing = false,
 		popoverTarget,
 		expanded = false,
@@ -14,7 +13,6 @@
 	}: {
 		saveState: SaveState;
 		github?: string;
-		determination?: string;
 		agreeing?: boolean;
 		popoverTarget?: string;
 		expanded?: boolean;
@@ -62,9 +60,6 @@
 		popovertarget={popoverTarget}
 		aria-controls={popoverTarget}
 		aria-expanded={toggle ? expanded : undefined}
-		data-save-state={shown}
-		data-remote-status={github === '' ? undefined : determination}
-		data-testid="where-your-work-is"
 		class="badge h-8 gap-1.5 font-medium whitespace-nowrap shadow-sm"
 		class:badge-success={settled}
 		class:badge-warning={!settled}

@@ -29,7 +29,7 @@ export const COMPUTED_DISTORTION_MEASURES: readonly DistortionMeasure[] = DISTOR
 	(choice) => choice.measure
 );
 
-export const FOLD_DISTORTION_MEASURE: DistortionMeasure = 'signDetJ';
+const FOLD_DISTORTION_MEASURE: DistortionMeasure = 'signDetJ';
 
 export interface DistortionRamp {
 	readonly distortionColor00: string;

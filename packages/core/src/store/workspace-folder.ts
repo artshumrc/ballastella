@@ -78,11 +78,6 @@ export async function reopenWorkspaceFolder(): Promise<FileSystemAccessProjectSt
 	return folder && grantWorkspaceFolder(folder);
 }
 
-export async function forgetWorkspaceFolder(): Promise<void> {
-	remembered = null;
-	await onWorkspaceStore('readwrite', (store) => store.delete(FOLDER_KEY));
-}
-
 export async function grantWorkspaceFolder(
 	folder: FileSystemDirectoryHandle
 ): Promise<FileSystemAccessProjectStore> {

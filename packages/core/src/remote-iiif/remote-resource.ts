@@ -9,14 +9,7 @@ import {
 } from '../remote-image/fetch-within.js';
 import { asRecord, messageOf } from '../store/project-store.js';
 
-export type RemoteIiifLimits = {
-	readonly documentBytes: number;
-	readonly timeoutMs: number;
-	readonly canvases: number;
-	readonly collectionItems: number;
-};
-
-export const REMOTE_IIIF_LIMITS: RemoteIiifLimits = {
+export const REMOTE_IIIF_LIMITS = {
 	documentBytes: 8 * 1024 * 1024,
 	timeoutMs: 20_000,
 	canvases: 2_000,
@@ -29,7 +22,6 @@ export class RemoteIiifRejectedError extends RemoteRefusal {
 
 export class RemoteImageResponseError extends RemoteIiifRejectedError {
 	override readonly name = 'RemoteImageResponseError';
-	readonly contentType: string;
 
 	constructor(options: { url: string; host: string; contentType: string }) {
 		super({
@@ -39,7 +31,6 @@ export class RemoteImageResponseError extends RemoteIiifRejectedError {
 				`${options.host} sent an image file (${options.contentType}) rather than a IIIF ` +
 				`Manifest, Collection, or image description.`
 		});
-		this.contentType = options.contentType;
 	}
 }
 
@@ -101,11 +92,11 @@ export type RemoteIiifResource = {
 
 export async function readRemoteIiifResource(
 	input: string | URL,
-	options: { readonly fetch: FetchFn; readonly limits?: Partial<RemoteIiifLimits> }
+	options: { readonly fetch: FetchFn }
 ): Promise<RemoteIiifResource> {
 	const url = input instanceof URL ? input : remoteIiifUrl(input);
-	const limits = { ...REMOTE_IIIF_LIMITS, ...options.limits };
-	const document = await fetchRemoteJson(url, { fetch: options.fetch, limits });
+	const document = await fetchRemoteJson(url, options.fetch);
+	const { canvases, collectionItems } = REMOTE_IIIF_LIMITS;
 	const refuse = (reason: string) =>
 		new RemoteIiifRejectedError({ url: url.href, host: url.hostname, reason });
 
@@ -128,43 +119,40 @@ export async function readRemoteIiifResource(
 		);
 	}
 
-	if (parsed.type === 'manifest' && parsed.canvases.length > limits.canvases) {
+	if (parsed.type === 'manifest' && parsed.canvases.length > canvases) {
 		throw refuse(
-			`That Manifest lists ${parsed.canvases.length} canvases, past the ${limits.canvases} ` +
+			`That Manifest lists ${parsed.canvases.length} canvases, past the ${canvases} ` +
 				`Ballastella will browse at once. Nothing has been added. If it is a Collection of ` +
 				`volumes, paste the Collection's address instead — Ballastella will let you open one ` +
 				`volume at a time.`
 		);
 	}
 
-	if (parsed.type === 'collection' && parsed.items.length > limits.collectionItems) {
+	if (parsed.type === 'collection' && parsed.items.length > collectionItems) {
 		throw refuse(
 			`That Collection lists ${parsed.items.length} items, past the ` +
-				`${limits.collectionItems} Ballastella will browse at once. Nothing has been added.`
+				`${collectionItems} Ballastella will browse at once. Nothing has been added.`
 		);
 	}
 
 	return { kind: parsed.type, url: url.href, document, parsed };
 }
 
-export async function fetchRemoteJson(
-	url: URL,
-	options: { fetch: FetchFn; limits: RemoteIiifLimits }
-): Promise<unknown> {
-	const { limits } = options;
+export async function fetchRemoteJson(url: URL, fetch: FetchFn): Promise<unknown> {
 	const host = url.hostname;
+	const { documentBytes, timeoutMs } = REMOTE_IIIF_LIMITS;
 	const refuse = (reason: string) => new RemoteIiifRejectedError({ url: url.href, host, reason });
 
 	const text = await fetchWithin(
 		url.href,
 		{
-			fetch: options.fetch,
-			timeoutMs: limits.timeoutMs,
+			fetch,
+			timeoutMs,
 			headers: { accept: 'application/ld+json, application/json;q=0.9' },
 			refuse: (fault) =>
 				refuse(
 					fault.kind === 'timeout'
-						? `${host} did not answer within ${Math.round(limits.timeoutMs / 1000)} ` +
+						? `${host} did not answer within ${Math.round(timeoutMs / 1000)} ` +
 								`seconds. Nothing has been added; try again, or check the address.`
 						: fault.kind === 'unreachable'
 							? `${host} could not be reached (${fault.detail}). Either it is not ` +
@@ -192,9 +180,9 @@ export async function fetchRemoteJson(
 				);
 			}
 
-			const bytes = await readCapped(response, limits.documentBytes, (read) =>
+			const bytes = await readCapped(response, documentBytes, (read) =>
 				refuse(
-					`${host} is sending more than ${Math.round(limits.documentBytes / 1024)} kB of ` +
+					`${host} is sending more than ${Math.round(documentBytes / 1024)} kB of ` +
 						`IIIF description (${read} bytes so far), which is past what Ballastella will read. ` +
 						`Nothing has been added.`
 				)

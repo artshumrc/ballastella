@@ -46,7 +46,7 @@
 	};
 </script>
 
-<div class="flex flex-col gap-1" data-testid="transformation-picker">
+<div class="flex flex-col gap-1">
 	<label class="text-sm font-medium" for="transformation-type">
 		How this Map Image is stretched
 	</label>
@@ -56,7 +56,6 @@
 			id="transformation-type"
 			class="select max-w-lg select-sm"
 			aria-describedby="transformation-guidance"
-			data-testid="transformation-select"
 			{value}
 			onchange={(event) => choose(event.currentTarget.value)}
 		>
@@ -81,7 +80,6 @@
 				class="btn btn-outline btn-sm"
 				aria-expanded={advancedShown}
 				aria-controls="transformation-type"
-				data-testid="transformation-advanced"
 				onclick={() => (advancedRequested = !advancedRequested)}
 			>
 				{advancedShown ? 'Hide advanced types' : 'Advanced types'}
@@ -89,14 +87,14 @@
 		{/if}
 	</div>
 
-	<p id="transformation-guidance" class="max-w-prose text-sm" data-testid="transformation-guidance">
+	<p id="transformation-guidance" class="max-w-prose text-sm">
 		{chosen?.guidance ?? ''}
 	</p>
 
 	{#if shortfalls.length > 0}
-		<div class="max-w-prose text-sm opacity-70" data-testid="transformation-shortfalls">
+		<div class="max-w-prose text-sm opacity-70">
 			{#each shortfalls as one (one.type)}
-				<p data-transformation-type={one.type}>{one.shortfall}</p>
+				<p>{one.shortfall}</p>
 			{/each}
 		</div>
 	{/if}

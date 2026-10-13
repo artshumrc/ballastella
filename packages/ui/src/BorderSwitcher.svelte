@@ -3,12 +3,10 @@
 
 	let {
 		borders,
-		onSelect,
-		legend = 'Borders'
+		onSelect
 	}: {
 		borders: BaseMapBorders;
 		onSelect: (borders: BaseMapBorders) => void;
-		legend?: string;
 	} = $props();
 
 	const group = $props.id();
@@ -20,8 +18,8 @@
 	};
 </script>
 
-<fieldset class="flex flex-col gap-1" data-testid="border-switcher">
-	<legend class="label-text mb-1 font-medium">{legend}</legend>
+<fieldset class="flex flex-col gap-1">
+	<legend class="label-text mb-1 font-medium">Borders</legend>
 	{#each BASE_MAP_BORDERS as choice (choice)}
 		<label class="flex cursor-pointer items-center gap-2 py-1 text-sm">
 			<input
@@ -30,7 +28,6 @@
 				name={group}
 				value={choice}
 				checked={borders === choice}
-				data-testid="border-option-{choice}"
 				onchange={() => onSelect(choice)}
 			/>
 			<span>{LABEL[choice]}</span>

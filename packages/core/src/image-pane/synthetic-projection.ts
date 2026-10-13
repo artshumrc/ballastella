@@ -13,20 +13,18 @@ type PyramidGeometry = {
 export type SyntheticProjection = {
 	resourceToSynthetic(point: ResourcePoint): SyntheticLngLat;
 	syntheticToResource(lngLat: SyntheticLngLat): ResourcePoint;
-	readonly windowSize: number;
 	readonly bounds: readonly [number, number, number, number];
 	readonly minTileZoom: number;
 	readonly maxTileZoom: number;
 	readonly fullResolutionMapZoom: number;
-	tileZoomFromScaleFactor(scaleFactor: number): number;
 	scaleFactorFromTileZoom(tileZoom: number): number;
 	tileGridOrigin(tileZoom: number): { x: number; y: number };
 	mapZoomFromTileZoom(tileZoom: number): number;
 };
 
-export const WINDOW_TILE_ZOOM = 12;
+const WINDOW_TILE_ZOOM = 12;
 const MAPLIBRE_MAX_TILE_ZOOM = 25;
-export const ROUND_TRIP_TOLERANCE_PX = 1e-6;
+const ROUND_TRIP_TOLERANCE_PX = 1e-6;
 const roundTripErrorPx = (windowSize: number) => windowSize * 2 ** (WINDOW_TILE_ZOOM - 54);
 const WINDOW_FRACTION = 2 ** -WINDOW_TILE_ZOOM;
 const WINDOW_ORIGIN = 0.5;
@@ -36,9 +34,6 @@ const mercatorYFromLat = (lat: number) =>
 const lngFromMercatorX = (x: number) => x * 360 - 180;
 const latFromMercatorY = (y: number) =>
 	(180 / Math.PI) * (2 * Math.atan(Math.exp(((180 - y * 360) * Math.PI) / 180)) - Math.PI / 2);
-
-const isPowerOfTwo = (value: number) =>
-	Number.isInteger(value) && value >= 1 && (value & (value - 1)) === 0;
 
 export function createSyntheticProjection(pyramid: PyramidGeometry): SyntheticProjection {
 	const { width, height, tileWidth, tileHeight, maxScaleFactor } = pyramid;
@@ -52,13 +47,6 @@ export function createSyntheticProjection(pyramid: PyramidGeometry): SyntheticPr
 				`${tileWidth}×${tileHeight}.`
 		);
 	}
-	if (!isPowerOfTwo(maxScaleFactor)) {
-		throw new Error(
-			`The coarsest scale factor must be a power of two, got ${maxScaleFactor}. The XYZ ` +
-				`grid halves at every zoom, so anything else cannot be aligned to it.`
-		);
-	}
-
 	const maxTileZoom = WINDOW_TILE_ZOOM + Math.log2(maxScaleFactor);
 
 	if (maxTileZoom > MAPLIBRE_MAX_TILE_ZOOM) {
@@ -111,12 +99,10 @@ export function createSyntheticProjection(pyramid: PyramidGeometry): SyntheticPr
 	return {
 		resourceToSynthetic,
 		syntheticToResource,
-		windowSize,
 		bounds: [northWest.lng, southEast.lat, southEast.lng, northWest.lat],
 		minTileZoom: WINDOW_TILE_ZOOM,
 		maxTileZoom,
 		fullResolutionMapZoom: maxTileZoom - mapZoomOffset,
-		tileZoomFromScaleFactor: (scaleFactor) => maxTileZoom - Math.log2(scaleFactor),
 		scaleFactorFromTileZoom: (tileZoom) => 2 ** (maxTileZoom - tileZoom),
 		tileGridOrigin: (tileZoom) => {
 			const origin = 2 ** (tileZoom - 1);

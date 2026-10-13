@@ -1,17 +1,13 @@
 <script lang="ts">
-	// Published site nav: editor's AppBar shell, Reader items only.
-
 	import { resolve } from '$app/paths';
-	import { AppBar, BallastellaMark } from '@ballastella/ui';
+	import { AppBar, BallastellaMark, pageChrome } from '@ballastella/ui';
 
-	import { returnLink } from '$lib/return-link.svelte.js';
 	import { theme } from '$lib/theme.svelte';
 </script>
 
 {#snippet wordmark()}
 	<a
 		class="flex link items-center gap-2 font-serif text-lg leading-none link-hover"
-		data-testid="site-name"
 		href={resolve('/')}
 	>
 		<BallastellaMark />
@@ -20,20 +16,20 @@
 {/snippet}
 
 {#snippet end()}
-	<a class="btn btn-sm" data-testid="all-projects" href={resolve('/')}>All Projects</a>
-	{#if returnLink.current}
+	<a class="btn btn-sm" href={resolve('/')}>All Projects</a>
+	{#if pageChrome.returnLink}
 		<!-- Only absolute address: leaves for another origin. -->
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-		<a class="btn btn-sm" href={returnLink.current.href}>{returnLink.current.label}</a>
+		<a class="btn btn-sm" href={pageChrome.returnLink.href}>{pageChrome.returnLink.label}</a>
 	{/if}
 {/snippet}
 
 <!-- Bar buttons duplicated as menu items; rendered one at a time, never both. -->
 {#snippet menu()}
-	<li><a data-testid="all-projects" href={resolve('/')}>All Projects</a></li>
-	{#if returnLink.current}
+	<li><a href={resolve('/')}>All Projects</a></li>
+	{#if pageChrome.returnLink}
 		<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- another origin. -->
-		<li><a href={returnLink.current.href}>{returnLink.current.label}</a></li>
+		<li><a href={pageChrome.returnLink.href}>{pageChrome.returnLink.label}</a></li>
 	{/if}
 {/snippet}
 

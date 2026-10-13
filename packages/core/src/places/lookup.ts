@@ -1,60 +1,30 @@
 import type { FetchFn } from '../injection/store-image-fetch.js';
 import type { GeoBounds } from '../project/opening-view.js';
 import { asRecord } from '../store/project-store.js';
-import type { LookupOutcome, Place, PlaceService } from './place';
+import type { LookupOutcome, Place } from './place';
 import { PLACE_SERVICE } from './service';
 
 const PLACE_LOOKUP_TIMEOUT_MS = 10_000;
 export const PLACE_LOOKUP_MIN_INTERVAL_MS = 1_000;
 
-interface LookupRateLimiter {
-	admit(): boolean;
-}
-
-export function createLookupRateLimiter(now: () => number = Date.now): LookupRateLimiter {
-	let issuedAt: number | null = null;
-	return {
-		admit() {
-			const at = now();
-			if (issuedAt !== null && at - issuedAt < PLACE_LOOKUP_MIN_INTERVAL_MS) return false;
-			issuedAt = at;
-			return true;
-		}
-	};
-}
-
-let sharedLimiter = createLookupRateLimiter();
-
-export function withSharedLookupRateLimiter(limiter: LookupRateLimiter): () => void {
-	const previous = sharedLimiter;
-	sharedLimiter = limiter;
-	return () => {
-		sharedLimiter = previous;
-	};
-}
-
-export interface LookUpPlacesOptions {
-	readonly fetch?: FetchFn;
-	readonly service?: PlaceService;
-	readonly timeoutMs?: number;
-	readonly limiter?: LookupRateLimiter;
-}
+let issuedAt = -Infinity;
 
 export async function lookUpPlaces(
 	query: string,
-	options: LookUpPlacesOptions = {}
+	options: { readonly fetch?: FetchFn } = {}
 ): Promise<LookupOutcome> {
 	const asked = query.trim();
 	if (asked === '') return { kind: 'none' };
 
-	if (!(options.limiter ?? sharedLimiter).admit()) return { kind: 'too-fast' };
-	const service = options.service ?? PLACE_SERVICE;
+	const now = Date.now();
+	if (now - issuedAt < PLACE_LOOKUP_MIN_INTERVAL_MS) return { kind: 'too-fast' };
+	issuedAt = now;
 	const request = options.fetch ?? ((input, init) => fetch(input, init));
 	const abort = new AbortController();
-	const timer = setTimeout(() => abort.abort(), options.timeoutMs ?? PLACE_LOOKUP_TIMEOUT_MS);
+	const timer = setTimeout(() => abort.abort(), PLACE_LOOKUP_TIMEOUT_MS);
 	let payload: unknown;
 	try {
-		const response = await request(service.searchUrl(asked), { signal: abort.signal });
+		const response = await request(PLACE_SERVICE.searchUrl(asked), { signal: abort.signal });
 		if (response.status === 429) return { kind: 'too-fast' };
 		if (!response.ok) return { kind: 'unanswered' };
 		payload = await response.json();

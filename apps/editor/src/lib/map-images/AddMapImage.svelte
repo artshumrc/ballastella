@@ -91,7 +91,7 @@
 			/>
 		</label>
 		{#if session.ingest !== null}
-			<p class="mt-2 max-w-prose text-sm" data-testid="ingest-busy">
+			<p class="mt-2 max-w-prose text-sm">
 				“{session.ingestLabel}” is still being prepared. Its Layer in this Project shows how far it
 				has got, and one map is prepared at a time.
 			</p>
@@ -107,14 +107,12 @@
 			Select an existing Map Image from your Workspace
 		</h3>
 
-		<Alert class="mt-3 max-w-prose" testid="add-from-workspace-error" text={session.addMapError} />
+		<Alert class="mt-3 max-w-prose" text={session.addMapError} />
 
 		{#if session.mapImagesLoading && session.mapImages.length === 0}
-			<p class="mt-3 text-sm" data-testid="workspace-maps-loading">
-				Looking through this Workspace…
-			</p>
+			<p class="mt-3 text-sm">Looking through this Workspace…</p>
 		{:else if available.length === 0}
-			<p class="mt-3 max-w-prose text-sm" data-testid="no-workspace-maps">
+			<p class="mt-3 max-w-prose text-sm">
 				{session.mapImages.length === 0
 					? 'This Workspace holds no Map Images yet. Add one from a file or from a library, and it is here for every Project afterwards.'
 					: 'Every Map Image in this Workspace is already in this Project.'}
@@ -125,13 +123,11 @@
 				aria-label="Map Images in this Workspace"
 			>
 				{#each available as map (map.imageId)}
-					<li class="flex items-center gap-3" data-testid="workspace-map-row">
+					<li class="flex items-center gap-3">
 						<MapThumbnail {map} {fetchTile} size={48} />
 						<button
 							class="btn h-auto grow flex-col items-start gap-0 btn-outline py-2"
 							type="button"
-							data-testid="workspace-map"
-							data-image-id={map.imageId}
 							disabled={adding !== ''}
 							onclick={() => void addFromWorkspace(map.imageId)}
 						>
@@ -145,13 +141,6 @@
 	</section>
 
 	{#snippet actions()}
-		<button
-			type="button"
-			class="btn btn-sm"
-			data-testid="close-add-map-image"
-			onclick={() => (open = false)}
-		>
-			Close
-		</button>
+		<button type="button" class="btn btn-sm" onclick={() => (open = false)}> Close </button>
 	{/snippet}
 </ModalDialog>

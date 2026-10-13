@@ -42,13 +42,12 @@
 {/snippet}
 
 {#snippet colour(key: 'marker-color' | 'fill' | 'stroke', label: string, caption = 'Colour')}
-	<div data-own={key in properties}>
+	<div>
 		<ColorPicker
 			{label}
 			{caption}
 			value={resolved[key]}
 			name="annotation-{key}"
-			testid="annotation-{key}"
 			onchoose={(chosen) => {
 				onstyle({ [key]: chosen });
 				oncommit();
@@ -65,7 +64,6 @@
 )}
 	<RangeField
 		{label}
-		testid="annotation-{key}"
 		value={resolved[key]}
 		min={0}
 		{max}
@@ -75,7 +73,7 @@
 	/>
 {/snippet}
 
-<fieldset class="flex flex-col gap-3" data-testid="annotation-style-face">
+<fieldset class="flex flex-col gap-3">
 	<legend class="sr-only">Style</legend>
 
 	{#if isPoint || isLabel}
@@ -94,10 +92,7 @@
 				<span aria-hidden="true">Size</span>
 				<div class="join">
 					{#each MARKER_SIZES as size (size)}
-						<label
-							class="btn join-item btn-xs {KIND_STYLE.annotation.btnWhenChecked}"
-							data-testid="annotation-marker-size-{size}"
-						>
+						<label class="btn join-item btn-xs {KIND_STYLE.annotation.btnWhenChecked}">
 							<input
 								type="radio"
 								class="sr-only"
@@ -131,7 +126,6 @@
 				value={lineStyleOf(resolved['stroke-dasharray'])}
 				caption="Style"
 				name="annotation-line-style"
-				testid="annotation-line-style"
 				onchoose={onlinestyle}
 			/>
 
@@ -141,12 +135,7 @@
 	{/if}
 
 	<div class="border-t border-base-300 pt-3">
-		<button
-			type="button"
-			class="btn btn-block btn-sm"
-			data-testid="annotation-apply-style-to-layer"
-			onclick={() => onapplytoall()}
-		>
+		<button type="button" class="btn btn-block btn-sm" onclick={() => onapplytoall()}>
 			Apply to all Annotations in this Layer
 		</button>
 	</div>

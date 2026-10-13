@@ -1,11 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	/** - **Saying whether it is open, to the page and to a screen reader.** `aria-expanded` on the button comes off the same signal the page reads, so the two cannot disagree. */
 	let {
 		label,
 		ariaLabel = label,
-		open = $bindable(false),
 		buttonClass = 'btn btn-sm',
 		menuClass = 'menu w-64 p-0',
 		flush = false,
@@ -17,7 +15,6 @@
 	}: {
 		label: string;
 		ariaLabel?: string;
-		open?: boolean;
 		buttonClass?: string;
 		menuClass?: string;
 		flush?: boolean;
@@ -29,20 +26,17 @@
 	} = $props();
 
 	const id = $props.id();
-	let button_ = $state<HTMLButtonElement | undefined>();
+	let open = $state(false);
+	let button = $state<HTMLButtonElement | undefined>();
 	let popover = $state<HTMLElement | undefined>();
 
 	export function dismiss(): void {
 		popover?.hidePopover();
-		button_?.focus();
+		button?.focus();
 	}
 
 	export function isOpen(): boolean {
 		return popover?.matches(':popover-open') ?? false;
-	}
-
-	export function button(): HTMLButtonElement | undefined {
-		return button_;
 	}
 </script>
 
@@ -50,7 +44,7 @@
 	type="button"
 	class={buttonClass}
 	popovertarget={id}
-	bind:this={button_}
+	bind:this={button}
 	data-testid={testid}
 	aria-label={ariaLabel}
 	aria-expanded={open}

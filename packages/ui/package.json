@@ -7,12 +7,10 @@
 		".": "./src/index.ts",
 		"./layout.css": "./src/layout.css",
 		"./LayerStackMap.svelte": "./src/LayerStackMap.svelte",
-		"./map-view": "./src/map-view.svelte.ts",
-		"./vitest-setup/*": "./vitest-setup/*.ts"
+		"./map-view": "./src/map-view.svelte.ts"
 	},
 	"scripts": {
-		"check": "svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json",
-		"test": "vitest run"
+		"check": "svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json"
 	},
 	"dependencies": {
 		"@ballastella/core": "workspace:*",
@@ -23,15 +21,11 @@
 		"svelte": "catalog:"
 	},
 	"devDependencies": {
-		"@sveltejs/vite-plugin-svelte": "catalog:",
-		"@testing-library/jest-dom": "catalog:",
 		"@typescript/native": "catalog:",
 		"daisyui": "catalog:",
-		"happy-dom": "catalog:",
 		"svelte": "catalog:",
 		"svelte-check": "catalog:",
 		"typescript": "catalog:",
-		"vite": "catalog:",
-		"vitest": "catalog:"
+		"vite": "catalog:"
 	}
 }

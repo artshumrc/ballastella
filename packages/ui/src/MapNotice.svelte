@@ -6,7 +6,6 @@
 		text,
 		heading,
 		variant = 'warning',
-		testid,
 		class: noticeClass,
 		children
 	}: {
@@ -14,7 +13,6 @@
 		text?: string | null;
 		heading?: string;
 		variant?: 'warning' | 'info' | 'plain';
-		testid?: string;
 		class?: string;
 		children?: Snippet;
 	} = $props();
@@ -32,7 +30,6 @@
 			variant === 'info' && 'alert flex-col items-start alert-info',
 			noticeClass
 		]}
-		data-testid={testid}
 	>
 		{#if heading}<h2 class="font-semibold">{heading}</h2>{/if}
 		{#if children}{@render children()}{:else}<p>{text ?? ''}</p>{/if}

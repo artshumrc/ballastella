@@ -3,13 +3,9 @@ import { alignmentPath } from '../alignment/alignment.js';
 import type { FetchFn } from '../injection/store-image-fetch.js';
 import { IMAGE_DIRECTORY, imageDirectory, imageInfoPath } from '../project/image-files.js';
 import { parseProjectFile, projectFilePath, type ProjectFile } from '../project/project-file.js';
-import {
-	REVIEW_MARK_FORMAT_VERSION,
-	REVIEW_MARK_PATH,
-	serialiseReviewMark
-} from '../project/review-workspace.js';
+import { REVIEW_MARK_FORMAT_VERSION, REVIEW_MARK_PATH } from '../project/review-workspace.js';
 import { imageDescriptionPaths } from '../remote-iiif/referenced-image.js';
-import { messageOf, type StorePath } from '../store/project-store.js';
+import { messageOf, serialiseJson, type StorePath } from '../store/project-store.js';
 import { layerReferences } from '../project/layer.js';
 import type {
 	OpenReviewDestination,
@@ -32,22 +28,9 @@ export type ReviewReference = RemoteReference & {
 	readonly project: string;
 };
 
-type ReviewRefusal =
-	| 'no-repository'
-	| 'rate-limited'
-	| 'empty'
-	| 'truncated'
-	| 'no-project'
-	| 'insufficient-quota'
-	| 'incomplete'
-	| 'refused';
-
 export class ReviewRefusedError extends Error {
 	override readonly name = 'ReviewRefusedError';
-	constructor(
-		readonly refusal: ReviewRefusal,
-		message: string
-	) {
+	constructor(message: string) {
 		super(`${message} Nothing has been opened.`);
 	}
 }
@@ -60,11 +43,7 @@ interface UnmetReference {
 
 export interface ReviewedProject {
 	readonly workspaceName: string;
-	readonly directory: string;
-	readonly project: ProjectFile;
 	readonly totalFiles: number;
-	readonly totalBytes: number;
-	readonly unmet: readonly UnmetReference[];
 	readonly notice: string;
 }
 
@@ -77,19 +56,16 @@ export async function reviewFromRemote(
 		readonly fetch?: FetchFn;
 		readonly onProgress?: TransferProgressListener;
 		readonly estimateStorage?: EstimateStorage;
-		readonly now?: () => Date;
 	}
 ): Promise<ReviewedProject> {
-	const now = options.now ?? (() => new Date());
 	const branch = options.remote.branch ?? DEFAULT_REMOTE_BRANCH;
 	const remote = { ...options.remote, branch };
 	const blobs = await readReviewTree(remote, options.fetch);
 	const { directory, manifest: manifestEntry } = findProject(remote, blobs);
 
 	const read = verifiedReader(remote, branch, options.fetch, {
-		missing: (path, cause) =>
-			new ReviewRefusedError('incomplete', missingFileMessage(remote, path, cause)),
-		corrupt: (path) => new ReviewRefusedError('incomplete', corruptFileMessage(remote, path))
+		missing: (path, cause) => new ReviewRefusedError(missingFileMessage(remote, path, cause)),
+		corrupt: (path) => new ReviewRefusedError(corruptFileMessage(remote, path))
 	});
 
 	const manifestBytes = await read(manifestEntry.path, manifestEntry.sha);
@@ -105,11 +81,11 @@ export async function reviewFromRemote(
 		const store = destination.store;
 		await store.write(
 			REVIEW_MARK_PATH,
-			serialiseReviewMark({
+			serialiseJson({
 				formatVersion: REVIEW_MARK_FORMAT_VERSION,
 				project: project.name || directory,
 				directory,
-				openedAt: now().toISOString(),
+				openedAt: new Date().toISOString(),
 				origin: destination.origin
 			})
 		);
@@ -124,7 +100,7 @@ export async function reviewFromRemote(
 		for (const entry of wanted) {
 			const content = await read(entry.path, entry.sha);
 			if ((await writeArrivedFile(store, entry.path, content)) === 'declined') {
-				throw new ReviewRefusedError('incomplete', declinedFileMessage(entry.path));
+				throw new ReviewRefusedError(declinedFileMessage(entry.path));
 			}
 			files += 1;
 			bytes += content.byteLength;
@@ -138,11 +114,7 @@ export async function reviewFromRemote(
 
 		return {
 			workspaceName: destination.name,
-			directory,
-			project,
 			totalFiles: files,
-			totalBytes: bytes,
-			unmet,
 			notice:
 				`Opened “${project.name || directory}” from ${describeRemote(remote)} into a review copy ` +
 				`called “${destination.name}”. It is a throwaway Workspace: your own Workspaces have not ` +
@@ -174,23 +146,23 @@ export const readReviewHeadCommit = (
 
 function reviewRefusalFor(cause: unknown, remote: Required<ReviewReference>): ReviewRefusedError {
 	if (!(cause instanceof RemoteTreeRefusedError)) {
-		return new ReviewRefusedError('refused', unreachableMessage(remote, cause));
+		return new ReviewRefusedError(unreachableMessage(remote, cause));
 	}
 	switch (cause.refusal) {
 		case 'no-repository':
-			return new ReviewRefusedError('no-repository', noRepositoryMessage(remote));
+			return new ReviewRefusedError(noRepositoryMessage(remote));
 		case 'not-public':
-			return new ReviewRefusedError('no-repository', notPublicMessage(remote));
+			return new ReviewRefusedError(notPublicMessage(remote));
 		case 'rate-limited':
-			return new ReviewRefusedError('rate-limited', rateLimitedMessage(remote, cause.resetAt));
+			return new ReviewRefusedError(rateLimitedMessage(remote, cause.resetAt));
 		case 'empty':
-			return new ReviewRefusedError('empty', emptyMessage(remote));
+			return new ReviewRefusedError(emptyMessage(remote));
 		case 'truncated':
-			return new ReviewRefusedError('truncated', truncatedMessage(cause.listed, remote));
+			return new ReviewRefusedError(truncatedMessage(cause.listed, remote));
 		case 'unreachable':
-			return new ReviewRefusedError('refused', unreachableMessage(remote, cause.detail));
+			return new ReviewRefusedError(unreachableMessage(remote, cause.detail));
 		case 'refused':
-			return new ReviewRefusedError('refused', refusedMessage(remote, cause.detail));
+			return new ReviewRefusedError(refusedMessage(remote, cause.detail));
 	}
 }
 
@@ -203,7 +175,7 @@ export function findProject(
 		? blobs.find((entry) => entry.path === projectFilePath(remote.project))
 		: undefined;
 	if (manifest === undefined) {
-		throw new ReviewRefusedError('no-project', noProjectMessage(remote, [...projects].sort()));
+		throw new ReviewRefusedError(noProjectMessage(remote, [...projects].sort()));
 	}
 	return { directory: remote.project, manifest: { ...manifest, path: manifest.path as StorePath } };
 }
@@ -302,7 +274,6 @@ async function assertRoomToReview(
 	const short = await storageShortfall(needed, estimateStorage);
 	if (short === null) return;
 	throw new ReviewRefusedError(
-		'insufficient-quota',
 		`This Project ${short} Discard a review copy you have finished with, delete a Workspace you ` +
 			`no longer need, or free space on this device, and try again.`
 	);

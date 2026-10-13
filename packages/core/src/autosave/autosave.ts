@@ -16,7 +16,7 @@ type FileState =
 	  }
 	| { readonly at: 'writing'; readonly bytes: Bytes; readonly drain: Promise<void> }
 	| { readonly at: 'abandoning'; readonly drain: Promise<void> }
-	| { readonly at: 'held'; readonly bytes: Bytes; readonly error: unknown };
+	| { readonly at: 'held'; readonly bytes: Bytes };
 
 const bytesOf = (state: FileState): Bytes | undefined =>
 	state.at === 'abandoning' ? undefined : state.bytes;
@@ -24,10 +24,11 @@ const bytesOf = (state: FileState): Bytes | undefined =>
 const drainOf = (state: FileState): Promise<void> | undefined =>
 	state.at === 'writing' || state.at === 'abandoning' ? state.drain : undefined;
 
+const DEBOUNCE_MS = 400;
+const IN_FLIGHT_WAIT_MS = 2000;
+
 export class Autosave {
 	readonly #store: ProjectStore;
-	readonly #debounceMs: number;
-	readonly #inFlightWaitMs: number;
 	readonly #states = new Map<StorePath, FileState>();
 	readonly #journalRefusals = new Map<StorePath, unknown>();
 	readonly #listeners = new Set<(state: SaveState) => void>();
@@ -39,28 +40,17 @@ export class Autosave {
 	constructor(
 		store: ProjectStore,
 		options: {
-			readonly debounceMs?: number;
-			readonly inFlightWaitMs?: number;
 			readonly journal?: AutosaveJournal;
 			readonly onJournalRefused?: (problem: unknown) => void;
 		} = {}
 	) {
 		this.#store = store;
-		this.#debounceMs = options.debounceMs ?? 400;
-		this.#inFlightWaitMs = options.inFlightWaitMs ?? 2000;
 		this.#journal = options.journal;
 		this.#onJournalRefused = options.onJournalRefused ?? (() => undefined);
 	}
 
 	get state(): SaveState {
 		return this.#state;
-	}
-
-	get lastError(): unknown {
-		for (const state of this.#states.values()) {
-			if (state.at === 'held') return state.error;
-		}
-		return undefined;
 	}
 
 	subscribe(listener: (state: SaveState) => void): () => void {
@@ -154,7 +144,7 @@ export class Autosave {
 		if (inFlight.length === 0) return true;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const expiry = new Promise<false>((resolve) => {
-			timer = setTimeout(() => resolve(false), this.#inFlightWaitMs);
+			timer = setTimeout(() => resolve(false), IN_FLIGHT_WAIT_MS);
 		});
 		try {
 			return await Promise.race([Promise.allSettled(inFlight).then(() => true), expiry]);
@@ -185,9 +175,7 @@ export class Autosave {
 	#forget(path: StorePath): void {
 		try {
 			this.#journal?.forget(path);
-		} catch {
-			// Best effort.
-		}
+		} catch {}
 	}
 
 	#sendJournalRefusal(): void {
@@ -207,7 +195,7 @@ export class Autosave {
 		return setTimeout(() => {
 			if (this.#states.get(path)?.at !== 'debouncing') return;
 			void this.#drainOwed(path)?.catch(() => undefined);
-		}, this.#debounceMs);
+		}, DEBOUNCE_MS);
 	}
 
 	#owe(
@@ -230,7 +218,7 @@ export class Autosave {
 	}
 
 	async #drainLoop(path: StorePath): Promise<void> {
-		let failure: { readonly error: unknown } | undefined;
+		let failed = false;
 		try {
 			this.#announce();
 			for (;;) {
@@ -240,19 +228,18 @@ export class Autosave {
 				try {
 					await this.#store.write(path, bytes);
 				} catch (cause) {
-					failure = { error: cause };
+					failed = true;
 					throw cause;
 				}
 				const after = this.#states.get(path);
-				// Newer bytes arrived mid-write (or `abandon` already forgot the entry): go round again.
 				if (after?.at !== 'writing' || after.bytes !== bytes) continue;
 				this.#forget(path);
 				break;
 			}
 		} finally {
 			const state = this.#states.get(path);
-			if (failure && state?.at === 'writing') {
-				this.#states.set(path, { at: 'held', bytes: state.bytes, error: failure.error });
+			if (failed && state?.at === 'writing') {
+				this.#states.set(path, { at: 'held', bytes: state.bytes });
 			} else {
 				this.#states.delete(path);
 				this.#journalRefusals.delete(path);

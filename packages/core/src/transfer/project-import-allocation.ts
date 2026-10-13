@@ -1,4 +1,3 @@
-import type { FetchFn } from '../injection/store-image-fetch.js';
 import { PROJECT_FILE_NAME } from '../project/project-file.js';
 import { foldName, takenDirectoryNames, unusedDirectoryName } from '../project/workspace.js';
 import { describeRemote, isSameRemote } from '../remote/remote-binding.js';
@@ -63,7 +62,6 @@ export function allocateProjectImport(
 		const held = existing.get(foldName(at));
 		if (held === undefined) continue;
 		throw new ImportRefusedError(
-			'destination-exists',
 			`This Workspace already holds “${held}”, and the Import would write ` +
 				`${path === PROJECT_FILE_NAME ? 'the Project' : `“${path}”`} to “${at}”. ` +
 				'Nothing has been added to your Workspace.'
@@ -77,7 +75,6 @@ export interface ImportIntoWorkspace {
 	readonly baseline?: SynchronizationBaseline | null;
 	readonly local: Iterable<string>;
 	readonly token?: string | null;
-	readonly fetch?: FetchFn;
 }
 
 export function assertNotOwnRemote(check: {
@@ -97,7 +94,6 @@ export function assertNotOwnRemote(check: {
 	if (!here && !synchronized.has(origin.directory)) return;
 	const named = describeRemote(remote);
 	throw new ImportRefusedError(
-		'own-remote',
 		here
 			? `“${origin.projectName}” is already in this Workspace, which is synchronized with ` +
 					`${named}, so Importing it would leave you two copies of your own work and only one of ` +
@@ -117,15 +113,11 @@ export async function readImportEvidence(
 	if (remote === null) return {};
 	let paths: readonly string[];
 	try {
-		const inventory = await readRemoteInventory({
-			remote,
-			token: workspace.token ?? null,
-			...(workspace.fetch === undefined ? {} : { fetch: workspace.fetch })
-		});
+		const inventory = await readRemoteInventory({ remote, token: workspace.token ?? null });
 		paths = inventory.map((entry) => entry.path);
 	} catch (cause) {
 		if (!(cause instanceof RemoteStatusUnavailableError)) throw cause;
-		throw new ImportRefusedError('remote-unavailable', uninventoriable(remote, cause.refusal));
+		throw new ImportRefusedError(uninventoriable(remote, cause.refusal));
 	}
 
 	const baseline = workspace.baseline?.files;

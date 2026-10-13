@@ -4,7 +4,6 @@
 	let {
 		text = '',
 		heading = '',
-		testid,
 		tone = 'warning',
 		role = 'alert',
 		class: className = '',
@@ -12,7 +11,6 @@
 	}: {
 		text?: string | null;
 		heading?: string;
-		testid?: string;
 		tone?: 'warning' | 'error' | 'info';
 		role?: 'alert' | 'status';
 		class?: string;
@@ -23,13 +21,9 @@
 </script>
 
 {#if text || children}
-	<div
-		{role}
-		class="alert flex-col items-start {TONE[tone]} {className}"
-		data-testid={text ? undefined : testid}
-	>
+	<div {role} class="alert flex-col items-start {TONE[tone]} {className}">
 		{#if heading}<h2 class="font-semibold">{heading}</h2>{/if}
-		{#if text}<p data-testid={testid}>{text}</p>{/if}
+		{#if text}<p>{text}</p>{/if}
 		{@render children?.()}
 	</div>
 {/if}

@@ -12,7 +12,7 @@ export const pinHeight = (markerSize: string | undefined): number =>
 			((PIN_ICON_SIZE as Record<string, number>)[markerSize ?? 'medium'] ?? PIN_ICON_SIZE.medium)
 	);
 
-export function distanceTransform1d(f: Float64Array): Float64Array {
+function distanceTransform1d(f: Float64Array): Float64Array {
 	const n = f.length;
 	const d = new Float64Array(n);
 	const v = new Int32Array(n);
@@ -62,7 +62,7 @@ function distanceField(mask: Uint8Array, width: number, height: number): Float64
 	return grid;
 }
 
-export function signedDistanceAlpha(
+function signedDistanceAlpha(
 	mask: Uint8Array,
 	width: number,
 	height: number,

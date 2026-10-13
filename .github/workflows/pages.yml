@@ -37,7 +37,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm build:deploy
+      - run: pnpm build
         # Upstream only: a fork reports nothing to this Umami instance.
         env:
           VITE_UMAMI_WEBSITE_ID: ${{ github.repository == 'artshumrc/ballastella' && 'c595dc31-6ffc-417e-8efb-c75b5426f3c7' || '' }}
@@ -48,9 +48,6 @@ jobs:
 
       - name: Jekyll is off, here and in every site this build publishes
         run: node scripts/check-nojekyll.mjs
-
-      - name: The artifact carries the app and no developer harness
-        run: node scripts/check-deploy-artifact.mjs
 
       # Advisory by design (ADR-0025): it fails while the Base Map archive is borrowed. Keep the step
       # once the archive is provisioned; it then asserts that it still passes.

@@ -51,7 +51,7 @@
 	$effect(() => {
 		const built = pane;
 		const id = shownImageId;
-		onreadout?.(built && id !== '' ? { imageId: id, pane: built, mapZoom, pointer } : null);
+		onreadout?.(built && id !== '' ? { pane: built, mapZoom, pointer } : null);
 	});
 
 	onDestroy(() => onreadout?.(null));
@@ -129,16 +129,12 @@
 </script>
 
 {#if failure}
-	<Alert testid="map-image-failure" class="max-w-prose"><p>{failure}</p></Alert>
+	<Alert class="max-w-prose"><p>{failure}</p></Alert>
 {:else if pane}
 	<!-- Region outside the {#if}: a live region inserted with its first text is not announced. -->
-	<div aria-live="polite" data-testid="map-image-offline-region">
+	<div aria-live="polite">
 		{#if offlineAfterOpening}
-			<div
-				class="mb-3 alert max-w-prose alert-warning"
-				data-testid="map-image-offline"
-				data-offline-host={remoteHost}
-			>
+			<div class="mb-3 alert max-w-prose alert-warning">
 				<p>
 					There is no connection, and this Map Image’s sheet is served by {remoteHost}, so no more
 					of it will arrive until you are back online. You can carry on placing Control Points — the

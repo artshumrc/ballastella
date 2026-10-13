@@ -20,7 +20,7 @@ export function resolveBaseMap(
 	return { entry: fallback, requestedId: asked, fellBack: true };
 }
 
-export function defaultEntry(catalog: BaseMapCatalog = BASE_MAP_CATALOG): BaseMapEntry {
+function defaultEntry(catalog: BaseMapCatalog = BASE_MAP_CATALOG): BaseMapEntry {
 	const first = catalog.entries[0];
 	if (first === undefined) {
 		throw new Error('The Base Map catalog is empty; this deployment can show no Base Map.');
@@ -58,22 +58,6 @@ export function baseMapArchiveHost(entry: BaseMapEntry): string | null {
 	} catch {
 		return null;
 	}
-}
-
-type BaseMapOption = {
-	readonly id: string;
-	readonly label: string;
-	readonly needsNetwork: boolean;
-};
-
-export function baseMapOptions(
-	catalog: BaseMapCatalog = BASE_MAP_CATALOG
-): readonly BaseMapOption[] {
-	return catalog.entries.map((entry) => ({
-		id: entry.id,
-		label: entry.label,
-		needsNetwork: entry.needsNetwork
-	}));
 }
 
 export function baseMapNotInSiteNotice(

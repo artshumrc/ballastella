@@ -14,16 +14,8 @@ type ConnectRemoteOptions = Omit<BindRemoteOptions, 'token'> & {
 	readonly token: string | null;
 };
 
-type RemoteBindRefusal = 'credential' | 'no-repository' | 'refused';
-
 export class RemoteBindRefusedError extends Error {
 	override readonly name = 'RemoteBindRefusedError';
-	constructor(
-		readonly refusal: RemoteBindRefusal,
-		message: string
-	) {
-		super(message);
-	}
 }
 
 export type RemoteRights = {
@@ -59,17 +51,16 @@ export async function readRemoteRights(options: ConnectRemoteOptions): Promise<R
 		options.fetch,
 		token
 	)(repoApiUrl(remote)).catch((cause) => {
-		throw new RemoteBindRefusedError('refused', unreachableMessage(remote, cause));
+		throw new RemoteBindRefusedError(unreachableMessage(remote, cause));
 	});
-	if (response.status === 401) throw new RemoteBindRefusedError('credential', credentialMessage());
+	if (response.status === 401) throw new RemoteBindRefusedError(credentialMessage());
 	if (response.status === 404) {
 		throw new RemoteBindRefusedError(
-			'no-repository',
 			token === null ? noPublicRepositoryMessage(remote) : noRepositoryMessage(remote)
 		);
 	}
 	if (!response.ok) {
-		throw new RemoteBindRefusedError('refused', refusedMessage(remote, await problemOf(response)));
+		throw new RemoteBindRefusedError(refusedMessage(remote, await problemOf(response)));
 	}
 
 	const body = (await response.json().catch(() => ({}))) as { permissions?: { push?: unknown } };
@@ -129,7 +120,7 @@ export async function enableRemotePages(options: BindRemoteOptions): Promise<Rem
 export const guidedPagesStep = (remote: RemoteReference): RemotePagesOutcome =>
 	pagesOff(remote, 'guided', pagesByHandMessage);
 
-export const PAGES_POLL_DELAYS: readonly number[] = [0, 2_000, 4_000, 8_000, 16_000];
+const PAGES_POLL_DELAYS = [0, 2_000, 4_000, 8_000, 16_000];
 
 export async function readRemotePages(options: BindRemoteOptions): Promise<boolean> {
 	const response = await githubFetch(
@@ -139,12 +130,9 @@ export async function readRemotePages(options: BindRemoteOptions): Promise<boole
 	return response?.ok === true;
 }
 
-export async function awaitRemotePages(
-	options: BindRemoteOptions & { readonly wait?: (milliseconds: number) => Promise<void> }
-): Promise<RemotePagesOutcome> {
-	const wait = options.wait ?? ((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+export async function awaitRemotePages(options: BindRemoteOptions): Promise<RemotePagesOutcome> {
 	for (const delay of PAGES_POLL_DELAYS) {
-		if (delay > 0) await wait(delay);
+		if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
 		if (await readRemotePages(options)) return pagesOn;
 	}
 	return pagesOff(options.remote, 'guided', pagesInstruction);

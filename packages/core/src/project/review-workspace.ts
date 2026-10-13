@@ -2,7 +2,6 @@ import {
 	PathNotFoundError,
 	asRecord,
 	jsonObjectOrNull,
-	serialiseJson,
 	textField,
 	type Bytes,
 	type ReadOnlyProjectStore,
@@ -28,8 +27,6 @@ export interface ReviewMark {
 	readonly openedAt: string;
 	readonly origin: ReviewOrigin | null;
 }
-
-export const serialiseReviewMark = (mark: ReviewMark): Bytes => serialiseJson(mark);
 
 export function parseReviewMark(bytes: Bytes): ReviewMark | null {
 	const record = jsonObjectOrNull(bytes);

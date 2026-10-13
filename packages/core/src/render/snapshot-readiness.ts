@@ -1,21 +1,9 @@
-export const FRAME_INVALIDATORS = [
-	'camera',
-	'resize',
-	'base-map',
-	'layer-stack',
-	'layer-opacity',
-	'annotations',
-	'selection'
-] as const;
+export type FrameInvalidator =
+	'camera' | 'resize' | 'base-map' | 'layer-stack' | 'layer-opacity' | 'annotations' | 'selection';
 
-export type FrameInvalidator = (typeof FRAME_INVALIDATORS)[number];
+type SnapshotAvailability = { readonly state: 'preparing' | 'ready' | 'unavailable' };
 
-type SnapshotAvailability = {
-	readonly state: 'preparing' | 'ready' | 'unavailable';
-	readonly generation: number;
-};
-
-export interface SnapshotReadiness {
+interface SnapshotReadiness {
 	readonly generation: number;
 	readonly settled: boolean;
 	readonly baseMapFailed: boolean;
@@ -46,10 +34,8 @@ export const canCaptureSnapshot = (readiness: SnapshotReadiness): boolean =>
 	snapshotAvailability(readiness).state === 'ready' && !readiness.capturing;
 
 export function snapshotAvailability(readiness: SnapshotReadiness): SnapshotAvailability {
-	const { generation } = readiness;
-	if (readiness.baseMapFailed || readiness.mapImageFailed)
-		return { state: 'unavailable', generation };
-	return { state: readiness.settled ? 'ready' : 'preparing', generation };
+	if (readiness.baseMapFailed || readiness.mapImageFailed) return { state: 'unavailable' };
+	return { state: readiness.settled ? 'ready' : 'preparing' };
 }
 
 export function snapshotReadinessAfter(

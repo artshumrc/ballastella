@@ -80,14 +80,10 @@
 	};
 </script>
 
-<section
-	class="m-4 rounded-box border border-base-300 p-4"
-	aria-live="polite"
-	data-testid="return-link-offer"
->
+<section class="m-4 rounded-box border border-base-300 p-4" aria-live="polite">
 	{#if outcome}
-		<p bind:this={outcomeLine} tabindex="-1" data-testid="return-link-outcome">{outcome}</p>
-		<button class="btn mt-3 btn-sm" data-testid="dismiss-return-link" onclick={close}>Close</button>
+		<p bind:this={outcomeLine} tabindex="-1">{outcome}</p>
+		<button class="btn mt-3 btn-sm" onclick={close}>Close</button>
 	{:else}
 		<h2 class="font-semibold">
 			{#if link.kind === 'clone'}
@@ -114,19 +110,13 @@
 
 		<div class="mt-3 flex flex-wrap gap-2">
 			{#if link.kind === 'review' && importTarget !== null}
-				<BusyButton
-					{busy}
-					class="btn btn-primary btn-sm"
-					data-testid="import-return-link"
-					onclick={importProject}
-				>
+				<BusyButton {busy} class="btn btn-primary btn-sm" onclick={importProject}>
 					{running === 'import' ? 'Downloading…' : `Import into “${importTarget.name}”`}
 				</BusyButton>
 			{/if}
 			<BusyButton
 				{busy}
 				class={['btn btn-sm', link.kind === 'clone' && 'btn-primary']}
-				data-testid="accept-return-link"
 				onclick={accept}
 			>
 				{#if running === 'accept'}
@@ -140,7 +130,6 @@
 			<BusyButton
 				{busy}
 				class="btn btn-sm"
-				data-testid="dismiss-return-link"
 				onclick={() => {
 					focusMain();
 					ondismiss({ reason: 'declined' });
@@ -151,12 +140,12 @@
 		</div>
 
 		{#if storage.transfer && busy}
-			<p class="mt-3 text-sm" data-testid="return-link-progress">
+			<p class="mt-3 text-sm">
 				{storage.transfer.files} of {storage.transfer.totalFiles} files downloaded from
 				{storage.transfer.subject}.
 			</p>
 		{/if}
 	{/if}
 
-	<Alert text={task.problem} testid="return-link-problem" tone="error" class="mt-3" />
+	<Alert text={task.problem} tone="error" class="mt-3" />
 </section>

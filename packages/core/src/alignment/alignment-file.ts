@@ -9,7 +9,7 @@ import { PathNotFoundError, sameBytes } from '../store/project-store.js';
 import { alignmentImageId, alignmentPath, newAlignment, type Alignment } from './alignment.js';
 import { serialiseAlignment, type AlignmentAddress } from './georeference-annotation.js';
 
-export type AlignmentWrite =
+type AlignmentWrite =
 	| { readonly intent: 'create' }
 	| { readonly intent: 'update'; readonly basedOn?: Bytes | null }
 	| { readonly intent: 'replace'; readonly discarding: string };

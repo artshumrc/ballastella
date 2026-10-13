@@ -1,37 +1,39 @@
 <script lang="ts">
+	import type { ProjectFile } from '@ballastella/core';
+
 	import BusyButton from '$lib/components/BusyButton.svelte';
 	import { Task } from '$lib/task.svelte';
+	import { copyText } from '$lib/text';
+
+	import type { EditorSession } from '../editor-session.svelte.js';
+	import type { WorkspaceStorage } from '../workspace-storage.svelte.js';
 
 	let {
-		name,
-		directory,
-		onFrontPage,
-		shareLinks,
-		link,
-		unsent,
-		setOnFrontPage,
-		enableShareLinks,
-		verifyShareLinks,
-		send
+		session,
+		storage,
+		project,
+		directory
 	}: {
-		name: string;
+		session: EditorSession;
+		storage: WorkspaceStorage;
+		project: ProjectFile;
 		directory: string;
-		onFrontPage: boolean;
-		shareLinks: boolean | null;
-		link: string;
-		unsent: boolean;
-		setOnFrontPage: (on: boolean) => Promise<void>;
-		enableShareLinks: () => Promise<void>;
-		verifyShareLinks: () => Promise<string>;
-		send: () => Promise<void>;
 	} = $props();
 
+	const link = $derived(storage.remote.projectShareLink(directory));
 	const task = new Task();
+	let shareLinks = $state<boolean | null>(null);
+	let unsent = $state(true);
 	let asking = $state<'none' | 'share-links' | 'unsent'>('none');
 	let copied = $state(false);
 	let verified = $state(false);
 	let refusal = $state('');
 	const problem = $derived(task.problem || refusal);
+
+	export async function reRead(): Promise<void> {
+		shareLinks = await storage.remote.hasShareLinks();
+		unsent = (await storage.remote.projectReach(directory)).unsent;
+	}
 
 	const forget = (): void => {
 		copied = false;
@@ -42,14 +44,8 @@
 	async function copyLink(): Promise<void> {
 		asking = 'none';
 		forget();
-		try {
-			await navigator.clipboard.writeText(link);
-			copied = true;
-		} catch {
-			refusal =
-				`This browser would not let the page put anything on the clipboard, so copy the address ` +
-				`above by hand. It is usually a setting this browser holds for this site.`;
-		}
+		refusal = await copyText(link);
+		copied = refusal === '';
 	}
 
 	async function shareProject(): Promise<void> {
@@ -63,7 +59,7 @@
 			return;
 		}
 		await task.run(async () => {
-			refusal = await verifyShareLinks();
+			refusal = await storage.remote.verifyShareLinks();
 			if (refusal !== '') return;
 			verified = true;
 			await copyLink();
@@ -72,7 +68,9 @@
 
 	const turnOnShareLinks = () =>
 		task.run(async () => {
-			await enableShareLinks();
+			const outcome = await storage.remote.enableShareLinks();
+			await reRead();
+			if (!outcome.enabled) throw new Error(outcome.instruction);
 			verified = true;
 			asking = unsent ? 'unsent' : 'none';
 			if (asking === 'none') await copyLink();
@@ -80,12 +78,13 @@
 
 	const syncAndCopy = () =>
 		task.run(async () => {
-			await send();
+			await storage.remote.sync('send');
+			await reRead();
 			await copyLink();
 		});
 </script>
 
-<section class="flex flex-col items-start gap-3 pt-6" data-testid="front-page-settings">
+<section class="flex flex-col items-start gap-3 pt-6">
 	<h3 class="font-serif text-lg">Front page</h3>
 	<p class="max-w-prose text-sm opacity-70">
 		Whether a Reader arriving at your site's front page is offered this Project. It is not privacy:
@@ -96,41 +95,35 @@
 		<input
 			type="checkbox"
 			class="toggle toggle-sm"
-			data-testid="on-front-page-{directory}"
-			checked={onFrontPage}
-			aria-label="Show on Front Page — {name}"
-			onchange={(event) => void setOnFrontPage(event.currentTarget.checked)}
+			checked={project.onFrontPage}
+			aria-label="Show on Front Page — {project.name}"
+			onchange={(event) =>
+				void session.setProjectOnFrontPage(directory, event.currentTarget.checked)}
 		/>
 		<span class="text-sm font-medium">Show on Front Page</span>
 	</label>
 	{#if shareLinks !== true}
-		<p class="max-w-prose text-sm opacity-70" data-testid="no-front-page-yet">
+		<p class="max-w-prose text-sm opacity-70">
 			This Workspace has no front page yet. Turning Share Links on gives it one, and this choice is
 			waiting for it.
 		</p>
 	{/if}
 </section>
 
-<section class="flex flex-col items-start gap-3 pt-6" data-testid="share-project-settings">
+<section class="flex flex-col items-start gap-3 pt-6">
 	<h3 class="font-serif text-lg">Share Project</h3>
 	<p class="max-w-prose text-sm opacity-70">
 		A link that opens this Project alone. It works whether or not the front page lists it.
 	</p>
 	{#if verified && link !== ''}
-		<code class="text-xs break-all opacity-70" data-testid="share-project-link">{link}</code>
+		<code class="text-xs break-all opacity-70">{link}</code>
 	{/if}
-	<BusyButton
-		type="button"
-		class="btn btn-sm"
-		busy={task.working}
-		data-testid="share-project"
-		onclick={shareProject}
-	>
-		{task.working ? 'Checking Pages…' : 'Share Project'}<span class="sr-only"> {name}</span>
+	<BusyButton type="button" class="btn btn-sm" busy={task.working} onclick={shareProject}>
+		{task.working ? 'Checking Pages…' : 'Share Project'}<span class="sr-only"> {project.name}</span>
 	</BusyButton>
 
 	{#if asking === 'share-links'}
-		<div class="flex max-w-prose flex-col items-start gap-2" data-testid="share-needs-share-links">
+		<div class="flex max-w-prose flex-col items-start gap-2">
 			<p class="text-sm">
 				This Workspace has no Share Links yet, so there is no address to give anybody. Turning them
 				on adds a read-only reading site to your repository; your own files travel either way.
@@ -139,7 +132,6 @@
 				type="button"
 				class="btn btn-primary btn-sm"
 				busy={task.working}
-				data-testid="enable-share-links"
 				onclick={turnOnShareLinks}
 			>
 				{task.working ? 'Asking GitHub…' : 'Turn Share Links on'}
@@ -148,8 +140,8 @@
 	{/if}
 
 	{#if asking === 'unsent'}
-		<div class="flex max-w-prose flex-col items-start gap-2" data-testid="share-unsent">
-			<p class="text-sm" data-testid="share-reader-would-see">
+		<div class="flex max-w-prose flex-col items-start gap-2">
+			<p class="text-sm">
 				This Project has work GitHub has not got. A Reader following the link now would see the last
 				version that reached it, or nothing at all if none of it has.
 			</p>
@@ -158,24 +150,18 @@
 					type="button"
 					class="btn btn-primary btn-sm"
 					busy={task.working}
-					data-testid="sync-and-copy-link"
 					onclick={syncAndCopy}
 				>
 					{task.working ? 'Sending…' : 'Sync and copy the link'}
 				</BusyButton>
-				<button
-					type="button"
-					class="btn btn-sm"
-					data-testid="copy-link-anyway"
-					onclick={() => void copyLink()}
-				>
+				<button type="button" class="btn btn-sm" onclick={() => void copyLink()}>
 					Copy the link anyway
 				</button>
 			</div>
 		</div>
 	{/if}
 
-	<p aria-live="polite" class="max-w-prose text-sm" data-testid="share-project-said">
+	<p aria-live="polite" class="max-w-prose text-sm">
 		{#if problem !== ''}
 			{problem}
 		{:else if copied}

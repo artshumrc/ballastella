@@ -7,7 +7,6 @@
 	let {
 		value,
 		name,
-		testid,
 		label = 'Line style',
 		caption = undefined,
 		kind = 'annotation',
@@ -15,7 +14,6 @@
 	}: {
 		value: LineStyle;
 		name: string;
-		testid: string;
 		label?: string;
 		caption?: string;
 		kind?: 'annotation' | 'map';
@@ -29,10 +27,7 @@
 		<span aria-hidden="true">{caption ?? label}</span>
 		<div class="join">
 			{#each LINE_STYLES as style (style)}
-				<label
-					class="btn join-item gap-1 btn-sm {KIND_STYLE[kind].btnWhenChecked}"
-					data-testid="{testid}-{style}"
-				>
+				<label class="btn join-item gap-1 btn-sm {KIND_STYLE[kind].btnWhenChecked}">
 					<input
 						type="radio"
 						class="sr-only"

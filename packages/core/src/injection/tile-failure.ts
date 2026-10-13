@@ -57,7 +57,7 @@ const WHEN_IT_ANSWERS_AGAIN =
 	'When it is answering again the map picks up what it can by itself; anything still missing ' +
 	'comes back if you hide this Layer and show it again, or reload the page.';
 
-export const TILE_RECOVERY_DELAYS: readonly number[] = [
+const TILE_RECOVERY_DELAYS: readonly number[] = [
 	250, 500, 1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000, 30000
 ];
 

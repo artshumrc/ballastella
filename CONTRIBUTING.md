@@ -49,12 +49,11 @@ Two packages, and the second one waited for its seam to prove itself
 ([ADR-0019](docs/adr/0019-minimal-pnpm-monorepo.md), amended by
 [ADR-0034](docs/adr/0034-a-shared-ui-package-for-the-components-both-apps-render.md)). Both expose
 their source rather than a build artefact, so there is no build step to keep in sync and no stale
-`dist` to debug; the apps' bundlers compile them. That is why each has `check` and `test` scripts but
-no `build`.
+`dist` to debug; the apps' bundlers compile them. That is why neither has a `build` script.
 
 `packages/ui` is where a component both apps render lives, with its stylesheet
-(`@ballastella/ui/layout.css`, imported by each app's own `routes/layout.css`) and its tests — a
-shared component tested from the app it used to live in is tested through a consumer. `svelte` is a
+(`@ballastella/ui/layout.css`, imported by each app's own `routes/layout.css`). It has no tests of
+its own; the Playwright specs exercise it through the apps. `svelte` is a
 **peer** dependency there: the framework belongs to the app doing the compiling. `theme.svelte.ts`
 stays one per app — the editor remembers the choice and follows the system, the viewer reads the
 system once — and what they share lives in `@ballastella/ui`.
@@ -64,12 +63,10 @@ system once — and what they share lives in `@ballastella/ui`.
 | Command                              | Purpose                                        |
 | ------------------------------------ | ---------------------------------------------- |
 | `pnpm install`                       | install                                        |
-| `pnpm -r build`                      | build all packages and apps                    |
-| `pnpm -r test`                       | unit and integration tests (Vitest)            |
-| `pnpm test`                          | the above, plus `scripts/` (`node --test`)     |
+| `pnpm build`                         | build both apps                                |
+| `pnpm test`                          | unit and integration tests (Vitest, Node only) |
 | `pnpm --filter @ballastella/core test` | core tests only                              |
 | `pnpm test:e2e`                      | browser tests (Playwright, headless Chromium)  |
-| `pnpm test:e2e --profile`            | the same run, plus a worker-seconds-per-test table of every spec |
 | `pnpm dev:clean`                     | stop dev servers by port, never by name pattern |
 | `pnpm precommit`                     | lint, check and test; add `e2e` to opt in     |
 | `pnpm lint`                          | lint, format check, and the source fences      |
@@ -84,15 +81,13 @@ intentionally **fails** while the Base Map catalog reads an archive this deploym
 — Protomaps' demo bucket originally, and since 2026-08-10 the Source Cooperative mirror that replaced
 it when the demo bucket began answering 404 — accepted for educational development and evaluation
 (ADR-0025, an explicit human decision of 2026-08-07), so it is not part of `pnpm lint`. It is not
-left to be remembered either: `scripts/check-deployment-runs.test.mjs` runs it against the shipped
-catalog inside `pnpm test` and asserts its verdict *matches* that catalog — production blocked while
-a borrowed host is named, clear once it is repointed — and prints which of the two is true. Run
-`pnpm check:deployment` itself before a production deployment.
+left to be remembered either: the Pages workflow runs it on every deploy and annotates the run while
+it fails. Run `pnpm check:deployment` itself before a production deployment.
 
-Three checks read **built output** rather than source, so they live in `.github/workflows/` instead
-of in `pnpm lint`, which does not build: `scripts/check-relative-assets.mjs` (ADR-0045),
-`scripts/check-nojekyll.mjs`, and `scripts/check-deploy-artifact.mjs`. Run them by hand after a
-build if you have touched either app's `static/`, its adapter, the viewer file set, or the routes.
+Two checks read **built output** rather than source, so they live in `.github/workflows/` instead
+of in `pnpm lint`, which does not build: `scripts/check-relative-assets.mjs` (ADR-0045) and
+`scripts/check-nojekyll.mjs`. Run them by hand after a build if you have touched either app's
+`static/`, its adapter, the viewer file set, or the routes.
 
 ## Deploying
 
@@ -100,16 +95,7 @@ build if you have touched either app's `static/`, its adapter, the viewer file s
 `main`. What a forker has to do, what a *user* has to do to sync and share their own Workspace, and the
 outstanding Base Map decision are all in [`docs/hosting.md`](docs/hosting.md).
 
-**There are two editor builds, and the difference is one directory each.** `pnpm build` is what you
-and the test suite use. `pnpm build:deploy` is what ships: it reads a filtered source tree so a public
-instance carries neither the `/image-pane` developer harness nor its test fixtures
-(`scripts/stage-deploy-build.mjs` explains why this has to happen at build time — deleting the route
-from `build/` afterwards leaves the service worker's precache manifest naming a document that is not
-there, and `cache.addAll` rejects atomically, so the PWA silently never installs again).
-
-Everything above the deployment build in `ci.yml` runs against the *ordinary* build, because that is
-what the specs drive. CI therefore produces the deployment artifact last and checks it, so the shape
-that actually ships is not the one shape nothing looks at.
+There is one editor build: `pnpm build` is what the specs drive and what ships.
 
 ## Six rules the toolchain enforces for you
 
@@ -122,20 +108,13 @@ as part of `pnpm lint` and fails if either appears in the viewer's manifest, or 
 of a workspace package the viewer reaches — `@ballastella/ui` included, which is checked rather
 than assumed: adding `terra-draw` to that manifest makes it fail, naming the package.
 
-This was a pair of checks until [ADR-0027](docs/adr/0027-no-streaming-tiler-in-v1.md).
-`scripts/check-tiler-lazy.mjs` fenced the half no manifest can see — `wasm-vips` reachable only by
-dynamic import — and that package is no longer in the repository, so the script and its
-`pnpm check:bundles` step were deleted rather than left inspecting an absence. The tiler that
-remains is `createImageBitmap` and an `OffscreenCanvas`, injected by whichever app has one, and it
-draws in no dependency for a manifest to name.
-
 **Nothing in `packages/ui` may import from `apps/`**
 ([ADR-0034](docs/adr/0034-a-shared-ui-package-for-the-components-both-apps-render.md)). A shared
 package that reaches back into a consumer is not shared: it is one app's directory that a second app
 happens to compile half of, and the module's meaning then depends on which app compiled it. The
 likeliest spelling is not an app's package name but a SvelteKit alias — `$lib` and `$app/*` are what
-every component in this repository is written with, and neither exists outside an app — so
-`scripts/check-ui-package-imports.mjs` refuses those too, and runs in `pnpm lint`. What a shared
+every component in this repository is written with, and neither exists outside an app — so the
+`no-restricted-imports` rule in `eslint.config.js` refuses those too, in `pnpm lint`. What a shared
 component needs from an app arrives as a prop.
 
 **No asset may be referenced by an absolute path.** `paths.relative: true` is set in both
@@ -146,21 +125,18 @@ built output, because the config is not what ships.
 
 **No test may depend on the network.** A decision by the repository owner, enforced at both
 seams rather than left to discipline. `e2e/support/network-fence.ts` gives every browser test a
-`context` that refuses any request to an origin other than `localhost`, naming the URL and the
-remedy, and `scripts/check-e2e-network-fence.mjs` fails `pnpm lint` if a spec imports `test` from
-`@playwright/test` instead of from the fence — the spelling every Playwright example on the internet
-uses, and the one that would quietly leave a new spec outside it.
+`context` that refuses any request to an origin other than `localhost` and fails the test naming the
+URLs, and an ESLint `no-restricted-imports` rule fails `pnpm lint` if a spec imports `test` from
+`@playwright/test` instead of from `e2e/support/test.ts` — the spelling every Playwright example on
+the internet uses, and the one that would quietly leave a new spec outside the fence.
 `packages/core/vitest-setup/refuse-network.ts` is the same rule at the unit seam, for `fetch`,
-`XMLHttpRequest`, `WebSocket`, `EventSource`, `sendBeacon` and `node:http`/`node:https`, in the Node
-project and in the two browser engines.
+`WebSocket` and `node:http`/`node:https`.
 
 The remedy is never a stubbed global: everything that fetches takes a `FetchFn` and the test hands
-it a fake, or a browser test routes the URL to a fixture under `e2e/fixtures/`. There is exactly one
-opt-out, `BALLASTELLA_NETWORK_TESTS=1`, and exactly one thing behind it —
-`remote-iiif/live-services.test.ts`, which checks the captured IIIF corpus against the services
-themselves and is not part of `pnpm test`. Both fences carry positive controls that run every time
-(`e2e/editor-network-fence.e2e.ts`, `packages/core/vitest-setup/refuse-network*.test.ts`), because a
-suite that reaches nothing and a fence that has stopped blocking print the same output.
+it a fake, or a browser test routes the URL to a fixture under `e2e/fixtures/`. There is no opt-out.
+Both fences carry positive controls that run every time (`e2e/editor-network-fence.e2e.ts`,
+`packages/core/vitest-setup/refuse-network.test.ts`), because a suite that reaches nothing and a
+fence that has stopped blocking print the same output.
 
 **No module outside `packages/core/src/base-map/catalog.ts` may name a Base Map entry.** The
 catalog is deployment configuration, and replacing it is the whole of pointing a fork at its own
@@ -194,8 +170,7 @@ it would go silent the day the archive is provisioned.
 that reaches a service: it issues one query and reports whether the answer still carries the fields
 `readPlace` reads. **It is in no gate** — not `pnpm lint`, not `pnpm test`, not CI — because a
 committed fixture goes on passing after reality has moved, and a check in a gate hands a stranger's
-uptime the power to turn this repository red. `scripts/check-place-service.test.mjs` asserts it stays
-out of all three.
+uptime the power to turn this repository red.
 
 ## Dependency versions
 
@@ -245,5 +220,6 @@ and would fail if a user's Project stopped loading is a good test; a test assert
 particular function was called is not.
 
 There are two seams and no others: an in-memory `ProjectStore` for application logic, and
-Playwright against headless Chromium for the running app. There is deliberately no
-map-abstraction layer — Playwright drives real MapLibre.
+Playwright against headless Chromium for the running app. Vitest runs in Node only, so anything that
+needs a DOM is a Playwright spec. There is deliberately no map-abstraction layer — Playwright drives
+real MapLibre.

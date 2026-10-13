@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// ADR-0045: one build serves a domain root and a subdirectory, so no asset may be referenced by absolute path.
 
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -17,12 +16,10 @@ if (builds.length === 0 || missing.length > 0) {
 }
 
 const absolute = /(src|href)="\/[^"]*"/;
-const violations = scanLines(
-	() => false,
-	(line) => absolute.test(line),
-	builds,
-	/\.(html|js|css|json|webmanifest|svg|xml)$/
-).map((violation) => ({ ...violation, why: 'references an asset by absolute path', text: '' }));
+const violations = scanLines((line) => absolute.test(line), {
+	roots: builds,
+	extensions: /\.(html|js|css|json|webmanifest|svg|xml)$/
+}).map((violation) => ({ ...violation, why: 'references an asset by absolute path', text: '' }));
 
 failWith(
 	'Absolute asset paths in built output (ADR-0045).',

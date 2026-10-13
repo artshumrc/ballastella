@@ -76,8 +76,6 @@ class PublishedSiteUnreadableError extends Error {
 	}
 }
 
-const serialisePublishedSite = (site: PublishedSite): Bytes => serialiseJson(site);
-
 const JEKYLL_OFF_MARKER_FILE: ViewerBundleFile = {
 	path: JEKYLL_OFF_MARKER,
 	source: '',
@@ -199,7 +197,7 @@ export type PublishedSitePlan = {
 	readonly warnings: readonly PublishedSiteWarning[];
 };
 
-export class PublishedSiteRefusedError extends Error {
+class PublishedSiteRefusedError extends Error {
 	override readonly name = 'PublishedSiteRefusedError';
 }
 
@@ -219,7 +217,6 @@ export async function planPublishedSite(
 	options: {
 		readonly bundle: ViewerBundle;
 		readonly projects: readonly ProjectSummary[];
-		readonly catalog?: BaseMapCatalog;
 		readonly editorUrl?: string;
 		readonly repository?: PublishedRepository | null;
 	}
@@ -242,7 +239,7 @@ export async function planPublishedSite(
 		editorUrl: parseEditorUrl(options.editorUrl),
 		repository: parsePublishedRepository(options.repository),
 		projects: listed,
-		baseMap: options.catalog ?? BASE_MAP_CATALOG,
+		baseMap: BASE_MAP_CATALOG,
 		baseMapBundled: baseMapTiles.tiles > 0,
 		baseMapAssetsBundled: baseMap.length > 0,
 		baseMapCaches: publishedBaseMapCaches(caches)
@@ -250,7 +247,7 @@ export async function planPublishedSite(
 	const recordFile: ViewerBundleFile = {
 		path: PUBLISHED_SITE_RECORD_NAME,
 		source: '',
-		bytes: serialisePublishedSite(siteRecord(record, '')).byteLength
+		bytes: serialiseJson(siteRecord(record, '')).byteLength
 	};
 	const files = [...bundle.files, ...baseMap, recordFile, JEKYLL_OFF_MARKER_FILE];
 	const bytes = bundleBytes(files);
@@ -393,13 +390,11 @@ export async function writePublishedSite({
 	store,
 	plan,
 	readAsset,
-	now = () => new Date(),
 	onProgress
 }: {
 	readonly store: ProjectStore;
 	readonly plan: PublishedSitePlan;
 	readonly readAsset: (file: ViewerBundleFile) => Promise<Bytes>;
-	readonly now?: () => Date;
 	readonly onProgress?: (progress: {
 		readonly files: number;
 		readonly totalFiles: number;
@@ -436,8 +431,8 @@ export async function writePublishedSite({
 	report(null);
 	for (const file of assets) await write(file.path, await readAsset(file));
 	for (const file of authored) await write(file.path, new Uint8Array(0));
-	const site = siteRecord(plan, now().toISOString());
-	await write(PUBLISHED_SITE_RECORD_NAME, serialisePublishedSite(site));
+	const site = siteRecord(plan, new Date().toISOString());
+	await write(PUBLISHED_SITE_RECORD_NAME, serialiseJson(site));
 
 	const planned = new Set(plan.files.map((file) => file.path));
 	await removeViewerFiles(

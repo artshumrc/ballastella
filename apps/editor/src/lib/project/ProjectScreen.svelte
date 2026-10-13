@@ -29,6 +29,7 @@
 	} from '@ballastella/core/render';
 	import {
 		AnnotationInspector,
+		AnnotationList,
 		ANNOTATION_INSPECTOR_ID,
 		BaseMapOptions,
 		KIND_STYLE,
@@ -45,9 +46,9 @@
 	import Scan from '@lucide/svelte/icons/scan';
 	import { tick, untrack } from 'svelte';
 
-	import AnnotationLayerContents from '$lib/annotations/AnnotationLayerContents.svelte';
 	import AnnotationStyleFace from '$lib/annotations/AnnotationStyleFace.svelte';
 	import AnnotationTextFace from '$lib/annotations/AnnotationTextFace.svelte';
+	import AnnotationTools from '$lib/annotations/AnnotationTools.svelte';
 	import { AnnotationEditing } from '$lib/annotations/annotation-editing.svelte.js';
 	import BaseMapPane from '$lib/base-map/BaseMapPane.svelte';
 	import MakeOfflineDialog from '$lib/base-map/MakeOfflineDialog.svelte';
@@ -57,6 +58,7 @@
 	import ConfirmDialog from '$lib/components/ConfirmDialog.svelte';
 	import WorkspaceRecovery from '$lib/components/WorkspaceRecovery.svelte';
 	import AddMapImage from '$lib/map-images/AddMapImage.svelte';
+	import PlaceSearch from '$lib/places/PlaceSearch.svelte';
 	import { useInstalledApp } from '$lib/pwa/installed-app.svelte.js';
 	import OfflineCopyDialog from '$lib/remote-iiif/OfflineCopyDialog.svelte';
 	import { OfflineCopyJob } from '$lib/remote-iiif/offline-copy-job.svelte.js';
@@ -83,13 +85,12 @@
 
 	$effect(() => {
 		pageChrome.showBreadcrumbs('editor-project', [
-			{ label: 'Projects', destination: {}, testid: 'all-projects' },
+			{ label: 'Projects', destination: {} },
 			{
 				label: session.openProject?.name || openDirectory,
 				testid: 'project-name',
 				action: {
 					label: 'Edit Project name',
-					testid: 'edit-project-name',
 					onClick: () => void settings?.show()
 				}
 			}
@@ -445,7 +446,6 @@
 	<div
 		role={offerAbove ? undefined : 'alert'}
 		aria-live={offerAbove ? 'polite' : undefined}
-		data-testid="project-problem"
 		class="m-4 alert flex-col items-start alert-warning"
 	>
 		<h2 class="font-semibold">
@@ -457,7 +457,7 @@
 		<a class="btn btn-sm" href={resolve('/')}>Back to all Projects</a>
 	</div>
 {:else if session.openProject && resolution}
-	<div class="flex min-h-0 flex-col lg:h-full" data-testid="project-screen">
+	<div class="flex min-h-0 flex-col lg:h-full">
 		<div class="relative flex min-h-0 grow flex-col lg:flex-row">
 			<div class="flex min-h-0 grow flex-col">
 				{#if !installedApp.online}
@@ -466,7 +466,6 @@
 						variant="info"
 						class="m-2"
 						heading="The Base Map needs a connection"
-						testid="base-map-offline"
 					>
 						<p>
 							There is no network connection, so the Base Map cannot load yet. Everything in your
@@ -476,7 +475,7 @@
 					</MapNotice>
 
 					{#if referencedLayers.length > 0}
-						<MapNotice shape="comes-and-goes" class="m-2" testid="referenced-offline">
+						<MapNotice shape="comes-and-goes" class="m-2">
 							<p>
 								There is no connection, so nothing can be fetched from {unreachableHosts.join(
 									', '
@@ -492,7 +491,6 @@
 					shape="comes-and-goes"
 					class="m-2"
 					heading="The Base Map did not load"
-					testid="base-map-unavailable"
 					text={unavailableNotice}
 				/>
 
@@ -500,14 +498,12 @@
 					shape="comes-and-goes"
 					class="m-2"
 					heading="A Map Image stopped drawing"
-					testid="map-image-tiles-unavailable"
 					text={view.tilesUnavailable}
 				/>
 
 				<div
 					bind:this={mapColumn}
 					class="h-[26rem] shrink-0 overflow-hidden lg:h-auto lg:min-h-0 lg:grow"
-					data-testid="project-map"
 				>
 					<BaseMapPane
 						bind:this={baseMapPane}
@@ -546,30 +542,18 @@
 					refitted={view.refitted}
 					{emptyStackNote}
 				>
-					<p
-						class="min-h-6 text-sm text-base-content/70"
-						aria-live="polite"
-						aria-atomic="true"
-						data-testid="offline-availability"
-						data-offline={offlineReady === null ? 'unknown' : offlineReady ? 'yes' : 'no'}
-						data-cache-serving={cachedBaseMap === null ? 'no' : 'yes'}
-					>
+					<p class="min-h-6 text-sm text-base-content/70" aria-live="polite" aria-atomic="true">
 						{offlineSummary}
 					</p>
-					{@render live('offline-done', offline.completed, 'min-h-6 text-sm')}
+					{@render live(offline.completed, 'min-h-6 text-sm')}
 				</MapCommentary>
 			</div>
 
 			<div
 				bind:this={layerSidebar}
 				class="flex shrink-0 flex-col border-t border-base-content/10 bg-base-300 p-4 lg:order-first lg:w-96 lg:border-t-0 lg:border-r"
-				data-testid="layer-sidebar"
 			>
-				<div
-					bind:this={layerScroller}
-					class="min-h-0 grow lg:overflow-y-auto"
-					data-testid="layer-scroller"
-				>
+				<div bind:this={layerScroller} class="min-h-0 grow lg:overflow-y-auto">
 					<LayerList
 						{layers}
 						{outcomes}
@@ -592,31 +576,27 @@
 					/>
 
 					{#if annotations.annotationLayerCount === 0}
-						<p class="mt-2 max-w-prose text-sm" data-testid="no-annotation-layers">
+						<p class="mt-2 max-w-prose text-sm">
 							No Annotation Layers yet. Add one, then open it to draw: its pins, lines, and shapes
 							are kept in one GeoJSON file that opens in other mapping tools.
 						</p>
 					{/if}
 
-					{@render live(
-						'annotation-move-refused',
-						annotations.moveRefusal,
-						'mt-2 max-w-prose text-sm text-warning'
-					)}
-					{@render live('annotation-moved', annotations.moveNotice, 'sr-only')}
-					{@render live('ingest-announcement', ingestSentence, 'sr-only')}
+					{@render live(annotations.moveRefusal, 'mt-2 max-w-prose text-sm text-warning')}
+					{@render live(annotations.moveNotice, 'sr-only')}
+					{@render live(ingestSentence, 'sr-only')}
 
 					<!-- role="alert" because this is inserted with its text; aria-live would stay silent. -->
 					<Alert class="mt-4 max-w-prose" text={session.ingestError} />
 
 					{#if !layers.some((layer) => layer.kind === 'map') && session.ingest === null}
-						<p class="mt-4 max-w-prose text-sm" data-testid="no-map-images">
+						<p class="mt-4 max-w-prose text-sm">
 							This Project has no Map Images yet. Press Add a Map Image to add one.
 						</p>
 					{/if}
 
-					{@render live('offline-copy-done', offlineCopy.completed, 'mt-4 min-h-6 text-sm')}
-					{@render live('remote-notice', addNotice, 'mt-2 min-h-6 max-w-prose text-sm')}
+					{@render live(offlineCopy.completed, 'mt-4 min-h-6 text-sm')}
+					{@render live(addNotice, 'mt-2 min-h-6 max-w-prose text-sm')}
 
 					{#if session.referencedImageErrors.length > 0}
 						<Alert class="mt-4 max-w-prose">
@@ -686,7 +666,6 @@
 		bind:open={() => deletingLayerId !== null, (open) => !open && (deletingLayerId = null)}
 		title="Delete Layer"
 		confirm="Delete Layer"
-		testid="confirm-delete-layer"
 		onconfirm={confirmDeleteLayer}
 	>
 		<p>
@@ -698,8 +677,8 @@
 	<p class="p-4">Opening Project “{openDirectory}”…</p>
 {/if}
 
-{#snippet live(testid: string, text: string, className: string)}
-	<p class={className} aria-live="polite" aria-atomic="true" data-testid={testid}>{text}</p>
+{#snippet live(text: string, className: string)}
+	<p class={className} aria-live="polite" aria-atomic="true">{text}</p>
 {/snippet}
 
 {#snippet noLayersGuidance()}
@@ -722,11 +701,11 @@
 		{@const ingest = session.ingest}
 		<div class="flex flex-col gap-2">
 			<div class="flex flex-wrap items-baseline gap-2">
-				<span class="font-medium" data-testid="preparing-layer-name">{session.ingestLabel}</span>
+				<span class="font-medium">{session.ingestLabel}</span>
 				<span class="text-sm opacity-70">Map Image</span>
 			</div>
 
-			<p class="text-sm" data-testid="preparing-layer-status">{ingestSentence}</p>
+			<p class="text-sm">{ingestSentence}</p>
 
 			<progress
 				class="progress w-full"
@@ -750,10 +729,9 @@
 	{/if}
 {/snippet}
 
-{#snippet alignLink(layer: Layer, testid: string, label: string)}
+{#snippet alignLink(layer: Layer, label: string)}
 	<a
 		class="btn btn-xs {KIND_STYLE.map.btn}"
-		data-testid={testid}
 		href="{resolve('/align')}?p={encodeURIComponent(
 			session.openDirectory ?? ''
 		)}&layer={encodeURIComponent(layer.id)}"
@@ -765,7 +743,7 @@
 {#snippet layerProblemAction(layer: Layer)}
 	{@const reported = outcomes[layer.id]}
 	{#if layer.kind === 'map' && reported?.status === 'refused' && reported.reason === NOT_ALIGNED}
-		{@render alignLink(layer, 'align-map-image-now', 'Align now')}
+		{@render alignLink(layer, 'Align now')}
 	{/if}
 {/snippet}
 
@@ -775,50 +753,55 @@
 	{@const reported = outcomes[layer.id]}
 	<div class="flex flex-col gap-2">
 		{#if reported?.status === 'refused' && reported.reason === NOT_ALIGNED}
-			<p class="text-sm text-warning" data-testid="layer-not-aligned">{NOT_ALIGNED}</p>
+			<p class="text-sm text-warning">{NOT_ALIGNED}</p>
 		{/if}
 
 		<div class="flex flex-wrap items-center gap-2">
-			{@render alignLink(layer, 'align-map-image', 'Align to base map')}
-			<span
-				class="text-xs"
-				class:text-warning={referenced}
-				class:text-success={!referenced}
-				data-testid="layer-image-mode"
-				data-image-mode={referenced ? 'referenced' : 'offline-copy'}
-			>
+			{@render alignLink(layer, 'Align to base map')}
+			<span class="text-xs" class:text-warning={referenced} class:text-success={!referenced}>
 				{referenced ? 'Source: External IIIF' : 'Source: Local'}
 			</span>
 
 			{#if referenced && origin}
-				<span class="text-xs" data-testid="referenced-image-label"
-					>{origin.label || origin.imageId}</span
-				>
-				<code class="text-xs opacity-70" data-testid="referenced-image-host"
-					>{new URL(origin.service).hostname}</code
-				>
+				<span class="text-xs">{origin.label || origin.imageId}</span>
+				<code class="text-xs opacity-70">{new URL(origin.service).hostname}</code>
 				<OfflineCopyDialog image={origin} job={offlineCopy} />
 			{:else if origin}
-				<span class="text-xs" data-testid="offline-copy-label"
-					>{origin.label || origin.imageId}</span
-				>
-				<code class="text-xs break-all opacity-70" data-testid="offline-copy-source"
-					>{origin.service}</code
-				>
+				<span class="text-xs">{origin.label || origin.imageId}</span>
+				<code class="text-xs break-all opacity-70">{origin.service}</code>
 			{/if}
 		</div>
 	</div>
 {/snippet}
 
-{#snippet annotationContents()}
-	<AnnotationLayerContents
-		collection={annotations.activeCollection}
-		selectedId={annotations.selectedAnnotationId}
+{#snippet annotationTools()}
+	<AnnotationTools
 		{drawing}
-		onplace={(place, query) => void placeAtPlace(place, query)}
+		onnew={() => {
+			drawing.offerShapes();
+			annotations.selectAnnotation(null);
+		}}
 		onfinish={() => void annotations.finishShape()}
-		onselect={(id) => annotations.selectAnnotation(id)}
+	/>
+
+	<PlaceSearch
+		label="Find a place and pin it"
+		onchoose={(place, query) => void placeAtPlace(place, query)}
+	/>
+{/snippet}
+
+{#snippet noAnnotationsGuidance()}
+	Nothing in this Layer yet. Press <strong>New Annotation</strong> and draw one on the map.
+{/snippet}
+
+{#snippet annotationContents()}
+	<AnnotationList
+		annotations={annotations.activeCollection?.annotations ?? []}
+		openId={annotations.selectedAnnotationId}
+		onopen={(id) => annotations.selectAnnotation(id)}
 		onmove={(id, toIndex) => void annotations.moveAnnotationTo(id, toIndex)}
+		tools={annotationTools}
+		{noAnnotationsGuidance}
 	/>
 {/snippet}
 
@@ -862,12 +845,7 @@
 			onBorders={(choice) => void session.updateProject({ borders: choice })}
 		/>
 
-		<button
-			type="button"
-			class="btn btn-sm"
-			data-testid="fit-to-project"
-			onclick={() => void fitToProject()}
-		>
+		<button type="button" class="btn btn-sm" onclick={() => void fitToProject()}>
 			<Scan size={16} aria-hidden="true" />
 			Frame project
 		</button>
@@ -884,7 +862,6 @@
 		shape="always-present"
 		variant="plain"
 		class="basis-full text-sm text-base-content/70"
-		testid="base-map-notice"
 		text={notice}
 	/>
 {/snippet}

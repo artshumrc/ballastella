@@ -169,7 +169,7 @@
 </script>
 
 {#snippet start()}
-	<div class="flex items-center gap-4" data-testid="workspace-identity">
+	<div class="flex items-center gap-4">
 		{#if storage === null}
 			<span class="font-medium">{workspaceName}</span>
 		{:else}
@@ -180,12 +180,12 @@
 				buttonClass="btn max-w-[14rem] truncate btn-sm font-medium"
 				testid="workspace-switcher"
 			>
-				<li class="menu-title" data-testid="workspace-header">
+				<li class="menu-title">
 					<span class="block truncate text-sm font-semibold text-base-content">
 						{workspaceName}
 					</span>
 					{#if kindsAreVisible}
-						<span class="block font-normal" data-testid="workspace-backing">
+						<span class="block font-normal">
 							<span class="text-base-content opacity-70">{backingSentence}</span>
 						</span>
 					{/if}
@@ -197,8 +197,6 @@
 							type="button"
 							class="min-w-0 grow"
 							data-testid="switch-workspace"
-							data-workspace={entry.label}
-							data-kind={entry.kind}
 							aria-current={entry.isOpen ? 'true' : undefined}
 							onclick={() =>
 								fromMenu(() => {
@@ -219,13 +217,10 @@
 										>{/if}{#if entry.isOpen}<span class="opacity-70">&nbsp;(open)</span>{/if}
 								</span>
 								{#if kindsAreVisible && entry.folderName}
-									<span
-										class="block truncate text-xs opacity-70"
-										data-testid="workspace-folder-name">{entry.folderName}</span
-									>
+									<span class="block truncate text-xs opacity-70">{entry.folderName}</span>
 								{/if}
 								{#if unreachable && entry.isOpen}
-									<span class="block text-warning" data-testid="workspace-unreachable">
+									<span class="block text-warning">
 										Unreachable. The notice on this screen can locate it again.
 									</span>
 								{/if}
@@ -244,7 +239,6 @@
 							<button
 								type="button"
 								class="shrink-0"
-								data-testid="delete-workspace"
 								onclick={() => fromMenu(() => void askToDelete(entry))}
 							>
 								<Trash2 size={16} aria-hidden="true" class="shrink-0" />
@@ -281,18 +275,18 @@
 		{/if}
 	</div>
 
-	<p class="sr-only" aria-live="polite" data-testid="workspace-announcement">{announcement}</p>
+	<p class="sr-only" aria-live="polite">{announcement}</p>
 {/snippet}
 
 {#snippet end()}
 	{#if session !== null}
-		<div class="flex items-center gap-2" data-testid="undo-slot">
+		<div class="flex items-center gap-2">
 			{#if editHistorySlot.history !== null}
 				<EditHistoryControls history={editHistorySlot.history} />
 			{/if}
 		</div>
 
-		<div class="flex items-start" data-testid="save-slot">
+		<div class="flex items-start">
 			{#if storage !== null && storage.remote.bound !== null && storage.review === null}
 				<RemoteStatus
 					saveState={session.saveState}
@@ -307,10 +301,10 @@
 			{/if}
 		</div>
 
-		<Toast text={session.saveError} testid="save-error" refusal />
-		<Toast text={session.protectionWarning} testid="protection-warning" refusal />
-		<Toast text={session.deletionWarning} testid="deletion-warning" refusal />
-		<Toast text={storage?.unprotected ?? ''} testid="unprotected-browser" />
+		<Toast text={session.saveError} key="save-error" refusal />
+		<Toast text={session.protectionWarning} key="protection-warning" refusal />
+		<Toast text={session.deletionWarning} key="deletion-warning" refusal />
+		<Toast text={storage?.unprotected ?? ''} key="unprotected-browser" />
 
 		{#if syncable && storage !== null}
 			<button
@@ -340,7 +334,6 @@
 {#snippet wordmark()}
 	<a
 		class="hidden link items-center gap-2 font-serif text-xl leading-none link-hover md:flex"
-		data-testid="app-wordmark"
 		href={resolve('/')}
 	>
 		<BallastellaMark />
@@ -386,17 +379,11 @@
 				<input class="input w-full" bind:value={newName} data-testid="new-workspace-name" />
 			</label>
 			{#if kindsAreVisible}
-				<fieldset class="mt-4" data-testid="new-workspace-kind">
+				<fieldset class="mt-4">
 					<legend class="label-text mb-2">Where the new Workspace lives</legend>
 					{#each [['browser', 'In this browser'], ['folder', 'In a folder']] as const as [kind, label], at (kind)}
 						<label class={['flex items-center gap-2', at > 0 && 'mt-2']}>
-							<input
-								type="radio"
-								class="radio radio-sm"
-								value={kind}
-								bind:group={newKind}
-								data-testid="new-workspace-{kind}"
-							/>
+							<input type="radio" class="radio radio-sm" value={kind} bind:group={newKind} />
 							{label}
 						</label>
 					{/each}
@@ -425,7 +412,6 @@
 				<input
 					class="input w-full"
 					bind:value={renaming.label}
-					data-testid="rename-workspace-name"
 					onfocus={(event) => event.currentTarget.select()}
 				/>
 			</label>
@@ -436,14 +422,7 @@
 		{/if}
 		{#snippet actions()}
 			<button class="btn" type="button" onclick={closeRename}>Cancel</button>
-			<button
-				class="btn btn-primary"
-				type="submit"
-				form={renameFormId}
-				data-testid="save-workspace-name"
-			>
-				Rename
-			</button>
+			<button class="btn btn-primary" type="submit" form={renameFormId}> Rename </button>
 		{/snippet}
 	</ModalDialog>
 {/if}
@@ -458,7 +437,6 @@
 		: `Delete “${confirming?.label}”`}
 	confirmClass="btn-warning"
 	cancel="Keep it"
-	testid="confirm-delete-workspace"
 	onconfirm={confirmDelete}
 >
 	<p class="max-w-prose">
@@ -471,7 +449,7 @@
 			will be deleted from this browser. This cannot be undone.
 		{/if}
 	</p>
-	<p class="mt-3 text-sm" data-testid="delete-workspace-size">
+	<p class="mt-3 text-sm">
 		{#if confirming?.size}
 			It holds {count(confirming.size.files, 'file')}, {describeBytes(confirming.size.bytes)}.
 		{:else if confirming?.kind === 'folder'}

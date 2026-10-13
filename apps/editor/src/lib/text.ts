@@ -11,3 +11,15 @@ export function focusMain(): void {
 	main.tabIndex = -1;
 	main.focus();
 }
+
+export async function copyText(text: string): Promise<string> {
+	try {
+		await navigator.clipboard.writeText(text);
+		return '';
+	} catch {
+		return (
+			`This browser would not let the page put anything on the clipboard, so copy the address ` +
+			`above by hand. It is usually a setting this browser holds for this site.`
+		);
+	}
+}

@@ -39,24 +39,22 @@
 	</p>
 
 	{#if job.step === 'inspecting'}
-		<p class="mt-4 text-sm" data-testid="offline-inspecting">
-			Working out how much of this area is already here…
-		</p>
+		<p class="mt-4 text-sm">Working out how much of this area is already here…</p>
 	{/if}
 
 	{#if job.budgetSummary}
-		<dl class="mt-4 text-sm" data-testid="offline-budget">
+		<dl class="mt-4 text-sm">
 			<dt class="font-medium">What this will fetch</dt>
-			<dd data-testid="offline-budget-size">{job.budgetSummary}</dd>
+			<dd>{job.budgetSummary}</dd>
 			<dt class="mt-2 font-medium">What is here already</dt>
-			<dd data-testid="offline-budget-present">{job.progressSummary}</dd>
+			<dd>{job.progressSummary}</dd>
 		</dl>
 	{:else if job.step === 'deciding'}
-		<p class="mt-4 text-sm" data-testid="offline-nothing-placed">{job.progressSummary}</p>
+		<p class="mt-4 text-sm">{job.progressSummary}</p>
 	{/if}
 
 	{#if job.refusal}
-		<Alert text={job.refusal} testid="offline-refusal" class="mt-4 max-w-prose" />
+		<Alert text={job.refusal} class="mt-4 max-w-prose" />
 	{:else if job.coverage}
 		<p class="mt-4 max-w-prose text-sm opacity-70">
 			These tiles come from the server this deployment's Base Map is served from. Ballastella will
@@ -66,18 +64,11 @@
 		</p>
 	{/if}
 
-	<Alert text={job.error} testid="offline-error" class="mt-4 max-w-prose" />
+	<Alert text={job.error} class="mt-4 max-w-prose" />
 
-	<div
-		aria-live="polite"
-		aria-atomic="true"
-		class="mt-4 min-h-6"
-		data-testid="offline-status"
-		data-step={job.step}
-		data-available={job.available ? 'yes' : 'no'}
-	>
+	<div aria-live="polite" aria-atomic="true" class="mt-4 min-h-6">
 		{#if job.progress}
-			<p class="text-sm" data-testid="offline-progress">{job.progressSummary}</p>
+			<p class="text-sm">{job.progressSummary}</p>
 			<progress
 				class="progress mt-1 w-full"
 				value={job.progress.done}
@@ -85,7 +76,7 @@
 				aria-label="Fetching Base Map tiles for this Project"
 			></progress>
 		{:else if job.completed}
-			<p class="text-sm" data-testid="offline-completed">{job.completed}</p>
+			<p class="text-sm">{job.completed}</p>
 		{/if}
 	</div>
 
@@ -95,33 +86,19 @@
 				bind:this={cancelButton}
 				class="btn btn-sm"
 				type="button"
-				data-testid="offline-cancel"
 				onclick={() => job.cancel()}
 			>
 				Stop fetching
 			</button>
 		{:else}
-			<button
-				class="btn btn-sm"
-				type="button"
-				data-testid="offline-dismiss"
-				onclick={() => job.dismiss()}
-			>
-				Not now
-			</button>
-			<button
-				class="btn btn-sm"
-				type="button"
-				data-testid="offline-recount"
-				onclick={() => void job.inspect(entry, layers)}
-			>
+			<button class="btn btn-sm" type="button" onclick={() => job.dismiss()}> Not now </button>
+			<button class="btn btn-sm" type="button" onclick={() => void job.inspect(entry, layers)}>
 				Count again
 			</button>
 			<button
 				bind:this={startButton}
 				class="btn btn-primary btn-sm"
 				type="button"
-				data-testid="offline-start"
 				disabled={job.coverage === null ||
 					job.refused ||
 					job.step === 'inspecting' ||

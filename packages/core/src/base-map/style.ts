@@ -4,20 +4,12 @@ import { layers, namedFlavor, type Flavor } from '@protomaps/basemaps';
 import {
 	borderColorIsLegible,
 	bordersInclude,
-	DEFAULT_BASE_MAP_BORDER_STYLE,
-	DEFAULT_BASE_MAP_BORDERS,
 	NATIONAL_BOUNDARY_LAYER,
 	strengthenedBorder,
 	type BaseMapBorders,
 	type BaseMapBorderStyle
 } from './borders';
-import {
-	baseMapFlavorName,
-	DEFAULT_BASE_MAP_APPEARANCE,
-	drawnAppearance,
-	type BaseMapAppearance
-} from './appearance';
-import { BASE_MAP_CATALOG } from './catalog';
+import { baseMapFlavorName, drawnAppearance, type BaseMapAppearance } from './appearance';
 import { highContrastFlavor } from './high-contrast';
 import {
 	IMAGERY_SOURCE_ID,
@@ -53,27 +45,25 @@ const BUILT_ENVIRONMENT_LAYERS = [
 	'landuse_pier'
 ] as const;
 
-const identity = (path: string): string => path;
 export const isAbsoluteUrl = (candidate: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(candidate);
 
 export function baseMapStyle(
 	entry: BaseMapEntry,
 	options: {
 		readonly theme: Theme;
-		readonly appearance?: BaseMapAppearance;
-		readonly catalog?: BaseMapCatalog;
-		readonly resolveAsset?: (path: string) => string;
+		readonly appearance: BaseMapAppearance;
+		readonly catalog: BaseMapCatalog;
+		readonly resolveAsset: (path: string) => string;
 		readonly cachedTiles?: { readonly maxZoom: number; readonly tileTemplate: string };
-		readonly borders?: BaseMapBorders;
-		readonly borderStyle?: BaseMapBorderStyle;
+		readonly borders: BaseMapBorders;
+		readonly borderStyle: BaseMapBorderStyle;
 		// Passed in because minting them registers MapLibre protocols, and this module runs in Node during prerender.
 		readonly terrainTiles?: TerrainTileTemplates;
-		readonly pixelRatio?: number;
+		readonly pixelRatio: number;
 	}
 ): StyleSpecification {
-	const catalog = options.catalog ?? BASE_MAP_CATALOG;
-	const resolveAsset = options.resolveAsset ?? identity;
-	const appearance = drawnAppearance(options.appearance ?? DEFAULT_BASE_MAP_APPEARANCE);
+	const { catalog, resolveAsset, pixelRatio } = options;
+	const appearance = drawnAppearance(options.appearance);
 	const scheme = themeScheme(options.theme);
 	const flavor = appearanceFlavor(appearance, scheme);
 	const online = options.cachedTiles === undefined;
@@ -84,17 +74,14 @@ export function baseMapStyle(
 	const imagery = (appearance.imagery && online && catalog.imagery) || null;
 	const regionalImagery = imagery === null ? [] : (catalog.regionalImagery ?? []);
 	const located = (tiles: string) => (isAbsoluteUrl(tiles) ? tiles : resolveAsset(tiles));
-	const pixelRatio = options.pixelRatio ?? 1;
 
 	const vector = appearanceLayers(
 		layers(BASE_MAP_SOURCE_ID, flavor, { lang: LABEL_LANGUAGE }),
 		appearance
 	)
-		.filter((layer) => bordersInclude(options.borders ?? DEFAULT_BASE_MAP_BORDERS, layer.id))
+		.filter((layer) => bordersInclude(options.borders, layer.id))
 		.filter((layer) => imagery === null || !imageryReplaces(layer))
-		.map((layer) =>
-			strengthenedBorder(layer, flavor, options.borderStyle ?? DEFAULT_BASE_MAP_BORDER_STYLE)
-		);
+		.map((layer) => strengthenedBorder(layer, flavor, options.borderStyle));
 
 	return {
 		version: 8,
@@ -185,10 +172,7 @@ function withRelief(all: LayerSpecification[], flavor: Flavor): LayerSpecificati
 	return stacked;
 }
 
-export function archiveUrl(
-	entry: BaseMapEntry,
-	resolveAsset: (path: string) => string = identity
-): string {
+export function archiveUrl(entry: BaseMapEntry, resolveAsset: (path: string) => string): string {
 	return isAbsoluteUrl(entry.archive) ? entry.archive : resolveAsset(entry.archive);
 }
 

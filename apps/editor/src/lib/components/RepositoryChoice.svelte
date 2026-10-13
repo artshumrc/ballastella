@@ -39,7 +39,7 @@
 	);
 </script>
 
-<section class="m-4 rounded-box border border-base-300 p-4" data-testid="repository-choice">
+<section class="m-4 rounded-box border border-base-300 p-4">
 	<h3 class="font-semibold">Choose where your map goes</h3>
 	<p class="mt-1 max-w-prose text-sm opacity-70">
 		These are the repositories on GitHub you have given Ballastella access to. If the one you want
@@ -48,7 +48,7 @@
 	</p>
 
 	{#if repositories.length === 0}
-		<p class="mt-3 max-w-prose" data-testid="repository-choice-empty">
+		<p class="mt-3 max-w-prose">
 			You have not given Ballastella access to any repository yet, so there is nothing to choose
 			from. A repository is the folder on GitHub your map will live in, and making one is the next
 			step.
@@ -62,41 +62,39 @@
 				placeholder="Search repositories"
 				autocomplete="off"
 				bind:value={filter}
-				data-testid="repository-filter"
 			/>
 		</label>
 
 		{#if matching.length === 0}
-			<p class="mt-3 max-w-prose text-sm opacity-70" data-testid="repository-filter-empty">
+			<p class="mt-3 max-w-prose text-sm opacity-70">
 				No repositories match “{filter.trim()}”.
 			</p>
 		{:else}
-			<div class="mt-3 max-h-64 overflow-y-auto" data-testid="repository-list">
+			<div class="mt-3 max-h-64 overflow-y-auto">
 				<ul class="flex flex-col gap-2" aria-label="Repositories you have given access to">
 					{#each matching as repository (describeRemote(repository))}
 						{@const unselectable = !repository.canPush}
-						<li data-testid="granted-repository">
+						<li>
 							<BusyButton
 								busy={unselectable}
 								class="btn btn-block w-full justify-start text-left"
-								data-testid="choose-repository"
 								onclick={() => onchoose(repository)}
 							>
 								<span class="font-mono">{describeRemote(repository)}</span>
 								{#if newly.has(describeRemote(repository))}
-									<span class="badge badge-sm badge-primary" data-testid="newly-granted">New</span>
+									<span class="badge badge-sm badge-primary">New</span>
 								{/if}
-								<span class="text-sm font-normal opacity-70" data-testid="push-mark">
+								<span class="text-sm font-normal opacity-70">
 									{unselectable ? 'Cannot be sent to' : 'Can be sent to'}
 								</span>
 							</BusyButton>
 							{#if unselectable}
-								<p class="mt-1 max-w-prose text-sm opacity-70" data-testid="unselectable-reason">
+								<p class="mt-1 max-w-prose text-sm opacity-70">
 									{UNSELECTABLE}
 								</p>
 							{/if}
 							{#if repository.isPrivate}
-								<p class="mt-1 max-w-prose text-sm opacity-70" data-testid="repository-note">
+								<p class="mt-1 max-w-prose text-sm opacity-70">
 									{PRIVATE_NOTE}
 								</p>
 							{/if}

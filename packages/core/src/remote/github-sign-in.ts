@@ -36,35 +36,12 @@ export function newSignInState(): string {
 	return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-export function authorizeUrl(options: {
-	readonly app: GitHubApp;
-	readonly redirectUri: string;
-	readonly state: string;
-}): string {
-	const parameters = new URLSearchParams({
-		client_id: options.app.clientId,
-		redirect_uri: options.redirectUri,
-		state: options.state
-	});
-	return `${GITHUB_AUTHORIZE_URL}?${parameters}`;
-}
-
-export function installUrl(options: { readonly app: GitHubApp; readonly state: string }): string {
-	const parameters = new URLSearchParams({ state: options.state });
-	const slug = encodeURIComponent(options.app.appSlug);
-	return `${GITHUB_APPS_URL}/${slug}/installations/new?${parameters}`;
-}
-
 export function grantAccessUrl(options: {
 	readonly app: GitHubApp;
 	readonly targetId: number;
-	readonly repositoryId?: number;
 }): string {
 	const slug = encodeURIComponent(options.app.appSlug);
 	const parameters = new URLSearchParams({ suggested_target_id: String(options.targetId) });
-	if (options.repositoryId !== undefined) {
-		parameters.append('repository_ids[]', String(options.repositoryId));
-	}
 	return `${GITHUB_APPS_URL}/${slug}/installations/new/permissions?${parameters}`;
 }
 
@@ -74,7 +51,16 @@ export function signInDepartureUrl(options: {
 	readonly state: string;
 	readonly installed: boolean;
 }): string {
-	return options.installed ? authorizeUrl(options) : installUrl(options);
+	if (options.installed) {
+		const parameters = new URLSearchParams({
+			client_id: options.app.clientId,
+			redirect_uri: options.redirectUri,
+			state: options.state
+		});
+		return `${GITHUB_AUTHORIZE_URL}?${parameters}`;
+	}
+	const parameters = new URLSearchParams({ state: options.state });
+	return `${GITHUB_APPS_URL}/${encodeURIComponent(options.app.appSlug)}/installations/new?${parameters}`;
 }
 
 export function readSignInCallback(parameters: URLSearchParams): SignInCallback | null {
@@ -145,7 +131,7 @@ type TokenResponse = {
 	error_description?: unknown;
 };
 
-async function readGrant(response: Response, now: number): Promise<GitHubTokenGrant> {
+async function readGrant(response: Response): Promise<GitHubTokenGrant> {
 	let body: TokenResponse;
 	try {
 		body = (await response.json()) as TokenResponse;
@@ -164,12 +150,12 @@ async function readGrant(response: Response, now: number): Promise<GitHubTokenGr
 	const seconds = typeof body.expires_in === 'number' ? body.expires_in : null;
 	return {
 		token: body.access_token,
-		expiresAt: seconds === null ? null : now + seconds * 1000,
+		expiresAt: seconds === null ? null : Date.now() + seconds * 1000,
 		refreshToken: textField(body.refresh_token)
 	};
 }
 
-type BrokerOptions = { readonly app: GitHubApp; readonly fetch?: FetchFn; readonly now?: number };
+type BrokerOptions = { readonly app: GitHubApp; readonly fetch?: FetchFn };
 
 async function askBroker(
 	options: BrokerOptions,
@@ -189,7 +175,7 @@ async function askBroker(
 				`token instead — that path needs no service at all.`
 		);
 	});
-	return readGrant(response, options.now ?? Date.now());
+	return readGrant(response);
 }
 
 export const exchangeAuthorizationCode = (

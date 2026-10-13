@@ -3,17 +3,12 @@ import { assertNotReviewing, readReviewMark } from '../project/review-workspace.
 import type { EnumerableReadOnlyProjectStore, ProjectStore } from '../store/project-store.js';
 import type { TransferProgressListener } from './transfer.js';
 
-interface WorkspaceCopy {
-	readonly files: number;
-	readonly bytes: number;
-}
-
 export async function copyWorkspaceFiles(options: {
 	readonly from: EnumerableReadOnlyProjectStore;
 	readonly to: ProjectStore;
 	readonly workspaceName: string;
 	readonly onProgress?: TransferProgressListener;
-}): Promise<WorkspaceCopy> {
+}): Promise<{ readonly files: number }> {
 	const { from, to, workspaceName, onProgress } = options;
 	assertNotReviewing(workspaceName, await readReviewMark(from), 'moved into a folder');
 
@@ -43,5 +38,5 @@ export async function copyWorkspaceFiles(options: {
 	}
 	report(null);
 
-	return { files, bytes };
+	return { files };
 }

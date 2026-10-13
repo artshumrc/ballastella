@@ -72,21 +72,9 @@ async function allocate(
 	mint: MintImageId
 ): Promise<ReadonlyMap<string, string>> {
 	const images = new Map<string, string>();
-	const taken = new Set<string>();
 	for (const path of paths) {
 		const source = hoistedImageId(path);
-		if (source === null || images.has(source)) continue;
-		const fresh = await mint();
-		if (fresh === '' || fresh.includes('/')) {
-			throw new Error(`“${fresh}” is not usable as a Map Image identity.`);
-		}
-		if (taken.has(fresh)) {
-			throw new Error(
-				`“${fresh}” was allocated to two of this Import's Map Images, which would merge them.`
-			);
-		}
-		taken.add(fresh);
-		images.set(source, fresh);
+		if (source !== null && !images.has(source)) images.set(source, await mint());
 	}
 	return images;
 }

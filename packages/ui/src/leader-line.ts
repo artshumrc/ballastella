@@ -5,7 +5,7 @@ export interface Box {
 	readonly bottom: number;
 }
 
-export interface LeaderBoxes {
+interface LeaderBoxes {
 	readonly layer: Box;
 	readonly mark: Box | null;
 	readonly canvas: Box;
@@ -13,7 +13,6 @@ export interface LeaderBoxes {
 	readonly sidebar: Box;
 }
 
-/** A leader that struck out of the column at an angle from the row's edge reads as pointing at the row above or below it, which is precisely the ambiguity this line exists to remove. */
 const STUB = 12;
 const CLEARANCE = 2;
 
@@ -56,5 +55,4 @@ export function leaderPath(boxes: LeaderBoxes): string | null {
 	return `${point(rowAt)} ${point(stub)} ${point(end)}`;
 }
 
-/** Sub-pixel precision, so the attribute does not change on every frame of a slow pan. */
 const round = (value: number): number => Math.round(value * 100) / 100;

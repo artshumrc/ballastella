@@ -166,19 +166,6 @@ export async function listWorkspaceMapImages(store: ProjectStore): Promise<Works
 	return maps.filter((map) => map !== null).sort((a, b) => a.imageId.localeCompare(b.imageId));
 }
 
-interface Reclaimable {
-	readonly bytes: number;
-	readonly usedBy: readonly unknown[];
-	readonly mightBeUsedBy: readonly unknown[];
-}
-
-export function unusedMapImages<T extends Reclaimable>(
-	maps: readonly T[]
-): { maps: T[]; bytes: number } {
-	const unused = maps.filter((map) => map.usedBy.length === 0 && map.mightBeUsedBy.length === 0);
-	return { maps: unused, bytes: unused.reduce((sum, map) => sum + map.bytes, 0) };
-}
-
 export async function unusedMapImageBytes(
 	store: ProjectStore
 ): Promise<{ bytes: number; maps: number }> {
@@ -308,14 +295,9 @@ export async function deleteMapImage(
 export function partitionByOfflineCopy(
 	images: readonly ReferencedImage[],
 	ingested: readonly { readonly imageId: string }[]
-): { referenced: ReferencedImage[]; offlineCopies: ReferencedImage[] } {
+): { referenced: ReferencedImage[] } {
 	const local = new Set(ingested.map((image) => image.imageId));
-	const isReferenced = (image: ReferencedImage) =>
-		tileLocation({ infoJson: local.has(image.imageId), remoteJson: true }) === 'referenced';
-	return {
-		referenced: images.filter(isReferenced),
-		offlineCopies: images.filter((image) => !isReferenced(image))
-	};
+	return { referenced: images.filter((image) => !local.has(image.imageId)) };
 }
 
 async function readRemoteRecord(

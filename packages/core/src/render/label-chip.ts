@@ -28,36 +28,17 @@ export const LABEL_TEXT_SIZE: Record<'small' | 'medium' | 'large', number> = {
 	large: 22
 };
 
-export function roundedBoxDistance(
-	x: number,
-	y: number,
-	halfWidth: number,
-	halfHeight: number,
-	radius: number
-): number {
-	const dx = Math.max(Math.abs(x) - halfWidth + radius, 0);
-	const dy = Math.max(Math.abs(y) - halfHeight + radius, 0);
-	return radius - Math.hypot(dx, dy);
-}
-
-export function chipAlpha(size = SIZE, radius = CORNER_RADIUS, margin = MARGIN): Uint8ClampedArray {
-	const alpha = new Uint8ClampedArray(size * size);
-	const half = size / 2;
-	const halfExtent = half - margin;
-	for (let y = 0; y < size; y += 1) {
-		for (let x = 0; x < size; x += 1) {
-			const signed = roundedBoxDistance(
-				x + 0.5 - half,
-				y + 0.5 - half,
-				halfExtent,
-				halfExtent,
-				radius
-			);
-			alpha[y * size + x] = Math.round((EDGE_ALPHA + signed / SPREAD) * 255);
+export const labelChipImage = (): { width: number; height: number; data: Uint8ClampedArray } => {
+	const alpha = new Uint8ClampedArray(SIZE * SIZE);
+	const half = SIZE / 2;
+	const halfExtent = half - MARGIN;
+	for (let y = 0; y < SIZE; y += 1) {
+		for (let x = 0; x < SIZE; x += 1) {
+			const dx = Math.max(Math.abs(x + 0.5 - half) - halfExtent + CORNER_RADIUS, 0);
+			const dy = Math.max(Math.abs(y + 0.5 - half) - halfExtent + CORNER_RADIUS, 0);
+			const signed = CORNER_RADIUS - Math.hypot(dx, dy);
+			alpha[y * SIZE + x] = Math.round((EDGE_ALPHA + signed / SPREAD) * 255);
 		}
 	}
-	return alpha;
-}
-
-export const labelChipImage = (): { width: number; height: number; data: Uint8ClampedArray } =>
-	sdfImage(chipAlpha(), SIZE);
+	return sdfImage(alpha, SIZE);
+};

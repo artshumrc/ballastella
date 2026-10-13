@@ -54,7 +54,7 @@
 	import { Map as MapLibreMap, NavigationControl, type StyleSpecification } from 'maplibre-gl';
 	import { onMount, untrack, type Snippet } from 'svelte';
 
-	import { exposeStackToBrowserTests, recordCachedBaseMapTiles } from './browser-test-handles';
+	import { exposeStackToBrowserTests } from './browser-test-handles';
 
 	let {
 		testid,
@@ -113,7 +113,6 @@
 		children?: Snippet;
 	} = $props();
 
-	const exposeStack = exposeStackToBrowserTests(untrack(() => stackHandle));
 	let container: HTMLDivElement;
 	let map = $state<MapLibreMap | undefined>(undefined);
 	let removed = false;
@@ -202,7 +201,6 @@
 					: {})
 		});
 		if (bundledAssets) return built;
-		// Without the site's glyphs and sprites, symbols would 404 or fall back to a system font.
 		const withoutDisplayAssets = { ...built };
 		delete withoutDisplayAssets.glyphs;
 		delete withoutDisplayAssets.sprite;
@@ -258,7 +256,7 @@
 	$effect(() => {
 		const cache = cachedBaseMap;
 		if (!cache) return;
-		return registerCachedBaseMapTiles(cache.readTile, recordCachedBaseMapTiles());
+		return registerCachedBaseMapTiles(cache.readTile);
 	});
 
 	$effect(() => {
@@ -323,15 +321,16 @@
 		}
 
 		let built: StackRender | undefined;
+		let unexpose = () => undefined as void;
 		const stopWaiting = whenStyleLoaded(
 			current,
 			() => {
 				built = drawLayerStack({
 					map: current,
 					layers: stackLayers,
-					fetchTile: readTiles,
-					onBuilt: exposeStack
+					fetchTile: readTiles
 				});
+				unexpose = exposeStackToBrowserTests(stackHandle, { map: current, warped: built.warped });
 				stack = built;
 				onstack?.(built.outcomes);
 			},
@@ -354,6 +353,7 @@
 
 		return () => {
 			stopWaiting();
+			unexpose();
 			built?.destroy();
 			stack = undefined;
 			onstack?.({});

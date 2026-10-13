@@ -97,11 +97,7 @@
 		draft = null;
 		error = '';
 		requestAnimationFrame(() =>
-			list
-				?.querySelector<HTMLButtonElement>(
-					`[data-testid="control-point-coordinates"][data-control-point-id="${id}"]`
-				)
-				?.focus()
+			list?.querySelector<HTMLButtonElement>(`[data-control-point-id="${id}"]`)?.focus()
 		);
 		return true;
 	};
@@ -115,28 +111,22 @@
 	{#if controlPoints.length === 0}
 		<p class="mt-1 text-sm opacity-70">None yet.</p>
 	{:else}
-		<ul bind:this={list} class="mt-2 flex flex-col gap-1" data-testid="control-point-list">
+		<ul bind:this={list} class="mt-2 flex flex-col gap-1">
 			{#each controlPoints as point (point.id)}
 				<li class="flex items-center gap-2 text-sm" data-testid="control-point-row">
 					<button
 						class="btn shrink-0 btn-xs"
 						class:btn-secondary={point.id === selectedId}
 						aria-pressed={point.id === selectedId}
-						data-testid="control-point-select"
 						data-ordinal={point.ordinal}
 						onclick={() => pairing?.toggleSelected(point.id)}
 					>
 						Point
-						<span
-							class="tabular-nums"
-							data-testid="control-point-row-ordinal"
-							data-ordinal={point.ordinal}>{point.ordinal}</span
-						>
+						<span class="tabular-nums">{point.ordinal}</span>
 					</button>
 					{#if draft?.id === point.id}
 						<form
 							class="min-w-0 flex-1"
-							data-testid="control-point-coordinate-editor"
 							onsubmit={(event) => {
 								event.preventDefault();
 								saveEdit();
@@ -184,7 +174,6 @@
 							class="min-w-0 flex-1 truncate text-left font-mono opacity-70 hover:underline"
 							title={pointReadout(point)}
 							aria-label={`Edit Control Point ${point.ordinal} coordinates`}
-							data-testid="control-point-coordinates"
 							data-control-point-id={point.id}
 							onclick={() => startEdit(point)}
 						>
@@ -194,7 +183,6 @@
 					<button
 						type="button"
 						class="btn btn-square shrink-0 btn-outline btn-error btn-sm"
-						data-testid="control-point-delete"
 						onclick={() => onremove(point)}
 					>
 						<Trash2 size={13} aria-hidden="true" />

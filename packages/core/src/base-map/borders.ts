@@ -12,7 +12,7 @@ export const DEFAULT_BASE_MAP_BORDERS: BaseMapBorders = 'all';
 export const PROJECT_BORDERS_KEY = 'borders';
 export const PROJECT_BORDER_STYLE_KEY = 'borderStyle';
 
-/** `null` in a property means automatic: derived from the flavor, as {@link strengthenedBorder} does. */
+/** `null` in a property means automatic. */
 export type BaseMapBorderStyle = {
 	readonly color: string | null;
 	readonly lineStyle: LineStyle | null;
@@ -58,7 +58,7 @@ export function readBaseMapBorderStyle(document: unknown): BaseMapBorderStyle {
 }
 
 export const NATIONAL_BOUNDARY_LAYER = 'boundaries_country';
-export const SUBNATIONAL_BOUNDARY_LAYER = 'boundaries';
+const SUBNATIONAL_BOUNDARY_LAYER = 'boundaries';
 
 export function bordersInclude(borders: BaseMapBorders, layerId: string): boolean {
 	if (layerId === NATIONAL_BOUNDARY_LAYER) return borders !== 'none';
@@ -117,7 +117,6 @@ export function borderColorIsLegible(colour: string, ground: string): boolean {
 	return contrastRatio(colour, ground) >= BORDER_WARNING_CONTRAST;
 }
 
-/** `line` moved away from `ground` until it clears {@link BORDER_CONTRAST}, or as far as it goes. */
 function legibleAgainst(line: string, ground: string): string {
 	if (!isHex(line) || !isHex(ground)) return line;
 	const lineRgb = channels(line);
@@ -150,9 +149,7 @@ function luminance(rgb: readonly number[]): number {
 
 const ratio = (a: number, b: number): number => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
-/** WCAG relative luminance of a `#rrggbb` colour. */
-export const relativeLuminance = (colour: string): number => luminance(channels(colour));
+const relativeLuminance = (colour: string): number => luminance(channels(colour));
 
-/** WCAG contrast ratio between two `#rrggbb` colours. */
-export const contrastRatio = (a: string, b: string): number =>
+const contrastRatio = (a: string, b: string): number =>
 	ratio(relativeLuminance(a), relativeLuminance(b));

@@ -3,7 +3,7 @@ import type { Region, SizeObject } from '@allmaps/types';
 
 import { isRecord, type StorePath } from '../store/project-store.js';
 
-export const PYRAMID_TILE_SIZE = 256;
+const PYRAMID_TILE_SIZE = 256;
 export const TILE_JPEG_QUALITY = 85;
 export const TILE_MEDIA_TYPE = 'image/jpeg';
 export const IMAGE_SERVICE_PLACEHOLDER_ORIGIN = 'https://unset.invalid';
@@ -48,18 +48,12 @@ export function pyramidScaleFactors(
 export function buildImageInfo({
 	imageId,
 	width,
-	height,
-	tileSize = PYRAMID_TILE_SIZE
+	height
 }: {
 	imageId: string;
 	width: number;
 	height: number;
-	tileSize?: number;
 }): Level0ImageInfo {
-	if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
-		throw new Error(`An image's dimensions must be positive integers, got ${width}×${height}.`);
-	}
-
 	return {
 		'@context': 'http://iiif.io/api/image/3/context.json',
 		id: imageServiceId(imageId),
@@ -70,9 +64,9 @@ export function buildImageInfo({
 		height,
 		tiles: [
 			{
-				width: tileSize,
-				height: tileSize,
-				scaleFactors: pyramidScaleFactors({ width, height }, tileSize)
+				width: PYRAMID_TILE_SIZE,
+				height: PYRAMID_TILE_SIZE,
+				scaleFactors: pyramidScaleFactors({ width, height })
 			}
 		]
 	};
@@ -88,15 +82,7 @@ export function planPyramid(info: unknown, directory: StorePath): PlannedTile[] 
 		Array.from({ length: level.rows }, (_, row) =>
 			Array.from({ length: level.columns }, (_, column) => {
 				const request = image.getTileImageRequest(level, column, row);
-				const { region, size } = request;
-
-				if (!region || !size) {
-					throw new Error(
-						`@allmaps/iiif-parser returned a tile request with no region or size for scale ` +
-							`factor ${level.scaleFactor}, column ${column}, row ${row}. Every tile request has ` +
-							`both; this is a change in the parser, not a bad pyramid.`
-					);
-				}
+				const { region, size } = request as { region: Region; size: SizeObject };
 
 				return {
 					scaleFactor: level.scaleFactor,

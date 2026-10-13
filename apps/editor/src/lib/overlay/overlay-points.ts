@@ -2,13 +2,7 @@ import { needleOrdinal, needleSvg } from '@ballastella/core/render';
 import { Marker, type LngLatLike, type Map as MapLibreMap } from 'maplibre-gl';
 
 type OverlayPointKind =
-	| 'reference'
-	| 'reported'
-	| 'control-point'
-	| 'mask-vertex'
-	| 'mask-edge'
-	| 'annotation-vertex'
-	| 'annotation-draft';
+	'control-point' | 'mask-vertex' | 'mask-edge' | 'annotation-vertex' | 'annotation-draft';
 
 const INTERACTIVE_KINDS: ReadonlySet<OverlayPointKind> = new Set<OverlayPointKind>([
 	'control-point',
@@ -42,7 +36,6 @@ export interface OverlayPointLayerOptions<TPoint> {
 	map: MapLibreMap;
 	toLngLat: (point: TPoint) => LngLatLike;
 	fromLngLat: (lngLat: { lng: number; lat: number }) => TPoint;
-	datasetFor?: (point: TPoint) => Record<string, string>;
 }
 
 export interface OverlayPointLayer<TPoint> {
@@ -61,7 +54,7 @@ interface Handle<TPoint> {
 export function createOverlayPointLayer<TPoint>(
 	options: OverlayPointLayerOptions<TPoint>
 ): OverlayPointLayer<TPoint> {
-	const { map, toLngLat, fromLngLat, datasetFor } = options;
+	const { map, toLngLat, fromLngLat } = options;
 	const handles = new Map<string, Handle<TPoint>>();
 	const positionOf = (handle: Handle<TPoint>): TPoint => fromLngLat(handle.marker.getLngLat());
 
@@ -90,15 +83,9 @@ export function createOverlayPointLayer<TPoint>(
 		element.classList.toggle('pane-overlay-point-selected', Boolean(point.selected));
 		element.classList.toggle('pane-overlay-point-pending', Boolean(point.pending));
 		element.dataset.testid = `pane-overlay-point-${point.kind}`;
-		element.dataset.selected = point.selected ? 'true' : 'false';
-		element.dataset.pending = point.pending ? 'true' : 'false';
 
 		if (point.ordinal === undefined) delete element.dataset.ordinal;
 		else element.dataset.ordinal = String(point.ordinal);
-
-		for (const [name, value] of Object.entries(datasetFor?.(point.point) ?? {})) {
-			element.dataset[name] = value;
-		}
 
 		if (interactive) {
 			const written = point.ordinal === undefined ? (point.glyph ?? '') : String(point.ordinal);

@@ -25,8 +25,7 @@ export interface InventoryEntry {
 	readonly sha: string;
 }
 
-export type PathComparison =
-	'shared' | 'outbound' | 'inbound' | 'converged' | 'conflict' | 'cannot-tell';
+type PathComparison = 'shared' | 'outbound' | 'inbound' | 'converged' | 'conflict';
 
 export type SourceStatus =
 	'in-sync' | 'changes-to-send' | 'changes-to-get' | 'changes-both-ways' | 'cannot-tell';
@@ -39,17 +38,6 @@ export interface SourcePath {
 	readonly remote: string | null;
 }
 
-interface GraphViolation {
-	readonly kind:
-		| 'missing-project-file'
-		| 'missing-annotation'
-		| 'missing-image'
-		| 'incomplete-image'
-		| 'orphan-alignment';
-	readonly path: string;
-	readonly detail: string;
-}
-
 interface GraphFailure {
 	readonly kind: 'malformed' | 'unsupported' | 'unreadable';
 	readonly path: string;
@@ -59,7 +47,7 @@ interface GraphFailure {
 export type GraphVerdict =
 	| { readonly outcome: 'valid' }
 	| { readonly outcome: 'not-checked' }
-	| { readonly outcome: 'invalid'; readonly violations: readonly GraphViolation[] }
+	| { readonly outcome: 'invalid'; readonly violations: readonly string[] }
 	| { readonly outcome: 'failed'; readonly failures: readonly GraphFailure[] };
 
 export interface SynchronizationInput {
@@ -67,13 +55,6 @@ export interface SynchronizationInput {
 	readonly remote: Iterable<InventoryEntry>;
 	readonly baseline: SynchronizationBaseline | null;
 	readonly projectFiles?: ReadonlyMap<string, Uint8Array>;
-}
-
-export interface WorkspaceComparison {
-	readonly status: SourceStatus;
-	readonly paths: readonly SourcePath[];
-	readonly publishedSiteStale: readonly string[];
-	readonly graph: GraphVerdict;
 }
 
 export interface PathChoice {
@@ -86,26 +67,24 @@ interface SyncDirection {
 	readonly changes: readonly PathChoice[];
 	readonly removed: readonly string[];
 	readonly advances: ReadonlyMap<string, string>;
-	readonly retires: readonly string[];
 }
 
 export interface WorkspaceSyncPlan {
-	readonly toGet: SyncDirection;
+	readonly toGet: SyncDirection & { readonly retires: readonly string[] };
 	readonly toSend: SyncDirection;
+	readonly toOverwrite: Omit<SyncDirection, 'changes'>;
 	readonly leftAlone: readonly string[];
-	readonly preserved: readonly string[];
-	readonly toOverwrite: SyncDirection;
 	readonly conflicts: readonly SourcePath[];
 	readonly prospective: ReadonlyMap<string, string>;
 	readonly retained: readonly string[];
-	readonly comparison: WorkspaceComparison;
+	readonly graph: GraphVerdict;
 }
 
-export function comparePath(
+function comparePath(
 	baseline: string | null,
 	local: string | null,
 	remote: string | null
-): Exclude<PathComparison, 'cannot-tell'> {
+): PathComparison {
 	const localChanged = local !== baseline;
 	const remoteChanged = remote !== baseline;
 	if (!localChanged) return remoteChanged ? 'inbound' : 'shared';
@@ -114,11 +93,9 @@ export function comparePath(
 }
 
 interface SourceComparison {
-	readonly paths: readonly SourcePath[];
 	readonly rows: readonly SourcePath[];
 	readonly localSource: ReadonlyMap<string, string>;
 	readonly remoteSource: ReadonlyMap<string, string>;
-	readonly preserved: readonly string[];
 	readonly publishedSiteStale: readonly string[];
 	readonly hasBaseline: boolean;
 }
@@ -163,17 +140,10 @@ function compareSource(input: SynchronizationInput): SourceComparison {
 		};
 	});
 
-	const held = new Set(local.map((entry) => entry.path));
 	return {
-		paths:
-			baselineFiles === null ? rows.map((row) => ({ ...row, comparison: 'cannot-tell' })) : rows,
 		rows,
 		localSource,
 		remoteSource,
-		preserved: there.outside
-			.filter((entry) => !held.has(entry.path))
-			.map((entry) => entry.path)
-			.sort(),
 		publishedSiteStale: publishedOutputDrift(here.publishedOutput, there.publishedOutput),
 		hasBaseline: baselineFiles !== null
 	};
@@ -202,24 +172,13 @@ function aggregate(comparison: SourceComparison): SourceStatus {
 	return 'in-sync';
 }
 
-const workspaceComparison = (
-	comparison: SourceComparison,
-	prospective: ReadonlyMap<string, string>,
-	projectFiles: ReadonlyMap<string, Uint8Array> | undefined
-): WorkspaceComparison => ({
-	status: aggregate(comparison),
-	paths: comparison.paths,
-	publishedSiteStale: comparison.publishedSiteStale,
-	graph: validateProspectiveWorkspace(prospective, projectFiles)
-});
-
-export function compareWorkspace(input: SynchronizationInput): WorkspaceComparison {
+export function compareWorkspace(input: SynchronizationInput): {
+	readonly status: SourceStatus;
+	readonly publishedSiteStale: readonly string[];
+} {
 	const comparison = compareSource(input);
-	return workspaceComparison(comparison, prospectiveSource(comparison), input.projectFiles);
+	return { status: aggregate(comparison), publishedSiteStale: comparison.publishedSiteStale };
 }
-
-const sharedMaterial = (reference: string): boolean =>
-	reference.startsWith(`${IMAGE_DIRECTORY}/`) || reference.startsWith(`${ALIGNMENT_DIRECTORY}/`);
 
 export function validateProspectiveWorkspace(
 	prospective: ReadonlyMap<string, string>,
@@ -228,7 +187,7 @@ export function validateProspectiveWorkspace(
 	if (projectFiles === undefined) return { outcome: 'not-checked' };
 	const paths = new Set(prospective.keys());
 	const projects = projectDirectories(paths);
-	const violations: GraphViolation[] = [];
+	const violations: string[] = [];
 	const failures: GraphFailure[] = [];
 	const orphanedDirectories = new Set<string>();
 	for (const path of paths) {
@@ -238,11 +197,7 @@ export function validateProspectiveWorkspace(
 		if (!projects.has(top)) orphanedDirectories.add(top);
 	}
 	for (const directory of [...orphanedDirectories].sort()) {
-		violations.push({
-			kind: 'missing-project-file',
-			path: projectFilePath(directory),
-			detail: `“${directory}” would hold a Project's files but no ${PROJECT_FILE_NAME}.`
-		});
+		violations.push(`“${directory}” would hold a Project's files but no ${PROJECT_FILE_NAME}.`);
 	}
 
 	for (const path of [...paths].sort()) {
@@ -250,11 +205,7 @@ export function validateProspectiveWorkspace(
 		const imageId = hoistedImageId(path);
 		if (imageId === null || path !== alignmentPath(imageId)) continue;
 		if (imageDescriptionPaths(imageId).some((described) => paths.has(described))) continue;
-		violations.push({
-			kind: 'orphan-alignment',
-			path,
-			detail: `The Alignment ${path} would be left for a Map Image that is not there.`
-		});
+		violations.push(`The Alignment ${path} would be left for a Map Image that is not there.`);
 	}
 
 	const shared = [...paths]
@@ -298,11 +249,9 @@ export function validateProspectiveWorkspace(
 			.filter((candidate) => candidate.startsWith(`${directory}/`))
 			.map((candidate) => ({ path: candidate.slice(directory.length + 1), bytes: 0 }));
 		for (const unmet of gatherProjectClosure(project, [...own, ...shared]).unmet) {
-			violations.push({
-				kind: unmet.refusal,
-				path: sharedMaterial(unmet.reference) ? unmet.reference : `${directory}/${unmet.reference}`,
-				detail: `The Layer “${unmet.layer}” in ${path} needs ${unmet.reference}, which would not be there.`
-			});
+			violations.push(
+				`The Layer “${unmet.layer}” in ${path} needs ${unmet.reference}, which would not be there.`
+			);
 		}
 	}
 
@@ -378,30 +327,14 @@ export function planWorkspaceSync(input: SynchronizationInput): WorkspaceSyncPla
 		toSend: {
 			changes: sortChoices(sendChanges),
 			removed: sendRemoved.sort(),
-			advances: sendAdvances,
-			retires: sendRemoved.sort()
+			advances: sendAdvances
 		},
-		toOverwrite: {
-			changes: sortChoices(
-				[...localSource].map(([path, sha]) => {
-					const there = remoteSource.get(path);
-					return {
-						path,
-						sha,
-						effect: there === undefined ? 'add' : there === sha ? 'keep' : 'replace'
-					};
-				})
-			),
-			removed: remoteOnly,
-			advances: new Map(localSource),
-			retires: remoteOnly
-		},
+		toOverwrite: { removed: remoteOnly, advances: new Map(localSource) },
 		leftAlone: [...remoteSource.keys()].filter((path) => !settled.has(path)).sort(),
-		preserved: comparison.preserved,
 		conflicts: comparison.rows.filter((row) => row.comparison === 'conflict'),
 		prospective,
 		retained: bucket(comparison, 'outbound'),
-		comparison: workspaceComparison(comparison, prospective, input.projectFiles)
+		graph: validateProspectiveWorkspace(prospective, input.projectFiles)
 	};
 }
 
@@ -412,7 +345,6 @@ export const describeGraphFailure = (failures: readonly GraphFailure[]): string 
 	`The Remote's files could not be read, so nothing can be planned: ` +
 	`${failures.map((failure) => failure.detail).join(' ')}`;
 
-export const describeGraphViolations = (violations: readonly GraphViolation[]): string =>
-	`Getting these changes would leave this Workspace incomplete: ` +
-	`${violations.map((violation) => violation.detail).join(' ')} ` +
+export const describeGraphViolations = (violations: readonly string[]): string =>
+	`Getting these changes would leave this Workspace incomplete: ${violations.join(' ')} ` +
 	`Nothing has been changed.`;

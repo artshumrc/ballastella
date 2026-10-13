@@ -6,7 +6,7 @@ import { parseAlignment } from '../alignment/georeference-annotation.js';
 import { messageOf } from '../store/project-store.js';
 import { canonicalServiceUri } from './service-uri.js';
 
-export const COMMUNITY_ALIGNMENT_HOST = 'annotations.allmaps.org';
+const COMMUNITY_ALIGNMENT_HOST = 'annotations.allmaps.org';
 export const COMMUNITY_ALIGNMENT_DISCLOSURE = `Check ${COMMUNITY_ALIGNMENT_HOST} for existing georeferences of this image.`;
 const MAX_COMMUNITY_ALIGNMENTS = 25;
 
@@ -25,7 +25,6 @@ export async function findCommunityAlignments(options: {
 	readonly image: Image;
 	readonly imageId: string;
 	readonly fetchAnnotations: (parsed: Image) => Promise<unknown[]>;
-	readonly limit?: number;
 }): Promise<CommunityAlignmentOffer> {
 	if (!options.enabled) return { state: 'off' };
 	let documents: unknown[];
@@ -35,7 +34,6 @@ export async function findCommunityAlignments(options: {
 		return { state: 'unavailable', detail: messageOf(cause) };
 	}
 
-	const limit = options.limit ?? MAX_COMMUNITY_ALIGNMENTS;
 	const alignments: CommunityAlignment[] = [];
 
 	for (const document of documents) {
@@ -48,7 +46,7 @@ export async function findCommunityAlignments(options: {
 				continue;
 			}
 			alignments.push({ index: alignments.length, alignment });
-			if (alignments.length >= limit) return { state: 'found', alignments };
+			if (alignments.length >= MAX_COMMUNITY_ALIGNMENTS) return { state: 'found', alignments };
 		}
 	}
 

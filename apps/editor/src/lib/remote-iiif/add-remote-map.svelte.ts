@@ -13,14 +13,12 @@ import {
 	type CommunityAlignmentOffer,
 	type DescribedResource,
 	messageOf,
-	type FetchFn,
 	type MapLayer,
 	type RemoteIiifResource,
 	type RemoteImageService
 } from '@ballastella/core';
 
 import { readItem, writeItem } from '../browser-storage.js';
-import { recordingFetch } from '../browser-test-handles.js';
 import type { EditorSession } from '../editor-session.svelte.js';
 
 const LOOKUP_KEY = 'ballastella.communityAlignmentLookup';
@@ -62,10 +60,6 @@ export class AddRemoteMap {
 		return this.described?.items ?? [];
 	}
 
-	#fetch(): FetchFn {
-		return recordingFetch(this.#session().imageServiceFetch());
-	}
-
 	reset(): void {
 		this.url = '';
 		this.step = 'idle';
@@ -93,7 +87,9 @@ export class AddRemoteMap {
 		this.step = 'reading';
 
 		try {
-			const resource = await readRemoteIiifResource(url, { fetch: this.#fetch() });
+			const resource = await readRemoteIiifResource(url, {
+				fetch: this.#session().imageServiceFetch()
+			});
 			this.url = url;
 			this.sourceUrl = fromCollection && this.sourceUrl !== '' ? this.sourceUrl : resource.url;
 			this.resource = resource;
@@ -127,7 +123,7 @@ export class AddRemoteMap {
 
 		this.step = 'downloading';
 		try {
-			const file = await fetchRemoteImageFile(url, { fetch: this.#fetch() });
+			const file = await fetchRemoteImageFile(url, { fetch: this.#session().imageServiceFetch() });
 			this.reset();
 			void session.ingestImage(file);
 			return true;
@@ -138,7 +134,7 @@ export class AddRemoteMap {
 		}
 	}
 
-	async select(selected: unknown): Promise<void> {
+	async select(selected: string): Promise<void> {
 		this.#unchoose();
 		this.step = 'checking';
 
@@ -146,9 +142,11 @@ export class AddRemoteMap {
 			const uri = imageServiceUriCrossingBoundary(selected);
 			this.selectedCanvas = this.canvases.find((canvas) => canvas.imageService === uri)?.uri ?? '';
 
-			const service = await readRemoteImageService(uri, { fetch: this.#fetch() });
+			const service = await readRemoteImageService(uri, {
+				fetch: this.#session().imageServiceFetch()
+			});
 			await probeRemoteImageService(service, {
-				fetch: this.#fetch(),
+				fetch: this.#session().imageServiceFetch(),
 				measureTile: measureTileWithImageBitmap
 			});
 			this.service = service;

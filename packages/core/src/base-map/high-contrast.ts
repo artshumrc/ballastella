@@ -111,7 +111,6 @@ export function highContrastFlavor(flavor: Flavor, scheme: ThemeScheme): Flavor 
 		roads_label_minor_halo: ground,
 		roads_label_major: ink,
 		roads_label_major_halo: ground,
-		// Drawn on water, unhaloed.
 		ocean_label: ground,
 		subplace_label: ink,
 		subplace_label_halo: ground,

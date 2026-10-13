@@ -13,31 +13,20 @@ interface SnapshotSource {
 	triggerRepaint(): void;
 }
 
-export function flipPixelRows(
-	pixels: Uint8Array | Uint8ClampedArray,
+function flipPixelRows(
+	pixels: Uint8Array,
 	width: number,
 	height: number
 ): Uint8ClampedArray<ArrayBuffer> {
-	if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
-		throw new Error(
-			`A frame of ${width} × ${height} has no dimensions to encode: both have to be whole pixels above zero.`
-		);
-	}
 	const stride = width * BYTES_PER_PIXEL;
-	const expected = stride * height;
-	if (pixels.length !== expected) {
-		throw new Error(
-			`A ${width} × ${height} frame is ${expected} bytes, but this read is ${pixels.length}.`
-		);
-	}
-	const flipped = new Uint8ClampedArray(new ArrayBuffer(expected));
+	const flipped = new Uint8ClampedArray(new ArrayBuffer(stride * height));
 	for (let row = 0; row < height; row += 1) {
 		flipped.set(pixels.subarray(row * stride, (row + 1) * stride), (height - 1 - row) * stride);
 	}
 	return flipped;
 }
 
-export function readDrawingBuffer(canvas: HTMLCanvasElement): DrawingBufferRead {
+function readDrawingBuffer(canvas: HTMLCanvasElement): DrawingBufferRead {
 	const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
 	if (gl === null) throw new Error('This canvas has no WebGL context to read a frame from.');
 	const width = gl.drawingBufferWidth;
@@ -48,7 +37,7 @@ export function readDrawingBuffer(canvas: HTMLCanvasElement): DrawingBufferRead 
 	return { pixels, width, height };
 }
 
-export async function encodeSnapshotPng(read: DrawingBufferRead): Promise<Blob> {
+async function encodeSnapshotPng(read: DrawingBufferRead): Promise<Blob> {
 	const { width, height } = read;
 	const image = new ImageData(flipPixelRows(read.pixels, width, height), width, height);
 	const canvas = document.createElement('canvas');

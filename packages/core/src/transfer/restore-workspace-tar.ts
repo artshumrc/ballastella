@@ -21,11 +21,6 @@ interface RestoreDestination {
 export interface WorkspaceRestore {
 	readonly workspaceName: string;
 	readonly backupName: string;
-	readonly backupDirectoryName: string;
-	readonly totalFiles: number;
-	readonly totalBytes: number;
-	readonly projects: readonly string[];
-	readonly declined: readonly string[];
 	readonly notice: string;
 }
 
@@ -45,7 +40,6 @@ export async function restoreWorkspaceTar(
 		const short = await storageShortfall(options.archiveBytes, options.estimateStorage);
 		if (short !== null) {
 			throw new BackupRejectedError(
-				'insufficient-quota',
 				`This backup ${short} Delete a Workspace you no longer need, or free space on this ` +
 					`device, and try again.`
 			);
@@ -56,7 +50,6 @@ export async function restoreWorkspaceTar(
 		archive,
 		(detail) =>
 			new BackupRejectedError(
-				'not-a-tar',
 				`This file could not be read as a Ballastella backup: ${detail}. A backup is the ` +
 					`“.tar” file the Back up button produces; if this is one, it may not have ` +
 					`downloaded completely, in which case ask for it again.`
@@ -67,7 +60,6 @@ export async function restoreWorkspaceTar(
 		const first = await entries.next();
 		if (first.done) {
 			throw new BackupRejectedError(
-				'no-workspace-directory',
 				'This is a valid archive, but it holds nothing at all — not even the folder a ' +
 					'Ballastella backup names its Workspace with.'
 			);
@@ -77,7 +69,6 @@ export async function restoreWorkspaceTar(
 		await first.value.skip();
 		if (backupName === null) {
 			throw new BackupRejectedError(
-				'no-workspace-directory',
 				`A Ballastella backup begins with the folder it is a backup of, and this one begins with ` +
 					`“${header.name}”. If it came from another program, or was repacked, ` +
 					`restore cannot tell what Workspace it holds.`
@@ -112,7 +103,6 @@ export async function restoreWorkspaceTar(
 			}
 			if (!name.startsWith(prefix)) {
 				throw new BackupRejectedError(
-					'path-traversal',
 					`This backup contains “${name}”, which is outside the “${backupName}” folder the ` +
 						`archive says it is a backup of.`
 				);
@@ -121,7 +111,6 @@ export async function restoreWorkspaceTar(
 			const unsafe = unsafeArchivePathReason(path, 'Workspace');
 			if (unsafe !== null) {
 				throw new BackupRejectedError(
-					'path-traversal',
 					`This backup contains an entry that would not stay inside the Workspace: “${path}” ${unsafe}.`
 				);
 			}
@@ -134,14 +123,12 @@ export async function restoreWorkspaceTar(
 			}
 			if (manifests.length >= MAX_PROJECTS) {
 				throw new BackupRejectedError(
-					'too-large',
 					`This backup holds more than ${MAX_PROJECTS} Projects, which is more than a Workspace ` +
 						`is. It has not been read further.`
 				);
 			}
 			if (content.length > MAX_PROJECT_FILE_BYTES) {
 				throw new BackupRejectedError(
-					'too-large',
 					`“${path}” in this backup is ${describeBytes(content.length)}, and a ` +
 						`${PROJECT_FILE_NAME} is a short manifest rather than a document of that size.`
 				);
@@ -157,14 +144,6 @@ export async function restoreWorkspaceTar(
 		return {
 			workspaceName: destination.name,
 			backupName: displayName,
-			backupDirectoryName: backupName,
-			totalFiles: files,
-			totalBytes: bytes,
-			projects: manifests
-				.map((manifest) => manifest.path)
-				.filter((path) => !declined.includes(path))
-				.map((path) => path.slice(0, -PROJECT_FILE_NAME.length - 1)),
-			declined,
 			notice:
 				`Restored into a new Workspace called “${destination.name}”. Your other Workspaces have ` +
 				`not been touched. A backup holds your work rather than a website, so turn Share Links on for this ` +

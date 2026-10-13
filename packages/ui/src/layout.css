@@ -1,4 +1,3 @@
-/* Shared stylesheet; component rules used in both apps. */
 @source '.';
 
 @plugin 'daisyui' {
@@ -82,7 +81,7 @@
 	--noise: 0;
 }
 
-/* Faces served from own origin; relative URLs keep working under any base path. */
+/* Relative URLs keep working under any base path. */
 @font-face {
 	font-family: 'Instrument Sans';
 	src: url('./fonts/InstrumentSans.woff2') format('woff2');
@@ -100,7 +99,6 @@
 	font-display: swap;
 }
 
-/* Hairline is a mix for legibility on every surface; font tokens put Instrument Sans on html. */
 @theme {
 	--color-rule: color-mix(in oklab, var(--color-base-content) 14%, transparent);
 	--color-rule-strong: color-mix(in oklab, var(--color-base-content) 28%, transparent);
@@ -134,7 +132,6 @@
 	border-left-width: var(--border);
 }
 
-/* Single 42rem measure for the Workspace Home column in both apps. */
 :root {
 	--workspace-home-measure: 42rem;
 }
@@ -144,7 +141,7 @@
 	max-width: var(--workspace-home-measure);
 }
 
-/* No monospace anywhere; reset is load-bearing, tabular-nums carries code meaning. */
+/* No monospace anywhere: the reset below is load-bearing. */
 code,
 kbd,
 samp,
@@ -160,13 +157,11 @@ samp {
 	padding-inline: 0.25em;
 }
 
-/* Problem triangle ink clears 5:1 in both themes, stays amber. */
 :root {
 	--layer-problem-ink: color-mix(in oklab, var(--color-warning) 50%, var(--color-base-content));
 }
 
-/* Leader is decoration only: aria-hidden, pointer-events none, nothing focusable. */
-/* Replaced svg keeps intrinsic 300x150 without width/height; right/bottom alone will not stretch it. */
+/* Replaced svg: right/bottom alone will not stretch it. */
 .leader-line {
 	position: absolute;
 	inset: 0;
@@ -187,7 +182,7 @@ samp {
 	filter: drop-shadow(0 0 2px var(--color-base-100));
 }
 
-/* Leader z-index 5 beats map controls (no stacking context); controls raised to 6. */
+/* Map controls at z-6 sit above the leader at 5. */
 .maplibregl-map .maplibregl-ctrl-top-left,
 .maplibregl-map .maplibregl-ctrl-top-right,
 .maplibregl-map .maplibregl-ctrl-bottom-left,

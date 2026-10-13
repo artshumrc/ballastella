@@ -25,7 +25,6 @@ import {
 	withdrawShareLinks,
 	withdrawalNotRecordedMessage,
 	type AlignmentChoice,
-	type AlignmentQuestion,
 	type InventoryEntry,
 	type ProjectRemoteReach,
 	type PublishedSite,
@@ -37,7 +36,6 @@ import {
 	type RemoteRelationship,
 	type RemoteRepository,
 	type RemoteRights,
-	type RemoteSendPlan,
 	type RemoteSharing,
 	type RemoteStatusObservation,
 	type RemoteStatusState,
@@ -54,15 +52,6 @@ import type { EditorSession } from './editor-session.svelte.js';
 import type { GitHubAccount } from './github-account.svelte.js';
 import type { SyncProgress } from './sync/sync-progress.js';
 import { loadViewerBundle, readBundleAsset } from './sync/viewer-bundle-source.js';
-
-export interface SyncForecast {
-	readonly site: PublishedSite | null;
-	readonly plan: PublishedSitePlan | null;
-	readonly staleness: string;
-	readonly canSend: boolean | null;
-	readonly forecast: RemoteSendPlan;
-	readonly questions: readonly AlignmentQuestion[];
-}
 
 export interface SyncOutcome {
 	readonly got: WorkspaceUpdate | null;
@@ -133,7 +122,6 @@ export class Remote {
 				if (!mayRequest && this.baseline !== null) return null;
 				return this.#observe(remote, github.credential, mayRequest);
 			},
-			now: () => Date.now(),
 			onChange: (state) => {
 				if (this.#checker === checker) this.status = state;
 			}
@@ -187,7 +175,7 @@ export class Remote {
 		this.#checker = null;
 	}
 
-	async planSync(): Promise<SyncForecast> {
+	async planSync() {
 		const remote = this.#require(nothingTo('ask'));
 		const token = this.#host.github.credential;
 		const session = this.#session;

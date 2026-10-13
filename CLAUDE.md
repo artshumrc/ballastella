@@ -21,17 +21,15 @@ wrong here in a way that produced a confident wrong answer rather than an error.
   testing against. `dev-clean` reads each holder's working directory and leaves anything outside the 
   repo root alone, naming the pid and
   command so the caller can see what it refused. An unreadable cwd counts as *not ours*.
-- **`pnpm test:e2e`** clears this checkout's derived ports, then runs the suite. Extra arguments pass
-  through to Playwright (a spec name, `--headed`, `--project`). **Do not pass `--reporter=…`** — it
-  replaces the whole reporter list and silently drops the retry budget; spell it
-  `--reporter=line,./scripts/retry-budget.mjs` if you need both.
+- **`pnpm test:e2e`** clears this checkout's derived port, then runs the suite. Extra arguments pass
+  through to Playwright (a spec name, `--headed`).
 - **`pnpm precommit`** runs lint → check → test (e2e only when named), cheapest first, stopping at the first failure
   and printing a per-stage timing summary. Name stages to run a subset: `pnpm precommit lint check`.
   It excludes `check:deployment`, which asks about a published site rather than a working tree.
 
 ### The e2e ports are derived, not fixed and not random
 
-`scripts/e2e-port.mjs` hashes the checkout path into a stable pair in 20000–39998, imported by both
+`scripts/e2e-port.mjs` hashes the checkout path into a stable port in 20000–39999, imported by both
 `playwright.config.ts` and `scripts/e2e.mjs`. Do not replace this with a fixed port or a random one.
 
 A stale listener in the *same* tree is the remaining case, and it is why both the wrapper and

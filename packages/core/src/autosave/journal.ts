@@ -66,47 +66,7 @@ interface HeldCopy {
 	readonly fingerprint: string;
 }
 
-abstract class JournalRefusal extends Error {
-	constructor(
-		message: string,
-		readonly path: StorePath,
-		readonly size: number,
-		cause: unknown
-	) {
-		super(message, { cause });
-	}
-}
-
-export class JournalFullError extends JournalRefusal {
-	override readonly name = 'JournalFullError';
-	constructor(path: StorePath, size: number, cause: unknown) {
-		super(
-			`Ballastella has run out of room to keep a copy of ${describeFile(path, size)} while ` +
-				`it saves. Your edit is still being saved — what is missing is the spare copy that ` +
-				`would survive closing this tab first. Wait for “Saved” before you leave this page.`,
-			path,
-			size,
-			cause
-		);
-	}
-}
-
-export class JournalUnavailableError extends JournalRefusal {
-	override readonly name = 'JournalUnavailableError';
-	constructor(path: StorePath, size: number, cause: unknown) {
-		super(
-			`This browser will not let Ballastella keep a copy of ${describeFile(path, size)} while ` +
-				`it saves — usually because site data is blocked, as it is in a private window. Your ` +
-				`edit is still being saved; it is the spare copy that is unavailable. Wait for ` +
-				`“Saved” before you leave this page.`,
-			path,
-			size,
-			cause
-		);
-	}
-}
-
-function refusalFor(path: StorePath, size: number, cause: unknown): JournalRefusal {
+function refusalFor(path: StorePath, size: number, cause: unknown): Error {
 	const name = cause instanceof Error ? cause.name : '';
 	const code =
 		typeof (cause as { code?: unknown })?.code === 'number' ? (cause as DOMException).code : 0;
@@ -115,9 +75,18 @@ function refusalFor(path: StorePath, size: number, cause: unknown): JournalRefus
 		name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
 		code === 22 ||
 		code === 1014;
-	return full
-		? new JournalFullError(path, size, cause)
-		: new JournalUnavailableError(path, size, cause);
+	const file = describeFile(path, size);
+	return new Error(
+		full
+			? `Ballastella has run out of room to keep a copy of ${file} while ` +
+					`it saves. Your edit is still being saved — what is missing is the spare copy that ` +
+					`would survive closing this tab first. Wait for “Saved” before you leave this page.`
+			: `This browser will not let Ballastella keep a copy of ${file} while ` +
+					`it saves — usually because site data is blocked, as it is in a private window. Your ` +
+					`edit is still being saved; it is the spare copy that is unavailable. Wait for ` +
+					`“Saved” before you leave this page.`,
+		{ cause }
+	);
 }
 
 function describeFile(path: StorePath, size: number): string {
@@ -166,9 +135,7 @@ export interface JournalEntry {
 
 export interface JournalProblem {
 	readonly key: string;
-	readonly reason: 'unreadable' | 'from-a-newer-version';
 	readonly detail: string;
-	readonly kept: boolean;
 }
 
 export class WriteAheadJournal {
@@ -289,7 +256,6 @@ const damaged = (storage: JournalStorage, key: string, copy: string, why: string
 	discard(
 		storage,
 		key,
-		'unreadable',
 		`${copy} ${why} and has been discarded. Nothing in your Workspace has been changed.`
 	);
 
@@ -303,7 +269,7 @@ export function readJournal(
 	for (const key of keysWithPrefix(storage, JOURNAL_KEY_PREFIX)) {
 		const named = parseJournalKey(key);
 		if (named === null) {
-			problems.push(discard(storage, key, 'unreadable', 'Its name could not be read.'));
+			problems.push(discard(storage, key, 'Its name could not be read.'));
 			continue;
 		}
 		if (named.workspace !== workspace) continue;
@@ -324,8 +290,6 @@ export function readJournal(
 		if (record.formatVersion > JOURNAL_FORMAT_VERSION) {
 			problems.push({
 				key,
-				reason: 'from-a-newer-version',
-				kept: true,
 				detail:
 					`An unsaved change to “${named.path}” was set aside by a newer version of ` +
 					`Ballastella (format ${record.formatVersion}; this copy reads ` +
@@ -422,12 +386,10 @@ export function browserJournalStorage(): JournalStorage | null {
 	}
 }
 
-const discard = (
-	storage: JournalStorage,
-	key: string,
-	reason: JournalProblem['reason'],
-	detail: string
-): JournalProblem => ({ key, reason, detail, kept: !removeQuietly(storage, key) });
+function discard(storage: JournalStorage, key: string, detail: string): JournalProblem {
+	removeQuietly(storage, key);
+	return { key, detail };
+}
 
 function decodeBytes(value: string): Bytes | null {
 	let binary: string;

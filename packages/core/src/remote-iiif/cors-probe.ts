@@ -6,30 +6,11 @@ import { messageOf } from '../store/project-store.js';
 import type { RemoteImageService } from './image-service.js';
 import { REMOTE_IIIF_LIMITS } from './remote-resource.js';
 
-type RemoteProbeStage = 'info' | 'tile' | 'geometry';
-
-export class RemoteImageUnusableError extends RemoteRefusal {
+class RemoteImageUnusableError extends RemoteRefusal {
 	override readonly name = 'RemoteImageUnusableError';
-	readonly stage: RemoteProbeStage;
-	readonly attempts: number;
-	readonly transient: boolean;
-
-	constructor(options: {
-		host: string;
-		url: string;
-		stage: RemoteProbeStage;
-		reason: string;
-		attempts?: number;
-		transient?: boolean;
-	}) {
-		super(options);
-		this.stage = options.stage;
-		this.attempts = options.attempts ?? 1;
-		this.transient = options.transient ?? false;
-	}
 }
 
-export type MeasureTile = (bytes: Blob) => Promise<{ width: number; height: number }>;
+type MeasureTile = (bytes: Blob) => Promise<{ width: number; height: number }>;
 
 export const measureTileWithImageBitmap: MeasureTile = async (bytes) => {
 	const bitmap = await createImageBitmap(bytes);
@@ -40,33 +21,19 @@ export const measureTileWithImageBitmap: MeasureTile = async (bytes) => {
 	}
 };
 
-export const PROBE_ATTEMPTS = 3;
+const PROBE_ATTEMPTS = 3;
 const TRANSIENT_BACKOFF_MS: readonly number[] = [500, 2000];
-
-type ProbeRemoteImageOptions = {
-	readonly fetch: FetchFn;
-	readonly measureTile: MeasureTile;
-	readonly timeoutMs?: number;
-	readonly delay?: (ms: number) => Promise<void>;
-};
 
 export async function probeRemoteImageService(
 	service: RemoteImageService,
-	options: ProbeRemoteImageOptions
-): Promise<{
-	readonly host: string;
-	readonly tileUrls: readonly string[];
-	readonly checkedGeometry: boolean;
-}> {
+	options: { readonly fetch: FetchFn; readonly measureTile: MeasureTile }
+): Promise<void> {
 	const host = new URL(service.uri).hostname;
-	const timeoutMs = options.timeoutMs ?? REMOTE_IIIF_LIMITS.timeoutMs;
 	const infoUrl = `${service.uri}/info.json`;
 
 	await readOrRefuse(infoUrl, {
-		...options,
+		fetch: options.fetch,
 		host,
-		stage: 'info',
-		timeoutMs,
 		refusals: {
 			subject: 'its description of this image',
 			crossOrigin: (detail) =>
@@ -83,18 +50,13 @@ export async function probeRemoteImageService(
 		}
 	});
 
-	const tileUrls: string[] = [];
-
 	for (const tile of service.probeTiles) {
 		const tileUrl = tile.url;
-		tileUrls.push(tileUrl);
 
 		const synthesised = tile.scaleFactor === service.synthesisedCoarsestScaleFactor;
 		const tileBytes = await readOrRefuse(tileUrl, {
-			...options,
+			fetch: options.fetch,
 			host,
-			stage: 'tile',
-			timeoutMs,
 			refusals: {
 				subject: synthesised
 					? 'the wider tile Ballastella needs to show the whole sheet at once'
@@ -129,7 +91,6 @@ export async function probeRemoteImageService(
 			throw new RemoteImageUnusableError({
 				host,
 				url: tileUrl,
-				stage: 'tile',
 				reason:
 					`${host} answered for a tile, but your browser could not decode it as an image ` +
 					`(${messageOf(cause)}). Ballastella has to be able to read a tile's pixels to draw it, so ` +
@@ -141,7 +102,6 @@ export async function probeRemoteImageService(
 			throw new RemoteImageUnusableError({
 				host,
 				url: tileUrl,
-				stage: 'geometry',
 				reason:
 					`${host} served a ${measured.width}×${measured.height} tile where Ballastella asked ` +
 					`for ${requested.width}×${requested.height}. IIIF's size parameter means the returned ` +
@@ -154,8 +114,6 @@ export async function probeRemoteImageService(
 			});
 		}
 	}
-
-	return { host, tileUrls, checkedGeometry: service.probeTileIsRagged };
 }
 
 type ProbeRefusals = {
@@ -180,26 +138,24 @@ const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout
 
 async function readOrRefuse(
 	url: string,
-	options: ProbeRemoteImageOptions & {
-		host: string;
-		stage: RemoteProbeStage;
-		timeoutMs: number;
-		refusals: ProbeRefusals;
-	}
+	options: { fetch: FetchFn; host: string; refusals: ProbeRefusals }
 ): Promise<Blob> {
-	const wait = options.delay ?? sleep;
 	let attempts = 0;
 	let failure: Failure;
 
 	for (;;) {
-		if (attempts > 0) await wait(TRANSIENT_BACKOFF_MS[attempts - 1] ?? 0);
+		if (attempts > 0) await sleep(TRANSIENT_BACKOFF_MS[attempts - 1] ?? 0);
 		attempts += 1;
 
 		try {
 			// No `mode` and no `credentials`: the same request `@allmaps/maplibre` will make.
 			return await fetchWithin(
 				url,
-				{ ...options, refuse: (fault) => new AttemptFailed(fault) },
+				{
+					fetch: options.fetch,
+					timeoutMs: REMOTE_IIIF_LIMITS.timeoutMs,
+					refuse: (fault) => new AttemptFailed(fault)
+				},
 				(response, signal) =>
 					response.blob().catch((cause: unknown) => {
 						throw new AttemptFailed(
@@ -214,17 +170,15 @@ async function readOrRefuse(
 		if (attempts >= PROBE_ATTEMPTS || !isTransient(failure)) break;
 	}
 
-	const { host, stage, refusals } = options;
-	const refuse = (reason: string, transient = false) =>
-		new RemoteImageUnusableError({ host, url, stage, reason, attempts, transient });
+	const { host, refusals } = options;
+	const refuse = (reason: string) => new RemoteImageUnusableError({ host, url, reason });
 	const unavailable = (detail: string) =>
 		refuse(
 			`${host} did not manage to serve ${refusals.subject}. Ballastella asked ${attempts} times, ` +
 				`pausing between each, and ${detail}. That is a fault at the host — it says nothing about ` +
 				`your Project or about this map, and a service that answers most requests and fails some is ` +
 				`usually busy or briefly broken rather than unable to do it at all. Nothing has been added; ` +
-				`trying again, now or in a few minutes, is often all it takes. The request was ${url}.`,
-			true
+				`trying again, now or in a few minutes, is often all it takes. The request was ${url}.`
 		);
 
 	switch (failure.kind) {

@@ -27,7 +27,6 @@
 	label="Theme"
 	{buttonClass}
 	align="end"
-	testid="theme-toggle"
 	flush
 	menuClass="menu max-h-[min(32rem,calc(100vh-6rem))] w-72 flex-nowrap overflow-y-auto"
 	{theme}
@@ -39,7 +38,6 @@
 				class="grid grid-cols-[1fr_auto_auto] items-center gap-x-3 bg-base-100 text-base-content"
 				class:menu-active={theme === option.name}
 				aria-current={theme === option.name ? 'true' : undefined}
-				data-testid={`theme-option-${option.name}`}
 				onclick={() => select(option.name)}
 			>
 				<span>{option.label}</span>

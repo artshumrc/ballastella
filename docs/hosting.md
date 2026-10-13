@@ -20,8 +20,7 @@ than one per Project.
 ## Part 1 — Hosting your own instance
 
 You need no server, no account with anyone, and no API key or secret of any kind. That is a
-requirement rather than a happy accident, and CI asserts it: no `*_KEY`, `*_TOKEN`, or `*_SECRET`
-appears in either app, and the build runs with no project-specific environment variables set.
+requirement rather than a happy accident.
 
 ### 1. Fork this repository
 
@@ -40,15 +39,8 @@ nothing.
 ### 3. Push, or run the workflow by hand
 
 The workflow runs on every push to `main`, and can be triggered from **Actions → Pages → Run
-workflow**. It builds `@ballastella/core`, the viewer, and the editor, checks the artifact, and
-deploys.
-
-It runs `pnpm build:deploy` rather than `pnpm build`. The two differ in one way: a deployment build
-reads a filtered source tree, so a public instance ships neither the `/image-pane` developer harness
-route nor the ~1 MB of test fixtures it reads. Both stay in the repository — a browser test suite
-drives them — and it is the deployed artifact that leaves them out. If you build by hand for another
-host, use `pnpm build:deploy` for the same reason, and `node scripts/check-deploy-artifact.mjs` will
-tell you whether you got the build you meant.
+workflow**. It builds the viewer and the editor with `pnpm build`, checks the output, and deploys.
+If you build by hand for another host, `pnpm build` writes the site to `apps/editor/build`.
 
 Your instance is then at `https://<your-name>.github.io/<your-fork>/`.
 

@@ -1,4 +1,4 @@
-// Referenced documents by path: static hosts have no listing. info.json probed before remote.json (ADR-0023); local copy hits the renderer's own cache entry.
+// Probe info.json before remote.json: static hosts cannot list.
 // Loading Layers are withheld from the map: service:'' on a not-yet-read Layer draws blank reported drawn.
 
 import {
@@ -20,7 +20,7 @@ import {
 	type ReadOnlyProjectStore
 } from '@ballastella/core';
 
-/** Per-Layer documents: drawable, not yet read, or a reason. Absent means not asked for. */
+/** Absent means not asked for. */
 type LayerDocuments =
 	| { readonly status: 'loading' }
 	| {
@@ -28,22 +28,21 @@ type LayerDocuments =
 			readonly alignment?: Alignment;
 			/** Annotations, null for a Layer with no file. */
 			readonly annotations?: AnnotationCollection | null;
-			/** Referenced Layer's remote service, '' for a local copy. Unreachable here: that read fails instead. */
+			/** Remote service; '' for a local copy. */
 			readonly service?: string;
-			/** Tiles on another server, observed from files not claimed by project.json. */
 			readonly referenced?: boolean;
 	  }
 	| {
 			readonly status: 'unreadable';
 			readonly reason: string;
 			readonly hostUnreachable: boolean;
-			/** Tiles on another server, when that much was observable. Absent when the image placed nowhere. */
+			/** Absent when the image placed nowhere. */
 			readonly referenced?: boolean;
 			/** Parsed Alignment kept so framing still counts the sheet's place on earth. */
 			readonly alignment?: Alignment;
 	  };
 
-/** Every Layer's documents, by id. One Layer's failure stays its own; this never rejects. Foreign skipped. */
+/** Never rejects: one Layer's failure stays its own. */
 export type ReadDocuments = Readonly<Record<string, LayerDocuments>>;
 
 export async function readLayerDocuments(
@@ -64,7 +63,7 @@ export async function readLayerDocuments(
 	return read;
 }
 
-/** Framing input: every Layer with its place on earth, hidden ones included. Parsed Alignments count even when the Layer is unreadable. */
+/** Keeps the Alignment even when the Layer is unreadable. */
 export function toContentLayers(
 	layers: readonly Layer[],
 	documents: ReadDocuments
@@ -168,7 +167,6 @@ async function readAnnotationLayer(
 	}
 }
 
-/** Failed read as a Reader sentence; names the host when the host failed, rest of site unaffected. */
 function unreadable(
 	cause: unknown,
 	context: string

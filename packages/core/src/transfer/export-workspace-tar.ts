@@ -1,14 +1,7 @@
 import { assertNotReviewing, readReviewMark } from '../project/review-workspace.js';
 import { toWorkspaceName } from '../store/opfs-workspaces.js';
 import type { ProjectStore } from '../store/project-store.js';
-import {
-	archivePathFor,
-	BACKUP_DISPLAY_NAME_RECORD,
-	backupFileName,
-	packTar,
-	workspaceDirectoryEntry,
-	type PackedArchive
-} from './archive.js';
+import { BACKUP_DISPLAY_NAME_RECORD, packTar, type PackedArchive } from './archive.js';
 import type { TransferProgressListener } from './transfer.js';
 import { isViewerFile } from './viewer-files.js';
 
@@ -27,14 +20,14 @@ export async function exportWorkspaceTar(
 	const directoryName = toWorkspaceName(displayName);
 	const files = (await store.list(''))
 		.filter((path) => !isViewerFile(path))
-		.map((path) => ({ name: archivePathFor(directoryName, path), path }));
+		.map((path) => ({ name: `${directoryName}/${path}`, path }));
 
 	return {
-		fileName: backupFileName(directoryName),
+		fileName: `${directoryName}.tar`,
 		workspaceName: directoryName,
 		displayName,
 		...(await packTar(store, files, options.onProgress, {
-			name: workspaceDirectoryEntry(directoryName),
+			name: `${directoryName}/`,
 			...(displayName === directoryName
 				? {}
 				: { pax: { [BACKUP_DISPLAY_NAME_RECORD]: displayName } })

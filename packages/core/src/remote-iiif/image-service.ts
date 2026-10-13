@@ -7,66 +7,41 @@ import {
 	type ImagePaneTile
 } from '../image-pane/iiif-image-pane.js';
 import type { FetchFn } from '../injection/store-image-fetch.js';
-import { hostOf } from '../remote-image/fetch-within.js';
 import { messageOf } from '../store/project-store.js';
-import {
-	REMOTE_IIIF_LIMITS,
-	RemoteIiifRejectedError,
-	fetchRemoteJson,
-	remoteIiifUrl,
-	type RemoteIiifLimits
-} from './remote-resource.js';
+import { RemoteIiifRejectedError, fetchRemoteJson, remoteIiifUrl } from './remote-resource.js';
 import { canonicalServiceUri } from './service-uri.js';
 
 const MAX_REMOTE_IMAGE_PIXELS = 4_000_000_000;
 
 export type RemoteImageService = {
 	readonly uri: string;
-	readonly requestedUrl: string;
 	readonly imageId: string;
 	readonly width: number;
 	readonly height: number;
 	readonly tileSize: number;
-	readonly info: unknown;
 	readonly pane: ImagePane;
 	readonly probeTiles: readonly ImagePaneTile[];
-	readonly probeTileIsRagged: boolean;
 	readonly synthesisedCoarsestScaleFactor: number | null;
 };
 
 export async function readRemoteImageService(
-	uri: string,
-	options: { readonly fetch: FetchFn; readonly limits?: Partial<RemoteIiifLimits> }
+	input: string,
+	options: { readonly fetch: FetchFn }
 ): Promise<RemoteImageService> {
-	const requested = remoteIiifUrl(uri);
-	const base = canonicalServiceUri(requested.href);
+	const base = canonicalServiceUri(remoteIiifUrl(input).href);
 	const infoUrl = remoteIiifUrl(`${base}/info.json`);
-	const limits = { ...REMOTE_IIIF_LIMITS, ...options.limits };
-	const info = await fetchRemoteJson(infoUrl, { fetch: options.fetch, limits });
-
-	return acceptRemoteImageService(info, { requestedUrl: infoUrl.href, fallbackUri: base });
-}
-
-export async function acceptRemoteImageService(
-	info: unknown,
-	context: { requestedUrl: string; fallbackUri: string }
-): Promise<RemoteImageService> {
-	const host = hostOf(context.requestedUrl);
+	const info = await fetchRemoteJson(infoUrl, options.fetch);
+	const at = { url: infoUrl.href, host: infoUrl.hostname };
 	const declaredId = readDeclaredId(info);
-	const uri = canonicalServiceUri(
-		declaredId === null
-			? context.fallbackUri
-			: adoptDeclaredId(declaredId, { url: context.requestedUrl, host })
-	);
+	const uri = canonicalServiceUri(declaredId === null ? base : adoptDeclaredId(declaredId, at));
 
-	assertDeclaredSizeIsSane(info, { url: context.requestedUrl, host });
+	assertDeclaredSizeIsSane(info, at);
 
 	const refuse = (cause: unknown) =>
 		new RemoteIiifRejectedError({
-			url: context.requestedUrl,
-			host,
+			...at,
 			reason:
-				`Ballastella cannot draw the image service at ${host}: ${messageOf(cause)}\n\n` +
+				`Ballastella cannot draw the image service at ${at.host}: ${messageOf(cause)}\n\n` +
 				`This is a refusal rather than a blank map on purpose. Every shape refused here is one ` +
 				`that would otherwise render something plausible and wrong. If you need this map, add ` +
 				`the image from a file — or, once it is in a Project, use “make an offline copy”, which ` +
@@ -89,23 +64,16 @@ export async function acceptRemoteImageService(
 		synthesised = extended.coarsest;
 	}
 
-	assertServiceWillServeItsOwnTiles(pane, { url: context.requestedUrl, host });
-	const probeTiles = chooseProbeTiles(pane, synthesised);
-	const raggedProbe = probeTiles[0] as ImagePaneTile;
+	assertServiceWillServeItsOwnTiles(pane, at);
 
 	return {
 		uri,
-		requestedUrl: context.requestedUrl,
 		imageId: await generateId(uri),
 		width: pane.image.width,
 		height: pane.image.height,
 		tileSize: pane.tileSize,
-		info,
 		pane,
-		probeTiles,
-		probeTileIsRagged:
-			raggedProbe.request.size.width < pane.tileSize ||
-			raggedProbe.request.size.height < pane.tileSize,
+		probeTiles: chooseProbeTiles(pane, synthesised),
 		synthesisedCoarsestScaleFactor: synthesised
 	};
 }

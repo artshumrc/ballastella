@@ -97,22 +97,14 @@ export function createImagePane(info: unknown, tiles: ImagePaneTileBase): ImageP
 	});
 
 	const tileFor = (level: TileZoomLevel, column: number, row: number): ImagePaneTile => {
-		const request = image.getTileImageRequest(level, column, row);
-		const { region, size } = request;
-
-		if (!region || !size) {
-			throw new Error(
-				`@allmaps/iiif-parser returned a tile request with no region or size for scale ` +
-					`factor ${level.scaleFactor}, column ${column}, row ${row}. Every tile request has ` +
-					`both; this is a change in the parser, not a bad pyramid.`
-			);
-		}
+		const request = image.getTileImageRequest(level, column, row) as ImagePaneTile['request'];
+		const { region } = request;
 
 		return {
 			scaleFactor: level.scaleFactor,
 			column,
 			row,
-			request: { ...request, region, size },
+			request,
 			url: image.getImageUrl(request),
 			placement: {
 				width: region.width / level.scaleFactor,

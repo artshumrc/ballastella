@@ -11,6 +11,7 @@
 
 	import { connectSequence } from '$lib/connect-sequence.svelte.js';
 	import { Task } from '$lib/task.svelte.js';
+	import { copyText } from '$lib/text';
 
 	import Alert from './Alert.svelte';
 	import BusyButton from './BusyButton.svelte';
@@ -118,34 +119,29 @@
 
 	async function copyAddress(): Promise<void> {
 		copied = false;
-		try {
-			await navigator.clipboard.writeText(siteAddress);
-			copied = true;
-		} catch {
-			task.problem =
-				`This browser would not let the page put anything on the clipboard, so copy the address ` +
-				`above by hand. It is usually a setting this browser holds for this site.`;
-		}
+		const refusal = await copyText(siteAddress);
+		copied = refusal === '';
+		if (!copied) task.problem = refusal;
 	}
 </script>
 
 {#if bound !== null}
-	<section class="mt-4 border-t border-base-300 pt-3" data-testid="workspace-remote">
+	<section class="mt-4 border-t border-base-300 pt-3">
 		<h3 class="font-semibold">On GitHub</h3>
-		<p class="mt-1 max-w-prose" data-testid="workspace-remote-repository">
+		<p class="mt-1 max-w-prose">
 			This Workspace syncs with <code>{boundName}</code>.
 		</p>
-		<p class="mt-1 max-w-prose text-sm opacity-70" data-testid="remote-baseline">
+		<p class="mt-1 max-w-prose text-sm opacity-70">
 			{baselineSentence}
 		</p>
 		{#if !storage.github.signedIn}
-			<p class="mt-3 max-w-prose text-sm" data-testid="send-needs-sign-in">
+			<p class="mt-3 max-w-prose text-sm">
 				Sending to <code>{boundName}</code> needs you to be signed in to GitHub. Getting from it does
 				not.
 			</p>
 		{:else if readOnly}
 			<Alert role="status" class="mt-3">
-				<p data-testid="read-only-remote">
+				<p>
 					You can get changes from <code>{boundName}</code> into this Workspace, but you cannot send
 					to it: GitHub does not give this sign-in write access there. Nothing is wrong with your
 					work or your sign-in. If <code>{boundName}</code> is somebody else's, ask them for write access
@@ -153,14 +149,14 @@
 				</p>
 			</Alert>
 		{/if}
-		<p class="mt-3 max-w-prose text-sm opacity-70" data-testid="shared-remote-limit">
+		<p class="mt-3 max-w-prose text-sm opacity-70">
 			If somebody else works in <code>{boundName}</code> too, the two of you can work on different Projects
 			at the same time. What you cannot both do is align the same Map Image: whoever syncs second is asked
 			which of the two Alignments to keep.
 		</p>
 		<p class="mt-3 max-w-prose">
 			With Share Links on, your map answers at
-			<code data-testid="published-site-address">{siteAddress}</code>.
+			<code>{siteAddress}</code>.
 		</p>
 		{#if storage.github.signedIn && shareLinks !== null}
 			{#if pages?.enabled}
@@ -174,14 +170,10 @@
 					also lets other people open it.
 				</p>
 				{#if storage.github.pagesSetupByHand}
-					<p class="mt-2 max-w-prose" data-testid="pages-setup-by-hand">
+					<p class="mt-2 max-w-prose">
 						GitHub Pages is one setting you turn on yourself. Then turn Share Links on here.
 					</p>
-					<ExternalLink
-						class="btn mt-2 btn-sm"
-						href={pagesSettings}
-						data-testid="pages-settings-button"
-					>
+					<ExternalLink class="btn mt-2 btn-sm" href={pagesSettings}>
 						Open GitHub Pages settings
 					</ExternalLink>
 				{/if}
@@ -196,22 +188,17 @@
 			{/if}
 		{/if}
 		{#if pages && !pages.enabled}
-			<Alert role="status" text={pages.instruction} testid="pages-notice" class="mt-3">
+			<Alert role="status" text={pages.instruction} class="mt-3">
 				{#if pages.next === 'guided'}
 					<p>
-						<ExternalLink class="link" href={pages.settingsUrl} data-testid="pages-settings-link">
+						<ExternalLink class="link" href={pages.settingsUrl}>
 							Open Settings → Pages for {boundName}
 						</ExternalLink>
 						— set Source to “Deploy from a branch”, choose
-						<code data-testid="pages-branch">{pages.branch}</code> and
+						<code>{pages.branch}</code> and
 						<code>/ (root)</code>, and press Save.
 					</p>
-					<BusyButton
-						busy={task.working}
-						class="btn btn-sm"
-						data-testid="check-pages"
-						onclick={checkPages}
-					>
+					<BusyButton busy={task.working} class="btn btn-sm" onclick={checkPages}>
 						{task.working ? 'Asking GitHub…' : 'Check again'}
 					</BusyButton>
 				{/if}
@@ -219,69 +206,42 @@
 		{/if}
 		{#if shareLinks === true && storage.github.signedIn}
 			{#if withdrawing}
-				<Alert text={withdrawalWarning} testid="withdraw-warning" class="mt-3">
+				<Alert text={withdrawalWarning} class="mt-3">
 					<div class="flex flex-wrap gap-2">
-						<BusyButton
-							busy={task.working}
-							class="btn btn-sm btn-warning"
-							data-testid="withdraw-share-links-confirm"
-							onclick={withdrawPages}
-						>
+						<BusyButton busy={task.working} class="btn btn-sm btn-warning" onclick={withdrawPages}>
 							{task.working ? 'Asking GitHub…' : 'Withdraw Share Links'}
 						</BusyButton>
-						<button
-							class="btn btn-ghost btn-sm"
-							data-testid="withdraw-share-links-cancel"
-							onclick={() => (withdrawing = false)}
-						>
+						<button class="btn btn-ghost btn-sm" onclick={() => (withdrawing = false)}>
 							Keep them
 						</button>
 					</div>
 				</Alert>
 			{:else}
-				<button
-					class="btn mt-3 btn-ghost btn-sm"
-					data-testid="withdraw-share-links"
-					onclick={() => (withdrawing = true)}
-				>
+				<button class="btn mt-3 btn-ghost btn-sm" onclick={() => (withdrawing = true)}>
 					Withdraw Share Links…
 				</button>
 			{/if}
 		{/if}
-		<Alert role="status" text={withdrawalNotice} testid="withdrawal-notice" class="mt-3" />
+		<Alert role="status" text={withdrawalNotice} class="mt-3" />
 		<div class="mt-3 flex flex-wrap items-center gap-2">
-			<BusyButton
-				busy={storage.remote.status.checking}
-				class="btn btn-sm"
-				data-testid="check-remote-status"
-				onclick={check}
-			>
+			<BusyButton busy={storage.remote.status.checking} class="btn btn-sm" onclick={check}>
 				Check Remote Status
 			</BusyButton>
-			<button class="btn btn-sm" data-testid="change-repository" onclick={chooseAnother}>
-				Choose a different repository
-			</button>
-			<button
-				class="btn btn-sm"
-				data-testid="copy-published-site-address"
-				onclick={() => void copyAddress()}
-			>
-				Copy the address
-			</button>
+			<button class="btn btn-sm" onclick={chooseAnother}> Choose a different repository </button>
+			<button class="btn btn-sm" onclick={() => void copyAddress()}> Copy the address </button>
 			<BusyButton
 				busy={task.working}
 				class="btn btn-outline btn-sm btn-warning"
-				data-testid="unbind-remote"
 				onclick={disconnect}
 			>
 				Disconnect from {boundName}
 			</BusyButton>
-			<p aria-live="polite" class="text-sm opacity-70" data-testid="copied-address">
+			<p aria-live="polite" class="text-sm opacity-70">
 				{copied ? 'The address is on your clipboard.' : ''}
 			</p>
 		</div>
 	</section>
 {/if}
 
-<Alert role="status" text={notice} testid="workspace-remote-notice" class="mt-3" />
-<Alert text={task.problem} testid="workspace-remote-problem" class="mt-3" />
+<Alert role="status" text={notice} class="mt-3" />
+<Alert text={task.problem} class="mt-3" />

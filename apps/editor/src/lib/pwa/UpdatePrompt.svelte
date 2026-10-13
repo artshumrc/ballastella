@@ -10,13 +10,11 @@
 	class="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-end p-4"
 	aria-live="polite"
 	aria-atomic="true"
-	data-testid="update-region"
 >
 	{#if showing}
 		<section
 			class="pointer-events-auto card max-w-sm border border-base-300 bg-base-200 shadow-lg"
 			aria-labelledby={headingId}
-			data-testid="update-prompt"
 		>
 			<div class="card-body gap-2 p-4">
 				<h2 id={headingId} class="card-title text-base">A new version of Ballastella is ready</h2>
@@ -25,30 +23,24 @@
 					so you can take the new version whenever you are at a good stopping point.
 				</p>
 				{#if !app.online}
-					<p class="text-sm text-warning" data-testid="update-needs-network">
+					<p class="text-sm text-warning">
 						Taking it needs a connection, and there is none right now. Everything here keeps working
 						without one.
 					</p>
 				{/if}
 				{#if app.updateUnreachable}
-					<p class="text-sm text-warning" data-testid="update-unreachable">
+					<p class="text-sm text-warning">
 						Ballastella could not be reached just now, so nothing has changed and this version is
 						still running. Try again when you have a connection you can browse with.
 					</p>
 				{/if}
 				<div class="card-actions justify-end">
-					<button
-						type="button"
-						class="btn btn-sm"
-						data-testid="update-dismiss"
-						onclick={() => app.dismissUpdate()}
-					>
+					<button type="button" class="btn btn-sm" onclick={() => app.dismissUpdate()}>
 						Not now
 					</button>
 					<button
 						type="button"
 						class="btn btn-primary btn-sm"
-						data-testid="update-reload"
 						disabled={!app.online}
 						onclick={() => void app.applyUpdate()}
 					>

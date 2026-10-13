@@ -18,10 +18,6 @@ export function browserMetadataStorage(): MetadataStorage | null {
 		},
 		delete: async (key) => {
 			await run('readwrite', (store) => store.delete(key));
-		},
-		keys: async () =>
-			((await run('readonly', (store) => store.getAllKeys())) ?? []).filter(
-				(key): key is string => typeof key === 'string'
-			)
+		}
 	};
 }

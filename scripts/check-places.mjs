@@ -3,24 +3,12 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-import { pathToFileURL } from 'node:url';
 
+import { PLACE_SERVICE } from '../packages/core/src/places/service.ts';
 import { messageOf, repoRoot } from './fence.mjs';
 
 const serviceModule = 'packages/core/src/places/service.ts';
 const lookupModule = 'packages/core/src/places/lookup.ts';
-
-let PLACE_SERVICE;
-try {
-	({ PLACE_SERVICE } = await import(pathToFileURL(path.join(repoRoot, serviceModule)).href));
-} catch (error) {
-	fail(
-		`${serviceModule} could not be loaded, so there is no service to ask.`,
-		`${messageOf(error)}\n\n` +
-			'Mid-repoint, this is the file to look at. Node runs the TypeScript directly ' +
-			'(type-stripping, Node 22.18+), so a construct it cannot erase reads as a syntax error here.'
-	);
-}
 
 const QUERY = 'Springfield';
 const TIMEOUT_MS = 15_000;
@@ -50,17 +38,8 @@ function requiredFields() {
 
 const REQUIRED_FIELDS = requiredFields();
 
-let url;
-let host;
-try {
-	url = PLACE_SERVICE.searchUrl(QUERY);
-	host = new URL(url).host;
-} catch (error) {
-	fail(
-		`No address could be built out of \`PLACE_SERVICE.searchUrl\` in ${serviceModule}.`,
-		`${messageOf(error)}\n\n` + 'There is nothing to ask until `searchUrl` returns an absolute URL.'
-	);
-}
+const url = PLACE_SERVICE.searchUrl(QUERY);
+const { host } = new URL(url);
 
 console.log(`Asking ${host} about “${QUERY}” …\n  ${url}\n`);
 

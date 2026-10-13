@@ -3,8 +3,7 @@ import {
 	STATIC_HOSTING_LIMIT_BYTES,
 	crossesHostingLimit,
 	describeBytes,
-	workspaceSize,
-	type WorkspaceSize
+	workspaceSize
 } from '../project/workspace-size.js';
 import { encodeBase64, type Bytes, type ProjectStore } from '../store/project-store.js';
 import { JEKYLL_OFF_MARKER, carriesPublishedSite } from '../transfer/viewer-files.js';
@@ -69,38 +68,21 @@ export type RemoteSendPlan = {
 	readonly shareLinks: boolean;
 	readonly uploads: number;
 	readonly uploadBytes: number;
-	readonly workspace: WorkspaceSize;
 	readonly bytes: number;
 	readonly requestsRemaining: number | null;
 	readonly requestsResetAt: Date | null;
 	readonly warnings: readonly RemoteSendWarning[];
 };
 
-export class RemoteSendRefusedError extends Error {
-	override readonly name = 'RemoteSendRefusedError';
+export class RemoteSendError extends Error {
+	override readonly name: string = 'RemoteSendError';
 }
 
-export class RemoteSendFailedError extends Error {
-	override readonly name: string = 'RemoteSendFailedError';
-}
-
-export class RemoteSendCredentialError extends RemoteSendFailedError {
+export class RemoteSendCredentialError extends RemoteSendError {
 	override readonly name = 'RemoteSendCredentialError';
 }
 
 type RemoteSendPhase = 'blobs' | 'tree' | 'commit' | 'ref';
-
-export class RemoteSendRateLimitedError extends RemoteSendFailedError {
-	override readonly name = 'RemoteSendRateLimitedError';
-	constructor(
-		readonly phase: RemoteSendPhase,
-		readonly filesSent: number,
-		readonly totalFiles: number,
-		readonly resetAt: Date | null
-	) {
-		super(rateLimitMessage(phase, filesSent, totalFiles, resetAt));
-	}
-}
 
 type RemoteSendOptions = {
 	readonly token: string;
@@ -162,14 +144,14 @@ async function failureFrom(
 	phase: RemoteSendPhase,
 	sent: number,
 	total: number
-): Promise<RemoteSendFailedError> {
+): Promise<RemoteSendError> {
 	if (response.status === 401) {
 		return new RemoteSendCredentialError(expiredCredentialMessage(api.remote, phase, sent, total));
 	}
 	if (response.status === 403 && api.budget.remaining === 0) {
-		return new RemoteSendRateLimitedError(phase, sent, total, api.budget.resetAt);
+		return new RemoteSendError(rateLimitMessage(phase, sent, total, api.budget.resetAt));
 	}
-	return new RemoteSendFailedError(
+	return new RemoteSendError(
 		`GitHub refused this send: ${await problemOf(response)}. ` +
 			`${describeProgress(phase, sent, total)}. Nothing on your Published Site has changed — a ` +
 			`send is only visible once all of it has arrived.`
@@ -179,7 +161,7 @@ async function failureFrom(
 async function shaOf(response: Response): Promise<string> {
 	const body = (await response.json()) as { sha?: unknown };
 	if (typeof body.sha !== 'string') {
-		throw new RemoteSendFailedError(
+		throw new RemoteSendError(
 			'GitHub accepted an object without naming it, so this send cannot be completed. ' +
 				'Nothing on your Published Site has changed.'
 		);
@@ -193,11 +175,11 @@ async function assertPushable(
 	sending: boolean
 ): Promise<void> {
 	const response = await api.call('');
-	if (response.status === 404) throw new RemoteSendRefusedError(noRepositoryMessage(remote));
+	if (response.status === 404) throw new RemoteSendError(noRepositoryMessage(remote));
 	if (!response.ok) throw await failureFrom(response, api, 'blobs', 0, 0);
 	if (!sending) return;
 	const body = (await response.json().catch(() => ({}))) as { permissions?: { push?: unknown } };
-	if (body.permissions?.push !== true) throw new RemoteSendRefusedError(readOnlyMessage(remote));
+	if (body.permissions?.push !== true) throw new RemoteSendError(readOnlyMessage(remote));
 }
 
 async function readHead(api: RemoteApi, remote: RemoteRepository): Promise<string | null> {
@@ -227,7 +209,7 @@ async function seedEmptyRepository(
 	const body = (await response.json()) as { commit?: { sha?: unknown } };
 	const sha = body.commit?.sha;
 	if (typeof sha !== 'string' || sha === '') {
-		throw new RemoteSendRefusedError(
+		throw new RemoteSendError(
 			`GitHub opened ${describeRemote(remote)} but did not say which commit it made, ` +
 				`so this send has nothing to build on. Try sending again.`
 		);
@@ -246,7 +228,7 @@ async function readRemoteTree(
 	const { entries, truncated } = parseTree(await response.json());
 	if (truncated) {
 		const files = entries.filter((entry) => entry.type === 'blob').length;
-		throw new RemoteSendRefusedError(truncatedMessage(files, remote));
+		throw new RemoteSendError(truncatedMessage(files, remote));
 	}
 
 	return entries
@@ -278,7 +260,7 @@ export async function planRemoteSend(
 	const api = createRemoteApi(options, { remaining: null, resetAt: null });
 	const workspace = await workspaceSize(store);
 	if (workspace.files > MAX_SENT_FILES) {
-		throw new RemoteSendRefusedError(tooManyFilesMessage(workspace.files));
+		throw new RemoteSendError(tooManyFilesMessage(workspace.files));
 	}
 
 	await assertPushable(api, options.remote, options.sending !== false);
@@ -376,7 +358,6 @@ export async function planRemoteSend(
 		overwriteSource: settled.toOverwrite.advances,
 		uploads,
 		uploadBytes,
-		workspace,
 		bytes: workspace.bytes + preservedBytes + pendingBytes,
 		requestsRemaining: api.budget.remaining,
 		requestsResetAt: api.budget.resetAt,
@@ -398,7 +379,7 @@ export async function sendToRemote(
 		const consented = new Set(options.overwrite);
 		const unseen = plan.overwrites.filter((path) => !consented.has(path));
 		if (unseen.length > 0) {
-			throw new RemoteSendRefusedError(movedSinceAgreedMessage(remote, unseen));
+			throw new RemoteSendError(movedSinceAgreedMessage(remote, unseen));
 		}
 	}
 	const removed = overwriting ? plan.overwrites : plan.removed;

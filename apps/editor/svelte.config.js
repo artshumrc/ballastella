@@ -1,7 +1,5 @@
 import adapter from '@sveltejs/adapter-static';
 
-const deploying = process.env.BALLASTELLA_DEPLOY === '1';
-
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
 	compilerOptions: {
@@ -16,8 +14,7 @@ const config = {
 			}
 		},
 		serviceWorker: { register: false },
-		paths: { relative: true },
-		...(deploying ? { files: { routes: '.deploy/routes', assets: '.deploy/static' } } : undefined)
+		paths: { relative: true }
 	}
 };
 

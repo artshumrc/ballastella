@@ -69,11 +69,7 @@ export async function readRemoteSharing(options: RemoteSharingOptions): Promise<
 }
 
 export type OutboundDeletionPreview = {
-	readonly remote: RemoteReference;
-	readonly projects: readonly string[];
-	readonly mapImages: readonly string[];
 	readonly paths: readonly string[];
-	readonly remaining: readonly string[];
 	readonly message: string;
 };
 
@@ -119,11 +115,7 @@ export function describeOutboundRemovals(options: {
 
 	const remaining = paths.filter((path) => !accounted.has(path));
 	return {
-		remote: options.remote,
-		projects,
-		mapImages,
 		paths,
-		remaining,
 		message: removalMessage(options.remote, options.sharing, projects, mapImages, remaining, paths)
 	};
 }

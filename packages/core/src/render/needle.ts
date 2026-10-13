@@ -1,6 +1,6 @@
 export const NEEDLE_GRID = 24;
-export const NEEDLE_HEAD = { cx: 12, cy: 8.25, r: 6.5 } as const;
-export const NEEDLE_SHAFT = { width: 3.6, top: 12 } as const;
+const NEEDLE_HEAD = { cx: 12, cy: 8.25, r: 6.5 } as const;
+const NEEDLE_SHAFT = { width: 3.6, top: 12 } as const;
 const NEEDLE_PIXELS = 34;
 
 export const NEEDLE_HEAD_PATH = ((): string => {

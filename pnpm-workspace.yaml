@@ -2,261 +2,43 @@ packages:
   - packages/*
   - apps/*
 
-# ADR-0019: shared dependency versions live here, not in individual manifests.
-# This is also how ADR-0010's exact-pinning requirement for `@allmaps/*` will be
-# expressed once for both apps: every `@allmaps/*` entry is an EXACT version with
-# no range specifier, because all of them are pre-1.0 and a bump is a migration
-# event. Nothing else here is pinned exactly.
 catalog:
-  # Svelte and SvelteKit
   '@sveltejs/adapter-static': ^3.0.10
   '@sveltejs/kit': ^2.70.2
   '@sveltejs/vite-plugin-svelte': ^7.2.0
   svelte: ^5.56.8
   svelte-check: ^4.7.4
-
-  # Build and test
   vite: ^8.2.0
   vitest: ^4.1.10
 
-  # Vitest browser mode, for the ProjectStore adapters that need a real browser: there is no
-  # OPFS in Node , and no File System Access either. Pinned to the same
-  # minor as vitest, which @vitest/browser-playwright peers on exactly.
-  '@vitest/browser-playwright': ^4.1.10
-  playwright: ^1.62.1
-
-  # The DOM `apps/editor`'s component project renders into, in Node (Seam 1c).
-  #
-  # **Why a DOM implementation and not a browser.** Until this app had a DOM at all, every assertion
-  # about a *rendered* row, dialog, focus order or `aria-live` announcement had nowhere to go but the
-  # Playwright suite at roughly four seconds each — which is the whole reason this repository had 675
-  # browser tests. The first cut of the seam used vitest's browser mode; a component rendered against
-  # props touches no OPFS, no WebGL and no service worker, so the Chromium process was paying for
-  # nothing. This replaces it.
-  #
-  # **Why this is not a UI dependency under ADR-0016.** That ADR bans a headless component library
-  # beside daisyUI — a thing that owns focus, keyboard handling and ARIA in the shipped product.
-  # Neither of these ships in anything: both are `devDependencies` of one workspace package, and
-  # rendering is Svelte's own `mount`, with no component-testing library between the test and the
-  # component.
-  #
-  # `happy-dom` over `jsdom` on speed; the divergence probes that decided it are recorded in
-  # `apps/editor/vitest.config.ts`, which is also where anything this implementation gets wrong is
-  # written down.
-  happy-dom: ^20.0.0
-
-  # The DOM matchers that came free with browser mode and do not come free in Node —
-  # `toBeInTheDocument`, `toHaveTextContent`, `toHaveFocus`, `toHaveAccessibleName`. Assertions
-  # about a rendered element, not a renderer: nothing here mounts a component.
-  #
-  # ⚠ `toHaveAccessibleName` is `dom-accessibility-api`'s **computation** of what a real
-  # accessibility tree would yield, not an accessibility tree. Good enough for "this field is named
-  # *Name of Layer 1 of 2*"; not good enough to be the only place an accessibility claim is
-  # asserted, which is why the keyboard-and-announcement coverage in `e2e/` is thinned and not
-  # emptied.
-  '@testing-library/jest-dom': ^6.9.0
-
-  # IIIF. Exact, no range specifier: pre-1.0, and a bump is a migration event.
-  # `@allmaps/types` is type-only. It is listed here because `@allmaps/iiif-parser`
-  # re-exports `TileZoomLevel` and `ImageRequest` from it while declaring it only as a
-  # devDependency, so without it those types silently degrade to `any` under
-  # `skipLibCheck` — which is the opposite of what pinning these packages is for.
-  '@allmaps/iiif-parser': 1.0.0-beta.48
-  '@allmaps/types': 1.0.0-beta.23
-
-  # `@allmaps/id` mints the id a locally ingested image is stored under.
-  # `generateRandomId()` for local files; `generateId(uri)` is for remote resources.
-  '@allmaps/id': 1.0.0-beta.38
-
-  # The Alignment's file format and its transformation vocabulary.
-  #
-  # `@allmaps/annotation` reads and writes the IIIF Georeference Annotation an Alignment
-  # serialises to. `@allmaps/transform` is here for two things. The first is a pair of named
-  # functions: `transformationTypeToTypeAndOrder` and its inverse are the only correct
-  # translation between the canonical Allmaps type name (`polynomial1`) and the `type` +
-  # `options.order` pair the annotation actually carries — see `georeference-annotation.ts`,
-  # which explains why writing the literal string loses it.
-  #
-  # The second is the **solver**, in `core`, for the fold warning. ADR-0013 makes that
-  # warning continuous and independent of the overlay, and a warning read out of a WebGL layer's
-  # triangulation exists only while a layer does, only in a browser, and only after the style has
-  # loaded — which is not when a student placing their fourth point needs it. So `distortion.ts`
-  # constructs a `GcpTransformer` directly. The renderer reaches the same solver for itself,
-  # through `@allmaps/maplibre`; this is a second caller of one library, not a second solver.
-  #
-  # Both exact, no range specifier, for the reason at the top of this block: these two decide
-  # whether an Alignment written today still means the same thing after a beta bump, which is
-  # the migration event ADR-0010 names and the Alignment fixture round-trip guards.
+  # Exact: pre-1.0, and a bump is a migration event (ADR-0010).
   '@allmaps/annotation': 1.0.0-beta.37
-  '@allmaps/transform': 1.0.0-beta.52
-
-  # The Allmaps community alignment lookup (ADR-0015): `fetchAnnotationsFromApi`
-  # asks `annotations.allmaps.org` whether anyone has already georeferenced the resource the
-  # user is adding. Exact for the reason at the top of this block, and because the *shape* of
-  # what that API returns is what `@allmaps/annotation` then has to read.
-  #
-  # It reaches the network through the page's own `fetch` and takes no injection point, so the
-  # ADR-0015 "off means no request" rule is enforced by not calling it — see
-  # `packages/core/src/remote-iiif/community-alignments.ts`, which names the seam, and
-  # `EditorSession.fetchCommunityAnnotations`, which is the only call site.
-  #
-  # A dependency of `apps/editor` and **not** of `@ballastella/core`: core names the seam and the
-  # app supplies the implementation, the same shape ADR-0011 uses throughout. It pulls
-  # `lodash-es`, `@turf/rewind`, and `svg-parser` behind it, and ADR-0019 is explicit that
-  # tree-shaking is not a boundary — every published site ships the viewer bundle, and a reader
-  # never asks Allmaps anything.
+  '@allmaps/id': 1.0.0-beta.38
+  '@allmaps/iiif-parser': 1.0.0-beta.48
+  '@allmaps/maplibre': 1.0.0-beta.43
   '@allmaps/stdlib': 1.0.0-beta.41
-
-  # triiiceratops: unwarped viewing — a Map Image read as a document (ADR-0018).
-  # Manifest and Collection browsing and canvas selection are **not** its: they are the editor's own
-  # list, over `@allmaps/iiif-parser`, in `AddRemoteMap.svelte`.
-  # Imported from its `./svelte` export as an ordinary Svelte component,
-  # never as the web component — the OpenSeadragon `TileSource` ADR-0011 requires is natural as
-  # a prop and awkward as an attribute.
-  #
-  # Exact, no range specifier, for the same reason as `@allmaps/*`: it is pre-1.0, we maintain
-  # it, and it carries `manifesto.js` — which is the **only** IIIF parser in the
-  # viewer's bundle rather than the second one in a shared bundle, because the editor took
-  # `@allmaps/iiif-parser` with it when it dropped this dependency. A release that changed how a
-  # canvas's image service URI is reported would still move ADR-0018's boundary silently.
-  #
-  # **`apps/viewer` alone.** It was both apps once; the editor's unwarped
-  # view is deleted and the dependency went with it, so a change to this pin can now only reach a
-  # Published Site. The Reader's half stays: a Map Image viewed on its own,
-  # unwarped, read as a document.
-  #
-  # The editor's copy was removed because it could only ever serve *referenced* maps. A locally
-  # ingested pyramid has no URL, and triiiceratops 1.0.0-rc.35 offers no way to hand OpenSeadragon a
-  # `TileSource` — so the affordance appeared on a library's map and not on a file's, for a reason no
-  # user could infer, while the alignment view deep-zooms both. On a Published Site the
-  # pyramid *does* have a URL: it is static files beside `index.html`, so the viewer's component reads
-  # it over HTTP with nothing injected.
+  '@allmaps/transform': 1.0.0-beta.52
+  '@allmaps/types': 1.0.0-beta.23
   triiiceratops: 1.0.0-rc.35
 
-  # `@allmaps/maplibre` is the ADR-0011 injection point for warped rendering: `fetchFn` on
-  # `WarpedMapLayer` is how a locally stored pyramid reaches it. Used in
-  # anger by the align screen. It depends on `maplibre-gl` ^5, which is the range the catalog holds —
-  # two MapLibre copies in one page is a broken map rather than a warning.
-  #
-  # A dependency of `@ballastella/core`, not of either app: both draw the same warped
-  # Map Images, and `core/src/render/` is where that stopped being two copies of the same rules.
-  '@allmaps/maplibre': 1.0.0-beta.43
-
-  # UI (ADR-0016: daisyUI is the only UI dependency)
   '@tailwindcss/vite': ^4.3.3
   daisyui: ^5.7.16
   tailwindcss: ^4.3.3
-
-  # Icons, and they are not a second UI library. ADR-0016 bans a headless *component* library
-  # beside daisyUI — a thing that owns focus, keyboard handling and ARIA. `@lucide/svelte` owns
-  # none of that: each icon is a Svelte component rendering one `<svg>`, imported one at a time
-  # (`@lucide/svelte/icons/map`) so only the glyphs used are bundled. ISC, permissive, no
-  # compiled artefact — nothing THIRD-PARTY-NOTICES needs to record.
-  #
-  # A glyph is never alone with meaning: a kind icon sits beside the words
-  # "Map Image", and an icon-only button keeps a visible or `sr-only` label. An icon that
-  # would need a tooltip to be understood is the wrong icon.
-  #
-  # `apps/editor` and `packages/ui`. The shared package took it when the Layer card moved there:
-  # the card's kind glyph, chevron, drag handle, arrows and trash are the component, and a card
-  # that had to be handed its own icons would be one both apps configure rather than render.
-  #
-  # ⚠ **The viewer now reaches this through `@ballastella/ui`, and that is a real widening of its
-  # graph.** ADR-0019 makes the viewer's leanness a dependency-graph property rather than a
-  # tree-shaking hope, and this is the one dependency of the shared package that a published site
-  # does not need until it renders the shared card. What holds it is the measurement ADR-0034
-  # requires of every move into that package — not the
-  # bundler's cleverness.
   '@lucide/svelte': ^0.552.0
 
-  # TypeScript. Held at ^6 rather than ^7: svelte-check and @sveltejs/kit peer on
-  # `^5 || ^6`, and typescript-eslint on `<6.1.0`. Raise when they catch up.
-  # `@typescript/native` is TypeScript 7 under the alias `svelte-check --tsgo-experimental-api`
-  # resolves. Plain `--tsgo` cannot type `.svelte` components imported from `@ballastella/ui`.
+  # svelte-check, @sveltejs/kit and typescript-eslint peer on <7.
   typescript: ~6.0.3
   '@typescript/native': npm:typescript@^7.0.2
 
-  # Map stack (ADR-0005). Both panes are MapLibre GL maps.
-  #
-  # maplibre-gl is held at ^5 rather than ^6, for two reasons that both matter later.
-  # `@allmaps/maplibre` and `@allmaps/basemap` peer on `^5`, and two MapLibre copies in one
-  # page is not a version warning but a broken map — the align screen needs those packages. And v6
-  # moved its worker into a sibling file whose URL it computes from `import.meta.url` at
-  # runtime, which no bundler can see; v5 inlines the worker and needs no `setWorkerUrl`
-  # plumbing. Raise it when `@allmaps/*` does, which ADR-0010 makes a migration event anyway.
-  #
-  # `@maplibre/maplibre-gl-style-spec` is here rather than left to maplibre-gl's own tree
-  # because `@ballastella/core` returns a `StyleSpecification` across the package boundary,
-  # and two resolutions of that type is how a skew becomes a type error in an app that
-  # changed nothing. Keep it on the major maplibre-gl depends on.
+  # Held at ^5: @allmaps/maplibre peers on it, and two MapLibre copies break the map.
+  maplibre-gl: ^5.24.0
   '@maplibre/maplibre-gl-style-spec': ^24.8.1
   '@protomaps/basemaps': ^5.7.2
-  maplibre-gl: ^5.24.0
+  maplibre-contour: ^0.1.0
   pmtiles: ^4.4.1
 
-  # Contour lines for the topographic Base Map, computed in a worker from the same DEM tiles the
-  # hillshade reads. It is here rather than left out because the alternative is a second tileset:
-  # nobody publishes keyless global contour vectors, and rasterised contours cannot be recoloured
-  # per flavor. Registers its own MapLibre protocols, so like `pmtiles` it is imported only from
-  # `@ballastella/core/render` and never from the Node-safe barrel.
-  maplibre-contour: ^0.1.0
-
-  # NOTE: `terra-draw` is deliberately **not** here, and it has been declined three times over —
-  # for the Control Point pairing, for the Resource Mask, and for Annotation drawing. ADR-0005 says
-  # all drawing goes through it, so the ADR and the code disagree; that is an open question for a
-  # human rather than something decided here. The reasons are in `apps/editor/src/lib/annotations/drawing.svelte.ts`.
-
-  # The Annotation `description` rendering pipeline (ADR-0009): `marked` parses the Markdown,
-  # DOMPurify sanitises the HTML it produced, and the order is not negotiable — sanitising before
-  # parsing is a known bypass shape, because a parser downstream of the sanitiser can reconstruct
-  # markup out of text the sanitiser already cleared as inert.
-  #
-  # Both are direct dependencies of `@ballastella/core` **and of both apps**. Core is where the one
-  # function that owns both stages lives, so that the order cannot be reversed by a later edit; the
-  # apps declare them because ADR-0018 is explicit that `dompurify` arriving in triiiceratops' tree
-  # explains why it costs nothing extra to install and is *not* permission to import it undeclared —
-  # pnpm's isolated `node_modules` exists to prevent exactly that, and a transitive dependency can be
-  # dropped or majored by its parent without warning.
-  #
-  # `marked` over `markdown-it` and `remark` on bundle size, because the renderer ships in
-  # `apps/viewer` too and ADR-0019 requires that build to stay lean. The parser is not the security
-  # boundary — DOMPurify is.
   dompurify: ^3.4.13
   marked: ^18.0.9
-
-  # Workspace backup and restore as a tar (ADR-0024). Zero-dependency, Web Streams,
-  # USTAR with PAX extensions — and every one of those claims is *measured* rather than quoted,
-  # in `packages/core/src/transfer/tar-format.test.ts`, because ADR-0024 justifies the whole
-  # move off zip on them. The numbers that test pins, against this exact version:
-  #
-  # - It streams, and the evidence is **stream progress rather than a memory figure**. Holding
-  #   one entry's body unread stalls the producer after **9.00 MiB** of a 64 MiB entry, so the
-  #   decoder does not buffer whole entries; an unread packer sink stalls its writer after
-  #   **~7.94 MiB**; and across a whole archive the producer never runs more than ~9 MiB ahead
-  #   of a slow consumer, whatever the archive's size. That is the property a zip cannot have at
-  #   all, since a zip is unreadable without the central directory at its end.
-  #
-  #   ⚠ **An earlier version of this comment claimed "2.80 MiB of peak heap growth" across a
-  #   512 MiB round trip. That figure measured nothing** and should not be quoted: a
-  #   `Uint8Array`'s payload is external memory and never appears in `heapUsed`, so the same
-  #   assertion passed for a consumer holding the entire archive (heapUsed +5.24 MiB) as for one
-  #   holding none of it (+3.17 MiB). `tar-format.test.ts` records what was tried instead and
-  #   why the assertions are now counted in bytes moved rather than bytes collected.
-  # - Paths past tar's 100-byte `name` field round-trip exactly, by USTAR `prefix` up to 256
-  #   bytes and by a PAX `path` record beyond it — including Devanagari, CJK, Arabic, and
-  #   emoji, which a Workspace name can be. Custom PAX records round-trip too,
-  #   through both readers, which is what carries a folder Workspace's real name.
-  # - A truncated archive **throws** rather than yielding a short one, which is the exact
-  #   failure the zip path made silent and the reason this dependency exists.
-  #
-  # **Both transfer artefacts are tars** — a whole-Workspace backup and a
-  # one-Project handoff bundle (ADR-0024) — so the zip library is gone from the tree entirely.
-  # The Project-level path had its own reason to leave: the entry ceiling was reachable by an
-  # ordinary Project with two large archival scans, and the refusal that kept a silently short
-  # archive from shipping therefore fired on the path a student hands their work in by.
-  #
-  # Also a devDependency of the repository root: the Playwright suite builds the fixture tars it
-  # feeds to the file input and reads back the ones the app downloads.
   modern-tar: ^0.8.2
 
 patchedDependencies:

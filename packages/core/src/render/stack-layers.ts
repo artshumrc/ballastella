@@ -58,14 +58,15 @@ export type DrawnOutcome =
 
 export interface StackRender {
 	readonly outcomes: Readonly<Record<string, DrawnOutcome>>;
+	readonly warped: Readonly<Record<string, WarpedMapLayer>>;
 	setOpacity(layerId: string, opacity: number): void;
 	setAnnotations(layerId: string, collection: AnnotationCollection): void;
 	setSelectedAnnotation(annotationId: string | null): void;
 	whenTilesSettled(): Promise<void>;
-	destroy(options?: { mapIsGone?: boolean }): void;
+	destroy(): void;
 }
 
-export const stackLayerId = (layerId: string, part = ''): string =>
+const stackLayerId = (layerId: string, part = ''): string =>
 	`ballastella-layer-${layerId}${part === '' ? '' : `-${part}`}`;
 
 // Re-run on every build: a theme change's `setStyle` discards every registered image.
@@ -135,115 +136,105 @@ const IS_LINE = ['in', ['geometry-type'], ['literal', ['LineString', 'Polygon']]
 function annotationLayers(
 	layerId: string,
 	present: Contents
-): { id: string; spec: Record<string, unknown> }[] {
+): ({ id: string } & Record<string, unknown>)[] {
 	const source = stackLayerId(layerId, 'source');
 	const strokeWidth = ['to-number', ['get', 'stroke-width']];
 
 	const selectionHalo = {
 		id: stackLayerId(layerId, 'selected'),
-		spec: {
-			type: 'line',
-			source,
-			filter: IS_LINE,
-			layout: { 'line-cap': 'round', 'line-join': 'round' },
-			paint: {
-				'line-color': ['get', 'stroke'],
-				'line-width': ['+', strokeWidth, SELECTED_HALO_WIDTH],
-				'line-opacity': selected(SELECTED_HALO_OPACITY, 0)
-			}
+		type: 'line',
+		source,
+		filter: IS_LINE,
+		layout: { 'line-cap': 'round', 'line-join': 'round' },
+		paint: {
+			'line-color': ['get', 'stroke'],
+			'line-width': ['+', strokeWidth, SELECTED_HALO_WIDTH],
+			'line-opacity': selected(SELECTED_HALO_OPACITY, 0)
 		}
 	};
 	const lineOf = (style: LineStyle) => ({
 		id: stackLayerId(layerId, `line-${style}`),
-		spec: {
-			type: 'line',
-			source,
-			filter: ['all', IS_LINE, ['==', ['get', LINE_STYLE_PROPERTY], style]],
-			paint: {
-				'line-color': ['get', 'stroke'],
-				'line-opacity': ['to-number', ['get', 'stroke-opacity']],
-				'line-width': strokeWidth,
-				...(style === 'solid'
-					? {}
-					: {
-							// MapLibre will not evaluate `line-dasharray` per feature, hence a layer per pattern.
-							'line-dasharray': mapLibreDashArray(
-								style === 'dashed' ? DASHED_DASHARRAY : DOTTED_DASHARRAY
-							)
-						})
-			}
+		type: 'line',
+		source,
+		filter: ['all', IS_LINE, ['==', ['get', LINE_STYLE_PROPERTY], style]],
+		paint: {
+			'line-color': ['get', 'stroke'],
+			'line-opacity': ['to-number', ['get', 'stroke-opacity']],
+			'line-width': strokeWidth,
+			...(style === 'solid'
+				? {}
+				: {
+						// MapLibre will not evaluate `line-dasharray` per feature, hence a layer per pattern.
+						'line-dasharray': mapLibreDashArray(
+							style === 'dashed' ? DASHED_DASHARRAY : DOTTED_DASHARRAY
+						)
+					})
 		}
 	});
 
 	const fill = {
 		id: stackLayerId(layerId, 'fill'),
-		spec: {
-			type: 'fill',
-			source,
-			filter: ['==', ['geometry-type'], 'Polygon'],
-			paint: {
-				'fill-color': ['get', 'fill'],
-				'fill-opacity': ['to-number', ['get', 'fill-opacity']]
-			}
+		type: 'fill',
+		source,
+		filter: ['==', ['geometry-type'], 'Polygon'],
+		paint: {
+			'fill-color': ['get', 'fill'],
+			'fill-opacity': ['to-number', ['get', 'fill-opacity']]
 		}
 	};
 
 	const point = {
 		id: stackLayerId(layerId, 'point'),
-		spec: {
-			type: 'symbol',
-			source,
-			// `null != 'label'` is true, so a Pin without `marker-symbol` passes.
-			filter: [
-				'all',
-				['==', ['geometry-type'], 'Point'],
-				['!=', ['get', 'marker-symbol'], LABEL_MARKER_SYMBOL]
-			],
-			layout: {
-				'icon-image': PIN_IMAGE_ID,
-				'icon-anchor': 'bottom',
-				'icon-allow-overlap': true,
-				'icon-ignore-placement': true,
-				'icon-size': bySize(PIN_ICON_SIZE)
-			},
-			paint: {
-				'icon-color': ['get', 'marker-color'],
-				'icon-halo-color': PIN_HALO_COLOR,
-				'icon-halo-width': selected(SELECTED_HALO, PIN_HALO)
-			}
+		type: 'symbol',
+		source,
+		// `null != 'label'` is true, so a Pin without `marker-symbol` passes.
+		filter: [
+			'all',
+			['==', ['geometry-type'], 'Point'],
+			['!=', ['get', 'marker-symbol'], LABEL_MARKER_SYMBOL]
+		],
+		layout: {
+			'icon-image': PIN_IMAGE_ID,
+			'icon-anchor': 'bottom',
+			'icon-allow-overlap': true,
+			'icon-ignore-placement': true,
+			'icon-size': bySize(PIN_ICON_SIZE)
+		},
+		paint: {
+			'icon-color': ['get', 'marker-color'],
+			'icon-halo-color': PIN_HALO_COLOR,
+			'icon-halo-width': selected(SELECTED_HALO, PIN_HALO)
 		}
 	};
 
 	const label = {
 		id: stackLayerId(layerId, 'label'),
-		spec: {
-			type: 'symbol',
-			source,
-			filter: [
-				'all',
-				['==', ['geometry-type'], 'Point'],
-				['==', ['get', 'marker-symbol'], LABEL_MARKER_SYMBOL]
-			],
-			layout: {
-				'text-field': ['get', 'title'],
-				'text-font': ['Noto Sans Regular'],
-				'text-size': bySize(LABEL_TEXT_SIZE),
-				// MapLibre skips a symbol only with neither text nor icon, so an empty title gets no chip.
-				'icon-image': ['case', ['==', TITLE_WITHOUT_WHITESPACE, ''], '', LABEL_CHIP_IMAGE_ID],
-				'icon-text-fit': 'both',
-				'icon-text-fit-padding': [...LABEL_CHIP_PADDING],
-				'text-allow-overlap': true,
-				'icon-allow-overlap': true,
-				'text-ignore-placement': true,
-				'icon-ignore-placement': true
-			},
-			paint: {
-				'text-color': ['get', 'marker-color'],
-				'icon-color': ['get', 'fill'],
-				'icon-opacity': ['to-number', ['get', 'fill-opacity']],
-				'icon-halo-color': ['get', 'stroke'],
-				'icon-halo-width': selected(SELECTED_HALO, 0)
-			}
+		type: 'symbol',
+		source,
+		filter: [
+			'all',
+			['==', ['geometry-type'], 'Point'],
+			['==', ['get', 'marker-symbol'], LABEL_MARKER_SYMBOL]
+		],
+		layout: {
+			'text-field': ['get', 'title'],
+			'text-font': ['Noto Sans Regular'],
+			'text-size': bySize(LABEL_TEXT_SIZE),
+			// MapLibre skips a symbol only with neither text nor icon, so an empty title gets no chip.
+			'icon-image': ['case', ['==', TITLE_WITHOUT_WHITESPACE, ''], '', LABEL_CHIP_IMAGE_ID],
+			'icon-text-fit': 'both',
+			'icon-text-fit-padding': [...LABEL_CHIP_PADDING],
+			'text-allow-overlap': true,
+			'icon-allow-overlap': true,
+			'text-ignore-placement': true,
+			'icon-ignore-placement': true
+		},
+		paint: {
+			'text-color': ['get', 'marker-color'],
+			'icon-color': ['get', 'fill'],
+			'icon-opacity': ['to-number', ['get', 'fill-opacity']],
+			'icon-halo-color': ['get', 'stroke'],
+			'icon-halo-width': selected(SELECTED_HALO, 0)
 		}
 	};
 
@@ -293,21 +284,10 @@ export const annotationLayerIds = (layerId: string): string[] => [
 	stackLayerId(layerId, 'label')
 ];
 
-export type DrawnStackObjects = {
-	readonly map: MapLibreMap;
-	readonly warped: Readonly<Record<string, WarpedMapLayer>>;
-};
-
-export type StackBuiltListener = (
-	map: DrawnStackObjects['map'],
-	warped: DrawnStackObjects['warped']
-) => (() => void) | void;
-
 export function drawLayerStack(options: {
 	map: MapLibreMap;
 	layers: readonly DrawnLayer[];
 	fetchTile: FetchFn;
-	onBuilt?: StackBuiltListener;
 }): StackRender {
 	const { map, layers, fetchTile } = options;
 	const outcomes: Record<string, DrawnOutcome> = {};
@@ -346,9 +326,9 @@ export function drawLayerStack(options: {
 		if (contents.hasPoint && !ensurePinImage(map)) contents.hasPoint = false;
 		if (contents.hasLabel && !hasGlyphs) contents.hasLabel = false;
 		if (contents.hasLabel) ensureLabelChipImage(map);
-		for (const { id, spec } of annotationLayers(layerId, contents)) {
-			map.addLayer({ id, ...spec } as never);
-			added.push(id);
+		for (const spec of annotationLayers(layerId, contents)) {
+			map.addLayer(spec as never);
+			added.push(spec.id);
 		}
 		outcomes[layerId] = { status: 'drawn' };
 	}
@@ -363,10 +343,9 @@ export function drawLayerStack(options: {
 		}
 	};
 
-	const unexpose = options.onBuilt?.(map, warped) ?? (() => undefined);
-
 	return {
 		outcomes,
+		warped,
 		setOpacity(layerId, opacity) {
 			warped[layerId]?.setOpacity(opacity);
 		},
@@ -384,9 +363,7 @@ export function drawLayerStack(options: {
 		async whenTilesSettled() {
 			await Promise.all(Object.values(warped).map((layer) => settleWarpedTiles(map, layer)));
 		},
-		destroy({ mapIsGone = false } = {}) {
-			unexpose();
-			if (mapIsGone) return;
+		destroy() {
 			for (const id of added.toReversed()) if (map.getLayer(id)) map.removeLayer(id);
 			for (const id of sources) if (map.getSource(id)) map.removeSource(id);
 		}

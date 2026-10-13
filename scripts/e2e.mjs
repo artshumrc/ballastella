@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import process from 'node:process';
 
 import { cleanPorts } from './dev-clean.mjs';
-import { editorPort, viewerPort } from './e2e-port.mjs';
+import { editorPort } from './e2e-port.mjs';
 
 const run = (command, args) =>
 	new Promise((resolve) => {
@@ -10,9 +10,9 @@ const run = (command, args) =>
 		child.on('close', (code) => resolve(code ?? 1));
 	});
 
-console.log(`e2e: editor ${editorPort}, viewer ${viewerPort}`);
-if (process.env.BALLASTELLA_E2E_PORT) console.log('e2e: ports overridden by BALLASTELLA_E2E_PORT');
-const held = await cleanPorts([editorPort, viewerPort]);
+console.log(`e2e: editor ${editorPort}`);
+if (process.env.BALLASTELLA_E2E_PORT) console.log('e2e: port overridden by BALLASTELLA_E2E_PORT');
+const held = await cleanPorts([editorPort]);
 if (held.length > 0) {
 	console.error(
 		`e2e: ${held.join(' and ')} still held, so the suite would test whatever is serving there.\n` +
@@ -23,11 +23,5 @@ if (held.length > 0) {
 
 const install = await run('pnpm', ['exec', 'playwright', 'install', 'chromium']);
 if (install !== 0) process.exit(install);
-const forwarded = process.argv.slice(2).filter((argument) => argument !== '--profile');
-if (forwarded.length !== process.argv.length - 2) {
-	process.env.BALLASTELLA_E2E_PROFILE = '1';
-	process.env.BALLASTELLA_E2E_PROFILE_COMMAND = ['pnpm test:e2e --profile', ...forwarded].join(' ');
-	console.log('e2e: profiling worker-seconds per test; the retry budget is unaffected');
-}
 
-process.exit(await run('pnpm', ['exec', 'playwright', 'test', ...forwarded]));
+process.exit(await run('pnpm', ['exec', 'playwright', 'test', ...process.argv.slice(2)]));

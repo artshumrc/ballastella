@@ -1,14 +1,8 @@
 <script lang="ts">
-	import {
-		baseMapOptions,
-		type BaseMapAppearance,
-		type BaseMapBorders,
-		type BaseMapCatalog
-	} from '@ballastella/core';
+	import type { BaseMapAppearance, BaseMapBorders, BaseMapCatalog } from '@ballastella/core';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 
 	import BaseMapAppearanceToggles from './BaseMapAppearanceToggles.svelte';
-	import BaseMapSwitcher from './BaseMapSwitcher.svelte';
 	import BorderSwitcher from './BorderSwitcher.svelte';
 	import MenuPopover from './MenuPopover.svelte';
 
@@ -37,15 +31,12 @@
 	export function isOpen(): boolean {
 		return menu?.isOpen() ?? false;
 	}
-
-	const choiceOfTiles = $derived(baseMapOptions(catalog).length > 1);
 </script>
 
 <MenuPopover
 	bind:this={menu}
 	label="Base Map Options"
 	buttonClass="btn btn-sm"
-	testid="base-map-options"
 	menuClass="flex w-64 flex-col gap-4 p-3"
 >
 	{#snippet buttonSuffix()}
@@ -53,18 +44,30 @@
 			<ChevronDown class="size-4" aria-hidden="true" />
 		{/if}
 	{/snippet}
-	<!-- `<li>`s because `MenuPopover` renders its children inside a `<ul>`, and a `<fieldset>` loose in a list is markup a screen reader has to guess at. -->
-	{#if choiceOfTiles}
+	<!-- li, not fieldset: MenuPopover already wraps its children in a ul. -->
+	{#if catalog.entries.length > 1}
 		<li>
-			<BaseMapSwitcher {entryId} {catalog} class="select-sm" onSelect={onSelectEntry} />
+			<label class="label" for="base-map-switcher">
+				<span class="label-text">Base Map</span>
+			</label>
+			<select
+				id="base-map-switcher"
+				class="select-bordered select w-full select-sm"
+				value={entryId}
+				onchange={(event) => onSelectEntry(event.currentTarget.value)}
+			>
+				{#each catalog.entries as option (option.id)}
+					<option value={option.id}>{option.label}</option>
+				{/each}
+			</select>
 		</li>
 	{/if}
 	<li>
-		<BaseMapAppearanceToggles {appearance} legend="Detail" onChange={onAppearance} />
+		<BaseMapAppearanceToggles {appearance} onChange={onAppearance} />
 	</li>
 	{#if borders !== undefined && onBorders !== undefined}
 		<li>
-			<BorderSwitcher {borders} legend="Borders" onSelect={onBorders} />
+			<BorderSwitcher {borders} onSelect={onBorders} />
 		</li>
 	{/if}
 </MenuPopover>

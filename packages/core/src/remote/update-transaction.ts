@@ -32,9 +32,6 @@ interface UpdateTransaction extends TransactionHeader {
 	readonly deleted: readonly UpdateBeforeImage[];
 }
 
-export const serialiseUpdateTransaction = (transaction: UpdateTransaction): Bytes =>
-	serialiseJson(transaction);
-
 function parseUpdateTransaction(
 	raw: Record<string, unknown>,
 	header: TransactionHeader
@@ -66,47 +63,15 @@ function beforeImages(raw: unknown): UpdateBeforeImage[] | null {
 export const readUpdateTransaction = (store: ProjectStore) =>
 	readTransactionMark(store, UPDATE_TRANSACTION_PATH, parseUpdateTransaction);
 
-type UpdateRefusal =
-	| 'no-repository'
-	| 'empty'
-	| 'rate-limited'
-	| 'truncated'
-	| 'refused'
-	| 'incomplete'
-	| 'invalid'
-	| 'unsupported'
-	| 'insufficient-quota'
-	| 'unreadable'
-	| 'write-failed'
-	// The one refusal that leaves the Workspace changed; the marker stays for the next attempt.
-	| 'unresolved-residue'
-	| 'unresolved-transaction';
-
 export class UpdateRefusedError extends Error {
 	override readonly name = 'UpdateRefusedError';
-	readonly paths: readonly string[];
-
-	constructor(
-		readonly refusal: UpdateRefusal,
-		message: string,
-		options: { readonly paths?: readonly string[]; readonly cause?: unknown } = {}
-	) {
-		super(message, options.cause === undefined ? undefined : { cause: options.cause });
-		this.paths = options.paths ?? [];
-	}
 }
 
-export async function recoverWorkspaceUpdate(
-	store: ProjectStore
-): Promise<
-	| { readonly outcome: 'nothing' }
-	| { readonly outcome: 'rolled-back' | 'completed'; readonly transaction: string }
-> {
+export async function recoverWorkspaceUpdate(store: ProjectStore): Promise<void> {
 	const mark = await readUpdateTransaction(store);
-	if (mark === null) return { outcome: 'nothing' };
+	if (mark === null) return;
 	if (mark.state === 'unreadable') {
 		throw new UpdateRefusedError(
-			'unresolved-transaction',
 			'This Workspace has a record of a get from GitHub that cannot be read, so Ballastella ' +
 				'cannot tell which files it had changed and will not start another until it can. Reload ' +
 				'this page to try again. Nothing has been lost.'
@@ -117,17 +82,12 @@ export async function recoverWorkspaceUpdate(
 		else await sweep(store, mark);
 	} catch (cause) {
 		throw new UpdateRefusedError(
-			'unresolved-transaction',
 			`An earlier get from GitHub did not finish, and this Workspace's record of it could not ` +
 				'be resolved — so another get will not start over the top of it. Reload this page to ' +
 				'try again.',
 			{ cause }
 		);
 	}
-	return {
-		outcome: mark.state === 'writing' ? 'rolled-back' : 'completed',
-		transaction: mark.transaction
-	};
 }
 
 export async function writeUpdate(
@@ -151,17 +111,14 @@ export async function writeUpdate(
 		}))
 	};
 
-	await store.write(UPDATE_TRANSACTION_PATH, serialiseUpdateTransaction(marker));
+	await store.write(UPDATE_TRANSACTION_PATH, serialiseJson(marker));
 	try {
 		for (const { path, image } of [...marker.replaced, ...marker.deleted]) {
 			await store.write(image, await store.read(path));
 		}
 		await write();
 		for (const { path } of marker.deleted) await store.delete(path);
-		await store.write(
-			UPDATE_TRANSACTION_PATH,
-			serialiseUpdateTransaction({ ...marker, state: 'committed' })
-		);
+		await store.write(UPDATE_TRANSACTION_PATH, serialiseJson({ ...marker, state: 'committed' }));
 	} catch (cause) {
 		return rollBackOrRefuse(store, marker, cause);
 	}
@@ -177,12 +134,10 @@ async function rollBackOrRefuse(
 	try {
 		await rollBack(store, marker);
 	} catch (residue) {
-		throw new UpdateRefusedError('unresolved-residue', unresolvedResidueMessage(), {
-			cause: residue
-		});
+		throw new UpdateRefusedError(unresolvedResidueMessage(), { cause: residue });
 	}
 	if (cause instanceof UpdateRefusedError) throw cause;
-	throw new UpdateRefusedError('write-failed', writeFailedMessage(cause), { cause });
+	throw new UpdateRefusedError(writeFailedMessage(cause), { cause });
 }
 
 async function rollBack(store: ProjectStore, marker: UpdateTransaction): Promise<void> {
@@ -212,7 +167,7 @@ export async function writeInbound(
 		effect === 'add' ? { intent: 'create' } : { intent: 'replace', discarding: DISCARDING[effect] }
 	);
 	if (outcome === 'declined') {
-		throw new UpdateRefusedError('write-failed', declinedAlignmentMessage(path), { paths: [path] });
+		throw new UpdateRefusedError(declinedAlignmentMessage(path));
 	}
 }
 

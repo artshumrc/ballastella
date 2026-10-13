@@ -75,7 +75,6 @@
 			bind:this={titleField}
 			class="input w-full input-sm"
 			value={properties.title ?? ''}
-			data-testid="annotation-title"
 			aria-describedby={describedBy}
 			oninput={(event) => ontext({ title: event.currentTarget.value })}
 			onkeydown={(event) => {
@@ -87,16 +86,12 @@
 	</label>
 {/snippet}
 
-<div
-	class="flex flex-col gap-3"
-	data-testid="annotation-text-face"
-	data-annotation-id={annotation.id}
->
+<div class="flex flex-col gap-3">
 	{#if label}
 		{@render titleInput('Label text', drawsNothing ? emptyLabelId : undefined)}
 
 		{#if drawsNothing}
-			<p id={emptyLabelId} class="text-sm opacity-70" data-testid="annotation-label-empty">
+			<p id={emptyLabelId} class="text-sm opacity-70">
 				This Label draws nothing on the map until it has words.
 			</p>
 		{/if}
@@ -114,7 +109,6 @@
 				rows="4"
 				value={properties.description ?? ''}
 				placeholder="*emphasis*, **strong**, and [links](https://example.org/)"
-				data-testid="annotation-description"
 				oninput={(event) => ontext({ description: event.currentTarget.value })}
 				onchange={() => oncommit()}
 				onblur={() => oncommit()}></textarea>
@@ -123,7 +117,7 @@
 		<AnnotationDescription {annotation} />
 
 		{#if geometryKind === null || geometryKind === 'foreign'}
-			<p class="text-sm text-warning" data-testid="annotation-not-drawable">
+			<p class="text-sm text-warning">
 				This Annotation's shape is one this version cannot draw, so it has no style controls. Its
 				title and description are still yours to edit, and the shape is written back untouched.
 			</p>
@@ -137,7 +131,6 @@
 					type="button"
 					class="btn btn-sm"
 					disabled={index === 0}
-					data-testid="annotation-move-up"
 					onclick={() => onmove(index - 1)}
 				>
 					<ArrowUp size={14} aria-hidden="true" />
@@ -147,7 +140,6 @@
 					type="button"
 					class="btn btn-sm"
 					disabled={index === count - 1}
-					data-testid="annotation-move-down"
 					onclick={() => onmove(index + 1)}
 				>
 					<ArrowDown size={14} aria-hidden="true" />
@@ -162,7 +154,6 @@
 				<select
 					id="annotation-move-to-layer"
 					class="select w-auto select-sm"
-					data-testid="annotation-move-to-layer"
 					value=""
 					onchange={(event) => {
 						const layerId = event.currentTarget.value;
@@ -181,32 +172,15 @@
 
 	<div class="flex items-center gap-2">
 		{#if editingText}
-			<button
-				type="button"
-				class="btn btn-sm"
-				data-testid="annotation-text-done"
-				onclick={() => finishText()}
-			>
-				Done
-			</button>
+			<button type="button" class="btn btn-sm" onclick={() => finishText()}> Done </button>
 		{:else if !label}
-			<button
-				type="button"
-				class="btn btn-sm"
-				data-testid="annotation-edit-text"
-				onclick={() => void editText()}
-			>
+			<button type="button" class="btn btn-sm" onclick={() => void editText()}>
 				<Pencil size={14} aria-hidden="true" />
 				Edit text<span class="sr-only"> — title and description</span>
 			</button>
 		{/if}
 
-		<button
-			type="button"
-			class="btn btn-outline btn-error btn-sm"
-			data-testid="annotation-delete"
-			onclick={() => ondelete()}
-		>
+		<button type="button" class="btn btn-outline btn-error btn-sm" onclick={() => ondelete()}>
 			<Trash2 size={14} aria-hidden="true" />
 			Delete<span class="sr-only"> this Annotation</span>
 		</button>

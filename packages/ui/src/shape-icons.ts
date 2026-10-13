@@ -5,6 +5,7 @@ import Pentagon from '@lucide/svelte/icons/pentagon';
 import Spline from '@lucide/svelte/icons/spline';
 import Shapes from '@lucide/svelte/icons/shapes';
 import Type from '@lucide/svelte/icons/type';
+import type { Component } from 'svelte';
 
 import MapNeedle from './MapNeedle.svelte';
 
@@ -12,7 +13,7 @@ type ToolName = 'select' | 'point' | 'line' | 'polygon' | 'circle' | 'text';
 
 export const TOOL_ICONS = {
 	select: MousePointer2,
-	// Ours, not Lucide's `map-pin`: the mark on the map is a needle, and the glyph is the same drawing (`MapNeedle.svelte`, `pin-icon.ts`).
+	// Custom pin, not Lucide's map-pin: must match the map needle.
 	point: MapNeedle,
 	line: Spline,
 	polygon: Pentagon,
@@ -20,18 +21,19 @@ export const TOOL_ICONS = {
 	text: Type
 } as const satisfies Record<ToolName, unknown>;
 
-export const iconForAnnotation = (annotation: Annotation) => {
-	if (isLabel(annotation)) return TOOL_ICONS.text;
-	switch (annotation.geometry?.type) {
-		case 'Point':
-			return TOOL_ICONS.point;
-		case 'LineString':
-			return TOOL_ICONS.line;
-		case 'Polygon':
-			return TOOL_ICONS.polygon;
-		case 'Circle':
-			return TOOL_ICONS.circle;
-		default:
-			return Shapes;
-	}
+type Shape = { word: string; icon: Component<{ class?: string; 'aria-hidden'?: 'true' }> };
+
+const SHAPES: Partial<Record<string, Shape>> = {
+	Point: { word: 'pin', icon: TOOL_ICONS.point },
+	LineString: { word: 'line', icon: TOOL_ICONS.line },
+	Polygon: { word: 'shape', icon: TOOL_ICONS.polygon },
+	Circle: { word: 'circle', icon: TOOL_ICONS.circle }
 };
+
+export const shapeOf = (annotation: Annotation): Shape =>
+	isLabel(annotation)
+		? { word: 'label', icon: TOOL_ICONS.text }
+		: ((annotation.geometry && SHAPES[annotation.geometry.type]) ?? {
+				word: 'Annotation',
+				icon: Shapes
+			});

@@ -25,13 +25,7 @@
 	};
 </script>
 
-<button
-	class="btn btn-sm"
-	type="button"
-	data-testid="offline-copy-open"
-	disabled={job.busy}
-	onclick={() => job.prepare(image)}
->
+<button class="btn btn-sm" type="button" disabled={job.busy} onclick={() => job.prepare(image)}>
 	Make an offline copy
 </button>
 
@@ -42,10 +36,10 @@
 	>
 		<p class="font-medium">{image.label || image.imageId}</p>
 		<p class="text-sm opacity-70">
-			Served by <code data-testid="offline-copy-host">{new URL(image.service).hostname}</code>
+			Served by <code>{new URL(image.service).hostname}</code>
 		</p>
 
-		<dl class="mt-4 text-sm" data-testid="offline-copy-rights">
+		<dl class="mt-4 text-sm">
 			<dt class="font-medium">Rights</dt>
 			<dd class="break-all">
 				{image.rights || 'This library states no rights for this image.'}
@@ -64,38 +58,29 @@
 
 		{#if plan}
 			{#if plan.refusal}
-				<Alert class="mt-4 max-w-prose" testid="offline-copy-refusal" text={plan.refusal} />
+				<Alert class="mt-4 max-w-prose" text={plan.refusal} />
 			{:else}
-				<p class="mt-4 text-sm" data-testid="offline-copy-size">{job.sizeSummary}</p>
+				<p class="mt-4 text-sm">{job.sizeSummary}</p>
 
 				{#each plan.notes as note (note)}
-					<div class="mt-4 alert max-w-prose alert-info" data-testid="offline-copy-note">
+					<div class="mt-4 alert max-w-prose alert-info">
 						<p>{note}</p>
 					</div>
 				{/each}
 
 				{#if job.hostingWarning}
-					<div
-						class="mt-4 alert max-w-prose alert-warning"
-						data-testid="offline-copy-hosting-warning"
-					>
+					<div class="mt-4 alert max-w-prose alert-warning">
 						<p>{job.hostingWarning}</p>
 					</div>
 				{/if}
 			{/if}
 		{/if}
 
-		<Alert class="mt-4 max-w-prose" testid="offline-copy-error" text={job.error} />
+		<Alert class="mt-4 max-w-prose" text={job.error} />
 
-		<div
-			aria-live="polite"
-			aria-atomic="true"
-			class="mt-4 min-h-6"
-			data-testid="offline-copy-status"
-			data-step={job.step}
-		>
+		<div aria-live="polite" aria-atomic="true" class="mt-4 min-h-6">
 			{#if job.progress}
-				<p class="text-sm" data-testid="offline-copy-progress">{job.progressMessage}</p>
+				<p class="text-sm">{job.progressMessage}</p>
 				<progress
 					class="progress mt-1 w-full"
 					value={job.progress.fraction}
@@ -111,25 +96,16 @@
 					bind:this={cancelButton}
 					class="btn btn-sm"
 					type="button"
-					data-testid="offline-copy-cancel"
 					onclick={() => job.cancel()}
 				>
 					Cancel the copy
 				</button>
 			{:else}
-				<button
-					class="btn btn-sm"
-					type="button"
-					data-testid="offline-copy-dismiss"
-					onclick={() => job.dismiss()}
-				>
-					Not now
-				</button>
+				<button class="btn btn-sm" type="button" onclick={() => job.dismiss()}> Not now </button>
 				<button
 					bind:this={startButton}
 					class="btn btn-primary btn-sm"
 					type="button"
-					data-testid="offline-copy-start"
 					disabled={!plan || plan.refusal !== '' || job.step === 'preparing'}
 					onclick={start}
 				>

@@ -10,7 +10,7 @@
 
 	const properties = $derived(annotation.properties);
 
-	/** Both apps prerender and DOMPurify needs a DOM, so the renderer refuses in Node rather than degrading to returning its input unsanitised — the safe direction, since a fallback would write an XSS… */
+	/** Refuses in Node rather than returning input unsanitised. */
 	let mounted = $state(false);
 	onMount(() => {
 		mounted = true;
@@ -23,12 +23,8 @@
 	);
 </script>
 
-<!-- **A `<section>` rather than a `<div>`, because `aria-label` on a bare `<div>` names nothing.** A `<div>` has the implicit `generic` role, for which ARIA 1.2 prohibits `aria-label` and which browsers… -->
-<section
-	class="prose-sm prose max-w-none"
-	data-testid="annotation-description-text"
-	aria-label="Description"
->
+<!-- A section, not a div: a bare div drops aria-label. -->
+<section class="prose-sm prose max-w-none" aria-label="Description">
 	{#if rendered === ''}
 		<p class="text-sm opacity-60">No description.</p>
 	{:else}

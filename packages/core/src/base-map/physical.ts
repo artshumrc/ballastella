@@ -11,7 +11,7 @@ type LandPalette = {
 	readonly glacier: string;
 };
 
-export const PHYSICAL_LAND: Readonly<Record<ThemeScheme, LandPalette>> = {
+const PHYSICAL_LAND: Readonly<Record<ThemeScheme, LandPalette>> = {
 	light: {
 		park: '#9ccfa2',
 		wood: '#7fb98a',

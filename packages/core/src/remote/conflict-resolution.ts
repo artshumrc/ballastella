@@ -51,7 +51,6 @@ interface ContestedThings {
 	readonly projects: readonly ContestedProject[];
 	readonly layers: readonly ContestedLayer[];
 	readonly alignments: readonly ContestedAlignment[];
-	readonly other: readonly string[];
 }
 
 const LAYER_FILE = new RegExp(`^([^/]*)/${ANNOTATION_DIRECTORY}/([^/]+)\\.geojson$`);
@@ -67,7 +66,6 @@ function classifyConflicts(conflicts: readonly SourcePath[]): ContestedThings {
 	const doubled = new Set(projects.map((project) => project.directory));
 	const layers: ContestedLayer[] = [];
 	const alignments: ContestedAlignment[] = [];
-	const other: string[] = [];
 
 	for (const path of contested) {
 		const imageId = alignmentImageId(path);
@@ -78,10 +76,9 @@ function classifyConflicts(conflicts: readonly SourcePath[]): ContestedThings {
 		if (doubled.has(topLevelSegment(path))) continue;
 		const [, project, layerId] = LAYER_FILE.exec(path) ?? [];
 		if (project !== undefined && layerId !== undefined) layers.push({ project, layerId, path });
-		else other.push(path);
 	}
 
-	return { projects, layers, alignments, other };
+	return { projects, layers, alignments };
 }
 
 interface ConflictCopyFile {
@@ -90,27 +87,16 @@ interface ConflictCopyFile {
 	readonly effect: 'add' | 'replace';
 }
 
-export type ConflictCopy =
-	| {
-			readonly kind: 'layer';
-			readonly contested: string;
-			readonly project: string;
-			readonly name: string;
-			readonly path: string;
-	  }
-	| {
-			readonly kind: 'project';
-			readonly contested: string;
-			readonly name: string;
-			readonly directory: string;
-	  };
+export interface ConflictCopy {
+	readonly kind: 'layer' | 'project';
+	readonly name: string;
+}
 
 export interface ConflictResolution {
 	readonly copies: readonly ConflictCopy[];
 	readonly files: readonly ConflictCopyFile[];
 	readonly settled: readonly string[];
 	readonly alignments: readonly ContestedAlignment[];
-	readonly unresolved: readonly string[];
 }
 
 export async function resolveConflicts(options: {
@@ -136,8 +122,7 @@ export async function resolveConflicts(options: {
 		taken.add(foldName(directory));
 	}
 
-	const contestedPaths = new Set(contested.projects.map((project) => project.path));
-	for (const row of options.conflicts) contestedPaths.add(row.path);
+	const contestedPaths = new Set(options.conflicts.map((row) => row.path));
 
 	for (const project of contested.projects) {
 		const manifest = parseProjectFile(await options.readRemote(project.path));
@@ -159,7 +144,7 @@ export async function resolveConflicts(options: {
 			if (contestedPaths.has(path)) settled.push(path);
 		}
 		settled.push(project.path);
-		copies.push({ kind: 'project', contested: project.path, name, directory });
+		copies.push({ kind: 'project', name });
 	}
 
 	const byProject = new Map<string, ContestedLayer[]>();
@@ -186,13 +171,7 @@ export async function resolveConflicts(options: {
 				effect: 'add'
 			});
 			settled.push(contestedLayer.path);
-			copies.push({
-				kind: 'layer',
-				contested: contestedLayer.path,
-				project: directory,
-				name: copy.name,
-				path: `${directory}/${annotationPath(copy.id)}`
-			});
+			copies.push({ kind: 'layer', name: copy.name });
 		}
 		files.push({
 			path,
@@ -205,8 +184,7 @@ export async function resolveConflicts(options: {
 		copies,
 		files: files.sort(byPath),
 		settled: settled.sort(),
-		alignments: contested.alignments,
-		unresolved: contested.other
+		alignments: contested.alignments
 	};
 }
 
@@ -234,37 +212,6 @@ export interface AlignmentQuestion {
 
 export type AlignmentChoice = 'keep-mine' | 'take-theirs';
 
-// Never throws: an unreadable side counts nought points and no date, so the Sync carries on.
-export async function readAlignmentQuestions(options: {
-	readonly contested: readonly ContestedAlignment[];
-	readonly store: ProjectStore;
-	readonly readRemote: (path: string) => Promise<Bytes>;
-	readonly remoteAt?: Date | null;
-}): Promise<readonly AlignmentQuestion[]> {
-	const questions: AlignmentQuestion[] = [];
-	for (const contested of options.contested) {
-		questions.push({
-			imageId: contested.imageId,
-			path: contested.path,
-			mine: {
-				controlPoints: countControlPoints(
-					await options.store.read(contested.path as StorePath).catch(() => null),
-					contested.imageId
-				),
-				at: await modifiedAt(options.store, contested.path)
-			},
-			theirs: {
-				controlPoints: countControlPoints(
-					await options.readRemote(contested.path).catch(() => null),
-					contested.imageId
-				),
-				at: options.remoteAt ?? null
-			}
-		});
-	}
-	return questions;
-}
-
 function countControlPoints(bytes: Bytes | null, imageId: string): number {
 	if (bytes === null) return 0;
 	try {
@@ -279,6 +226,7 @@ async function modifiedAt(store: ProjectStore, path: string): Promise<Date | nul
 	return typeof at === 'number' ? new Date(at) : null;
 }
 
+// Never throws: an unreadable side counts nought points and no date, so the Sync carries on.
 export async function readContestedAlignments(
 	store: ProjectStore,
 	options: {
@@ -291,13 +239,32 @@ export async function readContestedAlignments(
 	const contested = classifyConflicts(options.conflicts).alignments;
 	if (contested.length === 0) return [];
 
-	return readAlignmentQuestions({
-		contested,
-		store,
-		readRemote: rawReader(options.remote, options.commit ?? options.remote.branch, options.fetch),
-		remoteAt:
-			options.commit === null
-				? null
-				: await readRemoteCommitDate(options.remote, options.commit, options.fetch)
-	});
+	const readRemote = rawReader(
+		options.remote,
+		options.commit ?? options.remote.branch,
+		options.fetch
+	);
+	const remoteAt =
+		options.commit === null
+			? null
+			: await readRemoteCommitDate(options.remote, options.commit, options.fetch);
+	const questions: AlignmentQuestion[] = [];
+	for (const { imageId, path } of contested) {
+		questions.push({
+			imageId,
+			path,
+			mine: {
+				controlPoints: countControlPoints(
+					await store.read(path as StorePath).catch(() => null),
+					imageId
+				),
+				at: await modifiedAt(store, path)
+			},
+			theirs: {
+				controlPoints: countControlPoints(await readRemote(path).catch(() => null), imageId),
+				at: remoteAt
+			}
+		});
+	}
+	return questions;
 }

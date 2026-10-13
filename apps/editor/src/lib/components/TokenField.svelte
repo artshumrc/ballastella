@@ -3,10 +3,9 @@
 
 	let {
 		value = $bindable(''),
-		testid,
 		class: className = '',
 		children
-	}: { value?: string; testid: string; class?: string; children?: Snippet } = $props();
+	}: { value?: string; class?: string; children?: Snippet } = $props();
 
 	const id = $props.id();
 </script>
@@ -18,7 +17,6 @@
 		class="input w-full max-w-md input-sm"
 		type="password"
 		bind:value
-		data-testid={testid}
 		autocomplete="off"
 		spellcheck="false"
 	/>

@@ -3,8 +3,8 @@ import type { Flavor } from '@protomaps/basemaps';
 
 import type { BaseMapTerrain } from './entry';
 
-export const TERRAIN_DEM_SOURCE_ID = 'terrain-dem';
-export const TERRAIN_CONTOUR_SOURCE_ID = 'terrain-contours';
+const TERRAIN_DEM_SOURCE_ID = 'terrain-dem';
+const TERRAIN_CONTOUR_SOURCE_ID = 'terrain-contours';
 const CONTOUR_LAYER = 'contours';
 
 export type TerrainTileTemplates = {
@@ -12,7 +12,7 @@ export type TerrainTileTemplates = {
 	readonly contours: string;
 };
 
-const CONTOUR_THRESHOLDS: Readonly<Record<number, readonly [number, number]>> = {
+const CONTOUR_THRESHOLDS: Record<number, number[]> = {
 	9: [500, 2000],
 	10: [200, 1000],
 	11: [100, 500],

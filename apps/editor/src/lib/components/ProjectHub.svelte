@@ -46,7 +46,7 @@
 
 	const startCreating = () => {
 		draft = { name: '', description: '' };
-		session.dismissProjectProblem();
+		session.projectProblem = null;
 		creating = true;
 	};
 
@@ -158,7 +158,7 @@
 
 	const askToDelete = (map: WorkspaceMapImage) => {
 		mapImageMessage = '';
-		session.dismissMapImageError();
+		session.mapImageError = '';
 		deletingMap = map;
 	};
 
@@ -207,10 +207,7 @@
 
 {#snippet details(project: ListedProject)}
 	{#if project.description}
-		<p
-			class="mt-2 text-sm break-words whitespace-pre-line opacity-90"
-			data-testid="project-description"
-		>
+		<p class="mt-2 text-sm break-words whitespace-pre-line opacity-90">
 			{project.description}
 		</p>
 	{/if}
@@ -250,12 +247,12 @@
 {/snippet}
 
 {#snippet mapDetails(entry: ListedMapImage)}
-	<p class="text-sm opacity-70" data-testid="used-by" data-used-by-count={entry.map.usedBy.length}>
+	<p class="text-sm opacity-70">
 		{usedBy(entry.map)}
 	</p>
 	{#if entry.map.provenance && provenanceShown.has(entry.map.imageId)}
 		{@const href = externalUrl(entry.map.provenance.source)}
-		<dl class="mt-2 grid gap-x-4 text-sm" data-testid="map-image-provenance">
+		<dl class="mt-2 grid gap-x-4 text-sm">
 			<dt class="font-medium">Source</dt>
 			<dd>
 				{#if href}
@@ -296,7 +293,7 @@
 				<div class="flex flex-wrap items-baseline gap-3">
 					<h2 class="text-2xl font-semibold">Projects</h2>
 					{#if session.status === 'ready'}
-						<span class="text-sm opacity-70" data-testid="projects-count">
+						<span class="text-sm opacity-70">
 							{session.projects.length}<span class="sr-only"
 								>&nbsp;{session.projects.length === 1 ? 'Project' : 'Projects'}</span
 							>
@@ -312,25 +309,19 @@
 			</div>
 
 			{#if review !== null}
-				<p class="mt-4 text-sm opacity-70" data-testid="review-workspace-note">
+				<p class="mt-4 text-sm opacity-70">
 					A review copy is not sent and not backed up: it holds somebody else's work and is meant to
 					be discarded. Go back to your own Workspace to share yours.
 				</p>
 			{/if}
 
-			<p
-				aria-live="polite"
-				aria-atomic="true"
-				class="mt-2 text-sm opacity-80"
-				data-transfer={transfer?.kind ?? ''}
-			>
+			<p aria-live="polite" aria-atomic="true" class="mt-2 text-sm opacity-80">
 				{transferMessage}
 			</p>
 
 			<Alert class="mt-4" tone="error" text={storage?.transferError ?? ''} />
 			<Alert
 				class="mt-4"
-				testid="reserved-name"
 				text={session.projectProblem?.kind === 'reserved-name'
 					? session.projectProblem.message
 					: ''}
@@ -362,32 +353,29 @@
 		<section class="mt-10 xl:mt-0 xl:border-l xl:border-rule xl:pl-8">
 			<h2 class="text-2xl font-semibold">Map Images</h2>
 			{#if !lookingForMapImages}
-				<dl
-					class="mt-4 grid max-w-max grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm"
-					data-testid="map-images-stats"
-				>
+				<dl class="mt-4 grid max-w-max grid-cols-[auto_auto] gap-x-4 gap-y-1 text-sm">
 					<dt class="font-medium">Total</dt>
-					<dd data-testid="map-images-total">
+					<dd>
 						{session.mapImages.length}
 						<span class="opacity-70"
 							>({localMapImages} local, {externalMapImages} IIIF external)</span
 						>
 					</dd>
 					<dt class="font-medium">Size on disk</dt>
-					<dd data-testid="map-images-size">{describeBytes(mapImagesBytes)}</dd>
+					<dd>{describeBytes(mapImagesBytes)}</dd>
 				</dl>
 			{/if}
 
-			<p aria-live="polite" class="mt-2 text-sm opacity-80" data-testid="map-image-status">
+			<p aria-live="polite" class="mt-2 text-sm opacity-80">
 				{mapImageMessage}
 			</p>
 
-			<Alert class="mt-2" testid="map-image-refused" text={session.mapImageError} />
+			<Alert class="mt-2" text={session.mapImageError} />
 
 			{#if lookingForMapImages}
 				<p class="mt-4">Looking at what this Workspace holds…</p>
 			{:else if session.mapImages.length === 0}
-				<p class="mt-4" data-testid="no-map-images">No Map Images yet.</p>
+				<p class="mt-4">No Map Images yet.</p>
 			{:else}
 				<ProjectCardList
 					class="mt-4 workspace-home-column"
@@ -398,7 +386,6 @@
 					details={mapDetails}
 					actions={mapActions}
 					showDirectory={false}
-					itemTestid="map-image"
 				/>
 			{/if}
 		</section>
@@ -416,7 +403,7 @@
 		{describeBytes(deletingMap?.bytes ?? 0)}? Its tiles, the record of where it came from, and the
 		Alignment placing it on the earth all go with it. This cannot be undone.
 	</p>
-	<p class="mt-3 text-sm opacity-70" data-testid="delete-map-consequence">
+	<p class="mt-3 text-sm opacity-70">
 		{#if drawnByNow.length > 0}
 			{drawnByNow.join(', ')} still {drawnByNow.length === 1 ? 'draws' : 'draw'} this map, so deleting
 			it will be refused rather than leaving a Layer that draws nothing.
@@ -504,7 +491,7 @@
 		use them. Delete those from the Map Images list if you no longer want them.
 	</p>
 	{#if deletingBreaksLinks}
-		<p class="mt-3 text-sm" data-testid="delete-breaks-share-link">
+		<p class="mt-3 text-sm">
 			Anyone you have given this Project's link to will find it stops working after the next Sync,
 			including a link in something already in print.
 		</p>
