@@ -11,7 +11,7 @@
 		"./vitest-setup/*": "./vitest-setup/*.ts"
 	},
 	"scripts": {
-		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json",
 		"test": "vitest run"
 	},
 	"dependencies": {
@@ -25,6 +25,7 @@
 	"devDependencies": {
 		"@sveltejs/vite-plugin-svelte": "catalog:",
 		"@testing-library/jest-dom": "catalog:",
+		"@typescript/native": "catalog:",
 		"daisyui": "catalog:",
 		"happy-dom": "catalog:",
 		"svelte": "catalog:",

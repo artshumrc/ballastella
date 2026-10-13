@@ -171,7 +171,10 @@ catalog:
 
   # TypeScript. Held at ^6 rather than ^7: svelte-check and @sveltejs/kit peer on
   # `^5 || ^6`, and typescript-eslint on `<6.1.0`. Raise when they catch up.
+  # `@typescript/native` is TypeScript 7 under the alias `svelte-check --tsgo-experimental-api`
+  # resolves. Plain `--tsgo` cannot type `.svelte` components imported from `@ballastella/ui`.
   typescript: ~6.0.3
+  '@typescript/native': npm:typescript@^7.0.2
 
   # Map stack (ADR-0005). Both panes are MapLibre GL maps.
   #

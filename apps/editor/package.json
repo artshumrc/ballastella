@@ -10,7 +10,7 @@
 		"stage:viewer": "pnpm --filter @ballastella/viewer run build && node ../../scripts/stage-viewer-bundle.mjs",
 		"preview": "vite preview",
 		"prepare": "svelte-kit sync || echo ''",
-		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check": "svelte-kit sync && svelte-check --tsgo-experimental-api --tsconfig ./tsconfig.json",
 		"test": "vitest run"
 	},
 	"dependencies": {
@@ -30,6 +30,7 @@
 		"@sveltejs/vite-plugin-svelte": "catalog:",
 		"@tailwindcss/vite": "catalog:",
 		"@testing-library/jest-dom": "catalog:",
+		"@typescript/native": "catalog:",
 		"happy-dom": "catalog:",
 		"svelte": "catalog:",
 		"svelte-check": "catalog:",
