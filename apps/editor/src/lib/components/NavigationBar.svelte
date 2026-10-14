@@ -4,6 +4,7 @@
 	import { AppBar, BallastellaMark, MenuPopover, pageChrome } from '@ballastella/ui';
 	import AppWindow from '@lucide/svelte/icons/app-window';
 	import Folder from '@lucide/svelte/icons/folder';
+	import MessageSquare from '@lucide/svelte/icons/message-square';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -25,6 +26,7 @@
 
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import ConnectToGitHub from './ConnectToGitHub.svelte';
+	import ExternalLink from './ExternalLink.svelte';
 	import WorkspaceRemote from './WorkspaceRemote.svelte';
 	import KeepingYourWork from './KeepingYourWork.svelte';
 	import ModalDialog from './ModalDialog.svelte';
@@ -329,6 +331,14 @@
 			</button>
 		{/if}
 	{/if}
+	<ExternalLink
+		class="btn btn-ghost btn-sm"
+		href="https://docs.google.com/forms/d/e/1FAIpQLSf1NtBvrJzDkGS--R3-Z4hGw84ePzJN1Ppz_U5uow4XpxRV5Q/viewform"
+		data-testid="feedback"
+	>
+		<MessageSquare size={16} aria-hidden="true" />
+		<span class="sr-only sm:not-sr-only">Feedback</span>
+	</ExternalLink>
 {/snippet}
 
 {#snippet wordmark()}
