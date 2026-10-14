@@ -18,20 +18,16 @@
 		>
 			<div class="card-body gap-2 p-4">
 				<h2 id={headingId} class="card-title text-base">A new version of Ballastella is ready</h2>
-				<p class="text-sm">
-					Nothing has changed on screen and nothing has been reloaded. Your work is saved as you go,
-					so you can take the new version whenever you are at a good stopping point.
-				</p>
+				<p class="text-sm">Your work is saved as you go, so reload whenever it suits you.</p>
 				{#if !app.online}
 					<p class="text-sm text-warning">
-						Taking it needs a connection, and there is none right now. Everything here keeps working
-						without one.
+						Updating needs a connection. Everything else keeps working offline.
 					</p>
 				{/if}
 				{#if app.updateUnreachable}
 					<p class="text-sm text-warning">
-						Ballastella could not be reached just now, so nothing has changed and this version is
-						still running. Try again when you have a connection you can browse with.
+						Couldn't download the new version, so you're still on this one. Try again when you're
+						online.
 					</p>
 				{/if}
 				<div class="card-actions justify-end">

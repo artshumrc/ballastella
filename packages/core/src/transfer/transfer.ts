@@ -19,8 +19,7 @@ export async function storageShortfall(
 	const room = await storageRoom(estimateStorage);
 	if (room === null || room.free >= needed) return null;
 	return (
-		`needs about ${describeBytes(needed)} and there is ${describeBytes(Math.max(0, room.free))} ` +
-		`free — ${describeBytes(room.usage)} of the ${describeBytes(room.quota)} this browser allows ` +
-		`is already in use.`
+		`needs about ${describeBytes(needed)}, but only ${describeBytes(Math.max(0, room.free))} is ` +
+		`free in this browser.`
 	);
 }

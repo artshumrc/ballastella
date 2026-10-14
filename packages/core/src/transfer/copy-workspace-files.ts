@@ -14,9 +14,8 @@ export async function copyWorkspaceFiles(options: {
 
 	if ((await to.list('')).length > 0) {
 		throw new Error(
-			`That folder already holds files, so “${workspaceName}” was not moved into it and nothing ` +
-				`was written. Choose an empty folder — a new one is fine — so that nothing of yours is ` +
-				`overwritten and nothing already in the folder is mixed in with your work.`
+			`That folder already has files in it, so “${workspaceName}” wasn't moved there. Choose an ` +
+				`empty folder; a new one is fine.`
 		);
 	}
 

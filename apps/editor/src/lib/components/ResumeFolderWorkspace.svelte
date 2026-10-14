@@ -8,10 +8,7 @@
 </script>
 
 <ModalDialog {open} title="Open your Workspace folder" dismissable={false}>
-	<p>
-		This page was last open in a folder Workspace. Open it before showing this Project, so the
-		Project is read from the right place.
-	</p>
+	<p>This Project is in a Workspace folder. Open the folder to show it.</p>
 	{#if storage.problem}
 		<p role="alert" class="mt-3 text-warning">{storage.problem}</p>
 	{/if}

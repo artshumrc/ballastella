@@ -33,7 +33,7 @@
 				onchange={(event) =>
 					onchange({ ...view, measure: event.currentTarget.checked ? lastMeasure : null })}
 			/>
-			Colour the Map Image by how much it is stretched
+			Colour the Map Image by how much it's stretched
 		</label>
 
 		<label class="label cursor-pointer gap-2 text-sm">
@@ -70,7 +70,7 @@
 
 	{#if !enabled}
 		<p class="max-w-prose text-sm opacity-70">
-			There is nothing to colour yet — the Map Image has to be drawn over the Base Map first.
+			Available once the Map Image is drawn over the Base Map.
 		</p>
 	{/if}
 </div>

@@ -28,14 +28,13 @@ export async function fetchRemoteImageFile(
 			refuse: (fault) =>
 				refuse(
 					fault.kind === 'timeout'
-						? `${host} did not finish sending that image within ` +
-								`${Math.round(timeoutMs / 1000)} seconds. Nothing has been added.`
+						? `${host} didn't finish sending that image within ` +
+								`${Math.round(timeoutMs / 1000)} seconds. Try again.`
 						: fault.kind === 'unreachable'
-							? `${host} could not be reached (${fault.detail}). Either it is not responding, ` +
-								`you are offline, or it does not allow other websites to read its files — which ` +
-								`it has to do for Ballastella to copy this image. If you can open the image in a ` +
-								`browser tab, save it and add it from a file instead.`
-							: `${host} answered ${fault.answered} for that address. Nothing has been added.`
+							? `Couldn't reach ${host}: ${fault.detail}. You may be offline, the host may be ` +
+								`down, or it may not allow other websites to read its files. If you can open the ` +
+								`image in a browser tab, save it and add it from a file instead.`
+							: `${host} returned ${fault.answered} for that address.`
 				)
 		},
 		async (response) => {
@@ -43,25 +42,23 @@ export async function fetchRemoteImageFile(
 
 			if (!isImageContentType(contentType)) {
 				throw refuse(
-					`${host} sent ${contentType || 'a response with no type'} rather than an image. ` +
-						`Nothing has been added.`
+					`${host} sent ${contentType || 'a response with no type'} instead of an image.`
 				);
 			}
 
 			// An SVG has no pixel dimensions to cut a pyramid to.
 			if (/^image\/svg\b/i.test(contentType)) {
 				throw refuse(
-					`That address is an SVG drawing rather than a picture of a sheet. Ballastella cuts ` +
-						`tiles from pixels, so export it as a PNG or a JPEG at the size you want and add ` +
-						`that instead. Nothing has been added.`
+					`That address is an SVG drawing, not a scanned image. Export it as a PNG or JPEG ` +
+						`at the size you want, and add that instead.`
 				);
 			}
 
 			const bytes = await readCapped(response, responseBytes, (read) =>
 				refuse(
-					`${host} is sending an image larger than the ` +
-						`${Math.round(responseBytes / (1024 * 1024))} MB Ballastella will hold in one ` +
-						`piece (${read} bytes so far). Nothing has been added.`
+					`${host} is sending an image larger than ` +
+						`${Math.round(responseBytes / (1024 * 1024))} MB (${read} bytes so far), which is ` +
+						`more than Ballastella can take in one piece.`
 				)
 			);
 			return new File([bytes], fileNameFor(url, contentType), { type: contentType });

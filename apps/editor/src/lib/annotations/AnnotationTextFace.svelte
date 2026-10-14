@@ -92,7 +92,7 @@
 
 		{#if drawsNothing}
 			<p id={emptyLabelId} class="text-sm opacity-70">
-				This Label draws nothing on the map until it has words.
+				Type some text to show this Label on the map.
 			</p>
 		{/if}
 
@@ -118,8 +118,8 @@
 
 		{#if geometryKind === null || geometryKind === 'foreign'}
 			<p class="text-sm text-warning">
-				This Annotation's shape is one this version cannot draw, so it has no style controls. Its
-				title and description are still yours to edit, and the shape is written back untouched.
+				This version can't draw this Annotation's shape, so it has no style controls. You can still
+				edit its title and description, and the shape is kept as it is.
 			</p>
 		{/if}
 	{/if}

@@ -17,9 +17,6 @@ export async function copyText(text: string): Promise<string> {
 		await navigator.clipboard.writeText(text);
 		return '';
 	} catch {
-		return (
-			`This browser would not let the page put anything on the clipboard, so copy the address ` +
-			`above by hand. It is usually a setting this browser holds for this site.`
-		);
+		return `This browser blocked copying to the clipboard. Copy the address above by hand.`;
 	}
 }

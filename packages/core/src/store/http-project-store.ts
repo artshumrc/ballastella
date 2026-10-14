@@ -22,8 +22,8 @@ export class SiteFileUnreachableError extends Error {
 		const where = host === '' ? 'this site' : host;
 		super(
 			status === 0
-				? `${where} could not be reached, so ${path} could not be read: ${detail}`
-				: `${where} answered ${status} for ${path}, so it could not be read.`
+				? `Couldn't reach ${where} to read ${path}: ${detail}`
+				: `Couldn't read ${path} from ${where}: HTTP ${status}.`
 		);
 		this.host = host;
 	}

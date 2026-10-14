@@ -48,30 +48,23 @@ export function planOfflineCopy(service: RemoteImageService): OfflineCopyPlan {
 	if (path === 'assembled') {
 		notes.push(
 			cappedBy === ''
-				? `${host} serves only the tiles it has already cut, so copying this map means ` +
-						`${requests.length} separate requests to ${host} — one for every tile at full ` +
-						`resolution. That is a real load on somebody else's server, and it is worth being sure ` +
-						`you want the copy before starting it.`
-				: `${host} declares ${cappedBy}, so it will not serve this ${width}×${height} image in ` +
-						`one request. The copy is assembled from its own full-resolution tiles instead: ` +
-						`${requests.length} separate requests to ${host}. That is a real load on somebody ` +
-						`else's server.`
+				? `${host} serves only ready-cut tiles, so this copy takes ${requests.length} separate ` +
+						`requests to ${host}, one per full-resolution tile. That's a real load on someone ` +
+						`else's server, so be sure you want the copy before starting.`
+				: `${host} won't serve this ${width}×${height} image in one piece (it has ${cappedBy}), ` +
+						`so the copy is built from its full-resolution tiles: ${requests.length} separate ` +
+						`requests to ${host}. That's a real load on someone else's server.`
 		);
 	}
 
 	// Both paths hold the whole source at full resolution before re-cutting it, so both meet the decode ceiling.
 	if (pixels > MAX_INGEST_PIXELS) {
 		refusal =
-			`At ${megapixels(pixels)} megapixels this Map Image is past the ` +
-			`${megapixels(MAX_INGEST_PIXELS)} megapixels a browser will decode in one piece, and an ` +
-			`offline copy has to be held whole before it can be cut into tiles` +
-			(path === 'assembled'
-				? ` — ${host} serves only pre-cut tiles${cappedBy === '' ? '' : ` and ${cappedBy}`}, so ` +
-					`the copy would have to be reassembled at full resolution first`
-				: '') +
-			`. Nothing has been copied and this Map Image still works, read from ${host}. To hold ` +
-			`it offline, ask whoever runs ${host} for the original file and prepare a IIIF pyramid from ` +
-			`it outside the browser.`;
+			`At ${megapixels(pixels)} megapixels, this Map Image is too large to copy: a browser ` +
+			`can decode at most ${megapixels(MAX_INGEST_PIXELS)} megapixels in one piece, and an ` +
+			`offline copy has to be held whole before it's cut into tiles. The Map Image still works ` +
+			`from ${host}. To keep it offline, ask the people who run ${host} for the original file ` +
+			`and tile it outside the browser.`;
 	}
 
 	return { path, width, height, host, requests, pieces, cappedBy, notes, refusal };
@@ -84,15 +77,13 @@ function declaredCap(service: RemoteImageService): string {
 	const effectiveHeight = maxHeight ?? maxWidth;
 
 	if (typeof maxWidth === 'number' && width > maxWidth) {
-		return `a maxWidth of ${maxWidth} pixels`;
+		return `a width limit of ${maxWidth} pixels`;
 	}
 	if (typeof effectiveHeight === 'number' && height > effectiveHeight) {
-		return maxHeight === undefined
-			? `a maxHeight of ${effectiveHeight} pixels, implied by its maxWidth`
-			: `a maxHeight of ${effectiveHeight} pixels`;
+		return `a height limit of ${effectiveHeight} pixels`;
 	}
 	if (typeof maxArea === 'number' && width * height > maxArea) {
-		return `a maxArea of ${maxArea} pixels`;
+		return `an area limit of ${maxArea} pixels`;
 	}
 	return '';
 }
@@ -179,21 +170,21 @@ export async function makeOfflineCopy(options: {
 				refuse: (fault) =>
 					refuse(
 						fault.kind === 'timeout'
-							? `${host} did not finish sending this map within ` +
-									`${Math.round(timeoutMs / 1000)} seconds. Nothing has been copied.`
+							? `${host} didn't finish sending this Map Image within ` +
+									`${Math.round(timeoutMs / 1000)} seconds. Try again.`
 							: fault.kind === 'unreachable'
-								? `${host} could not be reached for ${url} (${fault.detail}). Nothing has been copied.`
-								: `${host} answered ${fault.answered} for ${url}. Nothing has been copied, and ` +
-									`this Map Image still works read from ${host}.`,
+								? `Couldn't reach ${host} for ${url}: ${fault.detail}.`
+								: `${host} returned ${fault.answered} for ${url}. The Map Image still works ` +
+									`from ${host}.`,
 						url
 					)
 			},
 			(response) =>
 				readCapped(response, responseBytes, (read) =>
 					refuse(
-						`${host} is sending an image larger than the ` +
-							`${Math.round(responseBytes / (1024 * 1024))} MB Ballastella will hold in one piece ` +
-							`(${read} bytes so far). Nothing has been copied.`,
+						`${host} is sending an image larger than ` +
+							`${Math.round(responseBytes / (1024 * 1024))} MB (${read} bytes so far), which is ` +
+							`more than Ballastella can take in one piece.`,
 						url
 					)
 				)
@@ -228,9 +219,9 @@ export async function makeOfflineCopy(options: {
 			source = await options.assemble({ width: plan.width, height: plan.height }, pieces);
 		} catch (cause) {
 			throw refuse(
-				`The ${pieces.length} tiles ${host} served could not be put back together into one ` +
-					`${plan.width}×${plan.height} image: ${messageOf(cause)}. Nothing has been copied and this ` +
-					`Map Image still works, read from ${host}.`
+				`Couldn't join the ${pieces.length} tiles from ${host} into one ` +
+					`${plan.width}×${plan.height} image: ${messageOf(cause)}. The Map Image still works ` +
+					`from ${host}.`
 			);
 		}
 	}
@@ -265,21 +256,17 @@ const servedWrongSizeReason = (
 	service: RemoteImageService,
 	served: { width: number; height: number }
 ): string =>
-	`${host} describes this map as ${service.width}×${service.height} pixels ` +
-	`but served a ${served.width}×${served.height} image for the whole of it. ` +
-	`Ballastella refuses that rather than copying it: every Control Point, and every alignment anyone ` +
-	`has published for this image, is measured in the pixels the service declared — so a copy at a ` +
-	`different size would put the whole map in the wrong place while looking perfectly fine. Nothing ` +
-	`has been copied and this Map Image still works, read from ${host}.`;
+	`${host} describes this Map Image as ${service.width}×${service.height} pixels but ` +
+	`served it at ${served.width}×${served.height}. A copy at the wrong size would put every ` +
+	`Control Point in the wrong place, so it wasn't copied. The Map Image still works from ${host}.`;
 
 export const assembleWithCanvas: AssembleImage = async (dimensions, pieces) => {
 	const canvas = new OffscreenCanvas(dimensions.width, dimensions.height);
 	const context = canvas.getContext('2d');
 	if (!context) {
 		throw new Error(
-			`No 2d context for a ${dimensions.width}×${dimensions.height} canvas, so the tiles this host ` +
-				`serves cannot be put back together. That is a limit on how large an image this browser will ` +
-				`hold at once, not a problem with the map.`
+			`This browser can't hold a ${dimensions.width}×${dimensions.height} image at once, so ` +
+				`the tiles can't be joined.`
 		);
 	}
 
@@ -288,7 +275,7 @@ export const assembleWithCanvas: AssembleImage = async (dimensions, pieces) => {
 		try {
 			if (bitmap.width !== piece.region.width || bitmap.height !== piece.region.height) {
 				throw new Error(
-					`a tile covering ${piece.region.width}×${piece.region.height} pixels arrived as ` +
+					`a tile for ${piece.region.width}×${piece.region.height} pixels arrived as ` +
 						`${bitmap.width}×${bitmap.height} (${piece.url})`
 				);
 			}

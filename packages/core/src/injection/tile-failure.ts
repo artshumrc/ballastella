@@ -17,45 +17,36 @@ export function mapImageTilesUnavailableNotice(
 function cause(failure: TileSourceFailure): string {
 	switch (failure.kind) {
 		case 'no-answer':
-			return `stopped drawing, because ${where(failure.host)} could not be reached.`;
+			return `stopped drawing because ${where(failure.host)} couldn’t be reached.`;
 		case 'file-missing':
-			return `stopped drawing, because ${where(failure.host)} does not hold the file it is drawn from.`;
+			return `stopped drawing because the file it’s drawn from is missing from ${where(failure.host)}.`;
 		case 'server-error':
-			return `stopped drawing, because ${where(failure.host)} answered ${failure.status}.`;
+			return `stopped drawing because ${where(failure.host)} returned an error (${failure.status}).`;
 		case 'unreadable':
-			return `stopped drawing, because its tiles could not be read from ${where(failure.host)}: ${failure.detail}`;
+			return `stopped drawing because its tiles couldn’t be read from ${where(failure.host)}: ${failure.detail}`;
 	}
 }
 
 const SAFE =
-	'Nothing you did caused this, and nothing has been lost: the Annotations and the rest of the ' +
-	'author’s work are unaffected, and whatever of the map had already been drawn is still on screen.';
+	'You didn’t cause this, and nothing is lost: the Annotations and the rest of the author’s work ' +
+	'are safe, and what was already drawn stays on screen.';
 
 function remedy(failure: TileSourceFailure): string {
 	switch (failure.kind) {
 		case 'no-answer':
-			return (
-				'That is either your connection or that server, and there is no way to tell which from ' +
-				`here. ${WHEN_IT_ANSWERS_AGAIN}`
-			);
+			return `It may be your connection or that server. ${WHEN_IT_ANSWERS_AGAIN}`;
 		case 'file-missing':
-			return (
-				'Reconnecting will not help, because the file is not there to fetch. Whoever made ' +
-				'this site has to restore it.'
-			);
+			return 'Reconnecting won’t help: the site’s author needs to restore the file.';
 		case 'server-error':
-			return (
-				'The server answered, so your own connection is working and it is that server that is ' +
-				`failing. ${WHEN_IT_ANSWERS_AGAIN}`
-			);
+			return `Your connection is working; that server is failing. ${WHEN_IT_ANSWERS_AGAIN}`;
 		case 'unreadable':
-			return 'Reloading the page is the thing most likely to help.';
+			return 'Try reloading the page.';
 	}
 }
 
 const WHEN_IT_ANSWERS_AGAIN =
-	'When it is answering again the map picks up what it can by itself; anything still missing ' +
-	'comes back if you hide this Layer and show it again, or reload the page.';
+	'Once it’s back, the map fills in what it can by itself. For anything still missing, hide ' +
+	'this Layer and show it again, or reload the page.';
 
 const TILE_RECOVERY_DELAYS: readonly number[] = [
 	250, 500, 1000, 2000, 4000, 8000, 16000, 30000, 30000, 30000, 30000

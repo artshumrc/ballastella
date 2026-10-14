@@ -79,7 +79,7 @@ export class ReviewWorkspaceError extends Error {
 }
 
 export function describeReviewSubject(mark: ReviewMark): string {
-	return mark.project ? `“${mark.project}”` : 'a Project somebody sent you';
+	return mark.project ? `“${mark.project}”` : 'a Project someone sent you';
 }
 
 export function assertNotReviewing(
@@ -89,17 +89,15 @@ export function assertNotReviewing(
 ): void {
 	if (mark === null) return;
 	throw new ReviewWorkspaceError(
-		`“${workspaceName}” is a review copy of ${describeReviewSubject(mark)}, so it cannot be ` +
-			`${verb}. It holds somebody else's work and is meant to be discarded. Go back to your own ` +
-			`Workspace first.`
+		`“${workspaceName}” is a review copy of ${describeReviewSubject(mark)}, so it can't be ` +
+			`${verb}. Go back to your own Workspace first.`
 	);
 }
 
 export function assertReviewing(workspaceName: string, mark: ReviewMark | null): void {
 	if (mark !== null) return;
 	throw new ReviewWorkspaceError(
-		`“${workspaceName}” is one of your own Workspaces rather than a review copy, so it is not ` +
-			`discarded from here. The Workspace list on the bar is where a Workspace of your own is ` +
-			`deleted.`
+		`“${workspaceName}” is one of your own Workspaces, not a review copy. To delete it, use the ` +
+			`Workspace list on the bar.`
 	);
 }

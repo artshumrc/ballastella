@@ -70,10 +70,9 @@ class ImageTooLargeError extends Error {
 		readonly maxPixels: number
 	) {
 		super(
-			`This file is ${Math.round(pixels / 1e6)} megapixels, above the ` +
-				`${Math.round(maxPixels / 1e6)} megapixel limit of what a browser can decode. Convert it ` +
-				`to a IIIF pyramid outside the browser and add that instead. Nothing has been added to ` +
-				`the Workspace.`
+			`This file is ${Math.round(pixels / 1e6)} megapixels. A browser can decode at most ` +
+				`${Math.round(maxPixels / 1e6)} megapixels. Convert it to a IIIF image service outside ` +
+				`the browser and add that instead.`
 		);
 	}
 }
@@ -83,8 +82,8 @@ class UnreadableImageError extends Error {
 
 	constructor(cause: unknown) {
 		super(
-			`This file could not be read as an image. Browsers read JPEG, PNG, WebP, GIF and AVIF; ` +
-				`a TIFF or JPEG 2000 archival master needs to be converted first. (${messageOf(cause)})`
+			`This file couldn't be read as an image: ${messageOf(cause)}. Use a JPEG, PNG, WebP, GIF ` +
+				`or AVIF; convert a TIFF or JPEG 2000 master first.`
 		);
 	}
 }

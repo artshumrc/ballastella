@@ -34,13 +34,13 @@ export async function readRemoteProjectSource(options: {
 	const read = verifiedReader(remote, commit, options.fetch, {
 		missing: (path) =>
 			new ImportSourceRefusedError(
-				`“${path}” is in ${named}'s file list but could not be downloaded, so this Project ` +
-					`cannot be copied whole.`
+				`“${path}” is listed in ${named} but couldn't be downloaded, so the Project can't be ` +
+					`copied in full.`
 			),
 		corrupt: (path) =>
 			new ImportSourceRefusedError(
-				`“${path}” arrived as different bytes from the ones ${named} lists for it, so it is not ` +
-					`what its author sent.`
+				`“${path}” didn't match what ${named} lists for it, so it may have been changed on the ` +
+					`way.`
 			)
 	});
 

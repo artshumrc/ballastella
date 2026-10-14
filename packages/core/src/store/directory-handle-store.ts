@@ -200,10 +200,9 @@ const isNotFound = (cause: unknown): boolean =>
 function describeWriteFailure(cause: unknown, path: StorePath): unknown {
 	if (!(cause instanceof DOMException) || cause.name !== 'NoModificationAllowedError') return cause;
 	const error = new Error(
-		`Something else on this computer is holding “${path}” open, so it could not be saved — ` +
-			`usually a sync service such as Dropbox or iCloud, an editor with the file open, or ` +
-			`antivirus scanning it. Your work has not been lost. This normally clears within a few ` +
-			`seconds; make another change to try again.`,
+		`Something else on this computer has “${path}” open, so it couldn't be saved. It's ` +
+			`usually a sync service such as Dropbox or iCloud, an editor, or antivirus. Your work ` +
+			`isn't lost. This usually clears in a few seconds; make another change to try again.`,
 		{ cause }
 	);
 	error.name = 'FileLockedError';

@@ -93,13 +93,13 @@ const pagesOn: RemotePagesOutcome = {
 const pagesOff = (
 	remote: RemoteReference,
 	next: RemotePagesNext,
-	instruction: (remote: RemoteReference, branch: string) => string
+	instruction: (remote: RemoteReference) => string
 ): RemotePagesOutcome => {
 	const branch = remote.branch ?? DEFAULT_REMOTE_BRANCH;
 	return {
 		enabled: false,
 		next,
-		instruction: instruction(remote, branch),
+		instruction: instruction(remote),
 		settingsUrl: pagesSettingsUrl(remote),
 		branch
 	};
@@ -168,79 +168,51 @@ export async function bindWorkspaceToRemote(
 }
 
 const credentialMessage = (): string =>
-	`GitHub would not accept that token, so nothing has been bound and it has not been kept. A ` +
-	`token that has expired or been revoked looks exactly like a mistyped one from here. Make a ` +
-	`new fine-grained personal access token, give it access to this repository, and paste the ` +
-	`whole of it.`;
+	`GitHub didn't accept that token. It may be mistyped, expired or revoked. Create a new one ` +
+	`and paste all of it.`;
 
 const noRepositoryMessage = (remote: RemoteReference): string =>
-	`GitHub has no repository at ${describeRemote(remote)}, or none this token can see, so ` +
-	`nothing has been bound. Check the owner and the repository name — a private repository looks ` +
-	`exactly like a missing one to somebody who cannot open it, and a fine-grained token reaches ` +
-	`only the repositories it was given. If you have not made it yet, create it on GitHub first ` +
-	`and choose Public.`;
+	`This token can't find ${describeRemote(remote)}. Check the owner and the name, and that the ` +
+	`token was given access to this repository. If you haven't created the repository yet, ` +
+	`create it on GitHub first.`;
 
 const noPublicRepositoryMessage = (remote: RemoteReference): string =>
-	`GitHub has no public repository at ${describeRemote(remote)}, so nothing has been ` +
-	`connected. From here a private repository looks exactly like a missing one, because this ` +
-	`reads GitHub without signing in — check the owner and the repository name, and sign in if ` +
-	`the repository is a private one.`;
+	`There is no public repository at ${describeRemote(remote)}. Check the address. If the ` +
+	`repository is private, sign in first.`;
 
 const refusedMessage = (remote: RemoteReference, detail: string): string =>
-	`GitHub refused to say anything about ${describeRemote(remote)}: ${detail}. Nothing has been ` +
-	`bound and the token has not been kept.`;
+	`GitHub refused to open ${describeRemote(remote)}: ${detail}.`;
 
 const unreachableMessage = (remote: RemoteReference, cause: unknown): string =>
-	`GitHub could not be reached, so nothing has been bound and the token has not been kept. The ` +
-	`browser reported: ${messageOf(cause)}. This is about the connection rather than about ` +
-	`${describeRemote(remote)} — everything you have is still saved on this computer.`;
+	`Couldn't reach GitHub to open ${describeRemote(remote)}: ${messageOf(cause)}. Check your ` +
+	`connection and try again.`;
 
 const noPushMessage = (remote: RemoteReference): string =>
-	`This token cannot push to ${describeRemote(remote)}, so sending to it will be refused. ` +
-	`The binding has been kept anyway, because it records where this Workspace belongs. To ` +
-	`send, use a fine-grained personal access token with “Contents: Read and write” for this ` +
-	`repository — or, if it is somebody else's, ask them for write access.`;
+	`This token can read ${describeRemote(remote)} but can't send to it. To send, use a token ` +
+	`with Contents: Read and write, or ask the repository's owner for write access.`;
 
-const noBranchYet = (remote: RemoteReference, branch: string): string =>
-	`GitHub Pages is not on yet for ${describeRemote(remote)}, because the repository is empty — a ` +
-	`repository created without a README has no “${branch}” branch for a site to be served from. ` +
-	`Nothing is wrong with your token and nothing needs fixing. Sync once: that makes the ` +
-	`branch. If the site still serves nothing afterwards, open ${describeRemote(remote)} → ` +
-	`Settings → Pages, set Source to “Deploy from a branch”, choose “${branch}” and “/ (root)”, ` +
-	`and press Save.`;
+const noBranchYet = (remote: RemoteReference): string =>
+	`${describeRemote(remote)} is still empty, so GitHub Pages can't be turned on yet. Sync once, ` +
+	`then turn it on:`;
 
-const pagesInstruction = (remote: RemoteReference, branch: string): string =>
-	`GitHub Pages could not be turned on for ${describeRemote(remote)} — that needs both ` +
-	`“Pages: Read and write” and “Administration: Read and write”, and this credential does not ` +
-	`have them. It is one setting, done once: on GitHub open ${describeRemote(remote)} → Settings ` +
-	`→ Pages, set Source to “Deploy from a branch”, choose the branch “${branch}” and the folder ` +
-	`“/ (root)”, and press Save. Until then your files will arrive and the site will serve nothing.`;
+const pagesInstruction = (remote: RemoteReference): string =>
+	`GitHub Pages isn't on yet for ${describeRemote(remote)}. Turn it on to finish setting up ` +
+	`Share Links:`;
 
-const pagesByHandMessage = (remote: RemoteReference, branch: string): string =>
-	`Turning the site on is one setting you make yourself for ${describeRemote(remote)}. GitHub ` +
-	`requires “Administration: Read and write” before it will do it for anybody, and signing in to ` +
-	`Ballastella never asks you for that — it does not ask for the right to rename, transfer or ` +
-	`delete your repositories. So: open ${describeRemote(remote)} → Settings → Pages, set Source ` +
-	`to “Deploy from a branch”, choose the branch “${branch}” and the folder “/ (root)”, and press ` +
-	`Save. Then press Check again and Ballastella takes it from there. Until that setting is made ` +
-	`your files will arrive and the site will serve nothing.`;
+const pagesByHandMessage = (remote: RemoteReference): string =>
+	`One more step: turn on GitHub Pages for ${describeRemote(remote)}.`;
 
 const siteStillUpMessage = (remote: RemoteReference): string =>
-	`GitHub would not turn the site off for ${describeRemote(remote)}, so it may still answer. ` +
-	`The viewer's files will be taken out of the repository on the next Sync either way, and your ` +
-	`own work is untouched. To turn it off by hand, open ${pagesSettingsUrl(remote)} and set ` +
-	`Source to “None”.`;
+	`GitHub didn't turn off the site for ${describeRemote(remote)}, so it may still be online. ` +
+	`To turn it off yourself, open ${pagesSettingsUrl(remote)} and set Source to “None”. The ` +
+	`site's files are removed from the repository on your next sync.`;
 
 export const withdrawalNotRecordedMessage = (remote: RemoteReference): string =>
-	`This browser would not keep the record that ${describeRemote(remote)}'s site is to come down, ` +
-	`so the next Sync will put the viewer's files back rather than take them out. Site data may be ` +
-	`blocked for this site, or browser storage may be full. Withdraw Share Links again once that ` +
-	`is fixed.`;
+	`This browser couldn't save that Share Links are off for ${describeRemote(remote)}, so your ` +
+	`next sync would put the site back. Check that this site is allowed to store data, then turn ` +
+	`off Share Links again.`;
 
 export const shareLinksWithdrawalMessage = (remote: RemoteReference): string =>
-	`Withdrawing Share Links takes the reading site off ${describeRemote(remote)}: the viewer's ` +
-	`files are removed on the next Sync and the address stops being served. It cannot make ` +
-	`anything unseen. Every link you have already given out stops working, the address may keep ` +
-	`answering from a cache for a while, and anything a reader has already downloaded or forked ` +
-	`is beyond reach. Your repository and your own files are untouched, and you can ask for Share ` +
-	`Links again at any time.`;
+	`Turning off Share Links takes the site for ${describeRemote(remote)} down on your next sync. ` +
+	`Every link you've shared stops working, though caches may serve it for a while, and anything ` +
+	`people already downloaded stays with them. Your own files aren't affected.`;

@@ -11,28 +11,24 @@ export function placeLookupNotice(outcome: LookupOutcome, query: string, connect
 		case 'places':
 			return (
 				`${outcome.places.length} ${outcome.places.length === 1 ? 'place matches' : 'places match'} ` +
-				`“${query}”. Choose one to move the map to it.`
+				`“${query}”. Choose one to move the map there.`
 			);
 		case 'none':
 			return (
-				`No place matching “${query}” was found, and nothing went wrong — this is a spelling to ` +
-				'check rather than a fault. A town, a city, or a street with its town after it are the ' +
-				'shapes the lookup answers best.'
+				`No place matches “${query}”. Check the spelling. A town, a city, or a street followed by ` +
+				'its town works best.'
 			);
 		case 'unanswered':
 			return (
-				`“${query}” could not be looked up. Nothing you did caused this. Nothing in your ` +
-				'Workspace is affected and nothing about your Project has changed' +
+				`“${query}” couldn’t be looked up.` +
 				(connected
-					? ', and this is usually the lookup service rather than anything at your end — ' +
-						'searching again in a moment is worth trying.'
-					: ' — searching again in a moment is worth trying.')
+					? ' The lookup service is probably having trouble. Try again in a moment.'
+					: ' Try again in a moment.')
 			);
 		case 'too-fast':
 			return (
-				`“${query}” was not looked up, because the lookup service takes at most ${ONE_SEARCH} ` +
-				'and this one came too soon after the last. Nothing in your Workspace is affected — wait ' +
-				'a moment and search again.'
+				`“${query}” wasn’t looked up: the lookup service allows ${ONE_SEARCH}. Wait a moment ` +
+				'and search again.'
 			);
 	}
 }

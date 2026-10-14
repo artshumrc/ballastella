@@ -22,16 +22,6 @@
 
 	let filter = $state('');
 
-	const UNSELECTABLE =
-		`You cannot put work into this one. If it is somebody else’s, ask them for write access ` +
-		`to it.`;
-
-	const PRIVATE_NOTE =
-		`This one is private. Your work syncs to it exactly as it would to a public one, and ` +
-		`nobody can read it without being signed in and given access. Share Links are the one ` +
-		`thing that costs you: a reading site on a private repository needs a paid GitHub plan, ` +
-		`and on a free account it is public repositories only.`;
-
 	const matching = $derived(
 		ordered.filter((repository) =>
 			describeRemote(repository).toLowerCase().includes(filter.trim().toLowerCase())
@@ -39,20 +29,14 @@
 	);
 </script>
 
-<section class="m-4 rounded-box border border-base-300 p-4">
-	<h3 class="font-semibold">Choose where your map goes</h3>
+<section class="rounded-box border border-base-300 p-4">
+	<h3 class="font-semibold">Choose a repository</h3>
 	<p class="mt-1 max-w-prose text-sm opacity-70">
-		These are the repositories on GitHub you have given Ballastella access to. If the one you want
-		is not here, it is because it has not been given access yet rather than because it is not on
-		GitHub.
+		A repository is a folder on GitHub. Use one just for this Workspace.
 	</p>
 
 	{#if repositories.length === 0}
-		<p class="mt-3 max-w-prose">
-			You have not given Ballastella access to any repository yet, so there is nothing to choose
-			from. A repository is the folder on GitHub your map will live in, and making one is the next
-			step.
-		</p>
+		<p class="mt-3 max-w-prose">Ballastella can't see any of your repositories yet.</p>
 	{:else}
 		<label class="mt-3 block max-w-prose">
 			<span class="sr-only">Search repositories</span>
@@ -71,7 +55,7 @@
 			</p>
 		{:else}
 			<div class="mt-3 max-h-64 overflow-y-auto">
-				<ul class="flex flex-col gap-2" aria-label="Repositories you have given access to">
+				<ul class="flex flex-col gap-2" aria-label="Repositories">
 					{#each matching as repository (describeRemote(repository))}
 						{@const unselectable = !repository.canPush}
 						<li>
@@ -84,18 +68,16 @@
 								{#if newly.has(describeRemote(repository))}
 									<span class="badge badge-sm badge-primary">New</span>
 								{/if}
-								<span class="text-sm font-normal opacity-70">
-									{unselectable ? 'Cannot be sent to' : 'Can be sent to'}
-								</span>
+								{#if repository.isPrivate}
+									<span class="badge badge-ghost badge-sm">Private</span>
+								{/if}
+								{#if unselectable}
+									<span class="badge badge-ghost badge-sm">Read only</span>
+								{/if}
 							</BusyButton>
 							{#if unselectable}
 								<p class="mt-1 max-w-prose text-sm opacity-70">
-									{UNSELECTABLE}
-								</p>
-							{/if}
-							{#if repository.isPrivate}
-								<p class="mt-1 max-w-prose text-sm opacity-70">
-									{PRIVATE_NOTE}
+									You can't send to this one. Ask its owner for write access.
 								</p>
 							{/if}
 						</li>

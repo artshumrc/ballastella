@@ -110,7 +110,7 @@ test('backs up the work and not the site, then restores it as a new unbound Work
 		buffer: backup
 	});
 	await expect(outcome).toContainText('Share Links', { timeout: 30_000 });
-	await expect(outcome).toContainText('not been touched');
+	await expect(outcome).toContainText("aren't affected");
 
 	const restored = `${DEFAULT_WORKSPACE} (2)`;
 	await expectWorkspaceNamed(page, restored);

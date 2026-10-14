@@ -7,18 +7,18 @@
 </script>
 
 {#if storage.unavailable}
-	<Alert class="mt-8" heading="This Workspace is not open yet">
+	<Alert class="mt-8" heading="This Workspace isn't open yet">
 		<p>{storage.unavailable}</p>
 	</Alert>
 {:else}
 	{#if storage.session.status === 'unreachable'}
-		<Alert class="mt-8" heading="Workspace not reachable">
+		<Alert class="mt-8" heading="Couldn't open your Workspace">
 			<p>
-				Your Workspace could not be opened, so this Project cannot be shown. Nothing has been lost —
-				it is still wherever it was.
+				This Project can't be shown until it opens. Nothing is lost: your Workspace is still where
+				it was.
 			</p>
 			{#if storage.session.unreachableDetail}
-				<p class="text-sm opacity-80">The browser reported: {storage.session.unreachableDetail}</p>
+				<p class="text-sm opacity-80">Details: {storage.session.unreachableDetail}</p>
 			{/if}
 			{#if storage.backing === 'folder'}
 				<button class="btn btn-sm" onclick={() => storage.chooseFolder()}>
@@ -33,7 +33,7 @@
 	{/if}
 
 	{#if storage.problem}
-		<Alert class="mt-4" heading="Your Workspace folder was not opened" text={storage.problem}>
+		<Alert class="mt-4" heading="Your Workspace folder didn't open" text={storage.problem}>
 			<button class="btn btn-sm" onclick={() => storage.chooseFolder()}
 				>Choose a folder again</button
 			>

@@ -342,9 +342,9 @@ const sortChoices = (choices: readonly PathChoice[]): readonly PathChoice[] =>
 	[...choices].sort(byPath);
 
 export const describeGraphFailure = (failures: readonly GraphFailure[]): string =>
-	`The Remote's files could not be read, so nothing can be planned: ` +
+	`Couldn't read the repository's files, so the sync can't be prepared: ` +
 	`${failures.map((failure) => failure.detail).join(' ')}`;
 
 export const describeGraphViolations = (violations: readonly string[]): string =>
-	`Getting these changes would leave this Workspace incomplete: ${violations.join(' ')} ` +
-	`Nothing has been changed.`;
+	`Getting these changes would leave this Workspace incomplete, so nothing was changed: ` +
+	`${violations.join(' ')}`;

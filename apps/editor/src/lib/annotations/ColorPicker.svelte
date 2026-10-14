@@ -41,7 +41,7 @@
 
 		<span class="text-xs opacity-60" aria-live="polite">
 			{#if chosenName === null}
-				{chosen} — not one of the nine
+				{chosen} (custom)
 			{:else}
 				{chosenName}
 			{/if}

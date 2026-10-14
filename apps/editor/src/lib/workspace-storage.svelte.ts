@@ -240,13 +240,13 @@ export class WorkspaceStorage {
 				store,
 				() => recoverProjectImport(store),
 				ImportRecoveryFailedError,
-				'an Import that did not finish'
+				'an unfinished Import'
 			)) &&
 			this.#recover(
 				store,
 				() => recoverWorkspaceUpdate(store),
 				UpdateRefusedError,
-				'a get from GitHub that did not finish'
+				'an unfinished get from GitHub'
 			)
 		);
 	}
@@ -271,7 +271,7 @@ export class WorkspaceStorage {
 			this.unavailable =
 				cause instanceof Refused
 					? cause.message
-					: `This Workspace could not be opened, because ${what} could not be cleared up: ${messageOf(cause)}`;
+					: `Couldn't open this Workspace because ${what} couldn't be cleaned up: ${messageOf(cause)}`;
 			return false;
 		}
 	}
@@ -286,10 +286,9 @@ export class WorkspaceStorage {
 		window.addEventListener('focus', onFocus);
 		if (this.#journalStorage === null) {
 			this.unprotected =
-				`This browser is not letting Ballastella keep a copy of an edit while it is being ` +
-				`saved, so an edit made in the last moment before you close this tab may not be kept. ` +
-				`Wait for the indicator to read “Saved locally” before you leave. Allowing site data for ` +
-				`this page — usually blocked in a private window — turns the protection back on.`;
+				`This browser won't let Ballastella keep a safety copy of each edit while it saves, so ` +
+				`an edit made just before you close this tab may be lost. Wait for “Saved here” before ` +
+				`you leave. Allowing site data for this page (often blocked in private windows) fixes this.`;
 		}
 
 		void ensureOpfsWorkspace(this.workspaceName)
@@ -361,7 +360,7 @@ export class WorkspaceStorage {
 		await this.#foldersRecorded;
 		await this.#openFolder(
 			() => openFolderWorkspace(this.resumeFolder),
-			'This computer no longer holds a grant for that folder. Choose it again to open your Workspace.'
+			'This browser no longer has permission for that folder. Choose it again to open your Workspace.'
 		);
 	}
 
@@ -488,10 +487,10 @@ export class WorkspaceStorage {
 		});
 		await this.#adoptFolder(store);
 		return (
-			`“${moving}” is now in the folder “${store.folderName}”, as ` +
+			`“${moving}” is now in the folder “${store.folderName}”: ` +
 			`${copied.files} ${copied.files === 1 ? 'file' : 'files'} you can see. ` +
-			`The copy in browser storage is untouched and still on the Workspace list, so look in the ` +
-			`folder first and delete it from there when you are satisfied.`
+			`The copy in browser storage is still on the Workspace list. Check the folder, then ` +
+			`delete the old copy from the list.`
 		);
 	}
 
@@ -541,8 +540,8 @@ export class WorkspaceStorage {
 		}
 		const opened = await this.#openFolder(
 			() => openFolderWorkspace(folderReferenceOf(key) ?? ''),
-			'This computer no longer holds a grant for that folder, so it cannot be opened from the ' +
-				'list. Choose it again to put it back.'
+			'This browser no longer has permission for that folder. Choose it again to put it back ' +
+				'on the list.'
 		);
 		if (!opened) await this.#refreshFolderWorkspaces();
 	}
@@ -578,8 +577,7 @@ export class WorkspaceStorage {
 		}
 		if (this.#folderKey === key) {
 			throw new Error(
-				'This is the Workspace you are in, so it cannot be taken off the list from inside ' +
-					'itself. Open another Workspace first.'
+				"You can't take the open Workspace off the list. Open another Workspace first."
 			);
 		}
 		await forgetFolderWorkspace(folderReferenceOf(key) ?? '');
@@ -591,8 +589,7 @@ export class WorkspaceStorage {
 	async #removeWorkspace(name: string): Promise<void> {
 		if (this.isOpen(name)) {
 			throw new Error(
-				`“${name}” is the Workspace you are in, so it cannot be deleted from inside itself. ` +
-					`Switch to another Workspace first.`
+				`You can't delete “${name}” while it's open. Switch to another Workspace first.`
 			);
 		}
 		await deleteOpfsWorkspace(name);
@@ -937,8 +934,8 @@ export class WorkspaceStorage {
 	async #openImportTarget(target: ImportTarget): Promise<ImportInto> {
 		if (this.importTarget?.key !== target.key) {
 			throw new Error(
-				`“${target.name}” is not the Workspace that is open any more, so nothing has been ` +
-					`Imported. Open it again and start the Import from there.`
+				`“${target.name}” isn't the open Workspace any more, so nothing was imported. Open it ` +
+					`again and start the Import from there.`
 			);
 		}
 		const store = this.session.store;
@@ -968,7 +965,7 @@ export class WorkspaceStorage {
 
 	#assertRecovered(verb: string): void {
 		if (this.unavailable === '') return;
-		throw new Error(`“${this.name}” cannot be ${verb} until it opens. ${this.unavailable}`);
+		throw new Error(`“${this.name}” can't be ${verb} until it opens. ${this.unavailable}`);
 	}
 
 	async #readRemote(session: EditorSession): Promise<void> {
@@ -988,8 +985,8 @@ export class WorkspaceStorage {
 		await this.remote.bind(remote, null);
 		return {
 			notice:
-				`“${this.name}” is a new Workspace for ${subject}. Nothing has been ` +
-				`downloaded yet — everything ${subject} holds is waiting under To get.`
+				`“${this.name}” is a new Workspace for ${subject}. Nothing is downloaded yet: ` +
+				`what ${subject} holds is listed under To get.`
 		};
 	}
 
@@ -1136,5 +1133,5 @@ function describeFolderProblem(cause: unknown): string {
 	if (cause instanceof FolderPermissionDeniedError) {
 		return `${cause.message} You can choose the folder again, or keep working in browser storage.`;
 	}
-	return `That folder could not be opened, so your Workspace has not changed. The browser reported: ${messageOf(cause)}`;
+	return `Couldn't open that folder, so your Workspace hasn't changed: ${messageOf(cause)}`;
 }

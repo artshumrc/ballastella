@@ -13,6 +13,7 @@
 		describeRemote,
 		describeSyncPlan,
 		describeTokenProblem,
+		personalAccessTokenUrl,
 		messageOf,
 		type AlignmentChoice,
 		type AlignmentQuestion,
@@ -29,6 +30,7 @@
 
 	import Alert from '../components/Alert.svelte';
 	import BusyButton from '../components/BusyButton.svelte';
+	import ExternalLink from '../components/ExternalLink.svelte';
 	import ModalDialog from '../components/ModalDialog.svelte';
 	import TokenField from '../components/TokenField.svelte';
 	import { connectSequence } from '../connect-sequence.svelte.js';
@@ -56,6 +58,9 @@
 
 	const session = $derived(storage.session);
 	const remote = $derived(storage.remote.bound);
+	const tokenHref = $derived(
+		personalAccessTokenUrl({ owner: remote?.owner ?? '', workspace: storage.name })
+	);
 	const signedIn = $derived(storage.github.signedIn);
 	let plan = $state<PublishedSitePlan | null>(null);
 	let site = $state<PublishedSite | null>(null);
@@ -74,6 +79,7 @@
 	let signingIn = $state(false);
 	let rightsNotice = $state('');
 
+	let detailsShown = $state(false);
 	let done = $state<SyncOutcome | null>(null);
 	let staleness = $state('');
 
@@ -169,7 +175,7 @@
 	const parts = (column: SyncColumn) => [
 		{ heading: 'New', changes: column.added },
 		{ heading: 'Changed', changes: column.changed },
-		{ heading: 'Removals', changes: column.removed, removal: true }
+		{ heading: 'Will be removed', changes: column.removed, removal: true }
 	];
 
 	const siteIsCurrent = $derived(
@@ -256,13 +262,7 @@
 			if (stopped.cause instanceof RemoteSendCredentialError) storage.github.signOut();
 			failure =
 				stopped.message +
-				(stopped.got
-					? ` What GitHub had was brought in first and is still here; nothing has been sent.`
-					: '') +
-				(stopped.written
-					? ` The website itself was written into this Workspace, so syncing again sends it ` +
-						`without doing that work twice.`
-					: '');
+				(stopped.got ? ` Changes from GitHub were brought in first; nothing was sent.` : '');
 		} finally {
 			running = null;
 			syncing = false;
@@ -295,8 +295,8 @@
 			token = '';
 			rightsNotice = rights.canPush
 				? ''
-				: `This token reaches ${bound ? describeRemote(bound) : 'the repository'} but cannot ` +
-					`push. Use a fine-grained token with “Contents: Read and write” for this repository.`;
+				: `This token can read ${bound ? describeRemote(bound) : 'the repository'} but can't ` +
+					`send to it. Use a token with Contents: Read and write for this repository.`;
 			forget();
 			await readBothSides(++planning);
 		} catch (cause) {
@@ -341,17 +341,16 @@
 		return (
 			(got === null
 				? ''
-				: `Brought in ${count(got.added.length, 'new file')} and ${count(got.replaced.length, 'changed file')}` +
-					`${got.removed.length === 0 ? '' : `, and removed ${count(got.removed.length, 'file')} GitHub no longer has`}.`) +
+				: `Got ${count(got.added.length, 'new file')} and ${count(got.replaced.length, 'changed file')}` +
+					`${got.removed.length === 0 ? '' : `, and removed ${count(got.removed.length, 'file')}`}.`) +
 			(sent
-				? `${got === null ? '' : ' '}Sent to ${sent.remote}: ${sent.files} files, ` +
-					`${sent.uploaded} of them uploaded` +
-					`${sent.site === null ? '' : `, carrying ${count(sent.site.projects.length, 'Project')}`}.`
+				? `${got === null ? '' : ' '}Sent to ${sent.remote}: ${count(sent.uploaded, 'file')} uploaded` +
+					`${sent.site === null ? '' : `, ${count(sent.site.projects.length, 'Project')} on the site`}.`
 				: '') +
 			(done.baselineKept
 				? ''
-				: ` This browser would not keep the record of what ${sent?.remote ?? 'the repository'} now ` +
-					`holds, so the next Sync cannot tell your own work there from somebody else's.`)
+				: ` This browser couldn't save a record of this sync, so the next sync can't tell your ` +
+					`changes on ${sent?.remote ?? 'GitHub'} from other people's.`)
 		);
 	});
 </script>
@@ -372,12 +371,12 @@
 	</ul>
 {/snippet}
 
-{#snippet column(column: SyncColumn, heading: string, where: string)}
+{#snippet column(column: SyncColumn, heading: string, where: string, empty: string)}
 	<section class="min-w-0 flex-1">
 		<h3 class="font-semibold">{heading}</h3>
 		<p class="mt-1 text-sm opacity-70">{where}</p>
 		{#if !anythingIn(column)}
-			<p class="mt-3 text-sm">Nothing.</p>
+			<p class="mt-3 text-sm">{empty}</p>
 		{:else}
 			{#each parts(column) as part (part.heading)}
 				{#if part.changes.length > 0}
@@ -402,12 +401,6 @@
 			>
 				<code>{describeRemote(remote)}</code>
 				<span aria-hidden="true" class="opacity-40">·</span>
-				<span class="opacity-80">branch <code>{remote.branch}</code></span>
-				{#if signedIn}
-					<span aria-hidden="true" class="opacity-40">·</span>
-					<span class="opacity-80">Signed in to GitHub</span>
-				{/if}
-				<span aria-hidden="true" class="opacity-40">·</span>
 				<button
 					class="link text-sm link-hover"
 					type="button"
@@ -425,16 +418,15 @@
 
 		{#if remote === null}
 			<p>
-				This Workspace belongs to no repository yet. <strong>Sync with GitHub</strong> on the bar connects
-				it to one.
+				This Workspace isn't connected to GitHub yet. Use <strong>Sync with GitHub</strong> on the bar
+				to connect it.
 			</p>
 		{:else}
 			{#if !signedIn && storage.github.signInWithGitHubOffered}
 				<div class="flex flex-col gap-1">
 					<p class="text-sm">
-						Sign in to GitHub to send this Workspace to <code>{describeRemote(remote)}</code>.
-						Getting from it needs no sign-in. This takes you to GitHub and brings you back here.
-						Nothing is kept on this computer beyond this tab.
+						Sign in to GitHub to send changes to <code>{describeRemote(remote)}</code>. You don't
+						need to sign in to get changes.
 					</p>
 					<button
 						class="btn mt-2 w-fit btn-primary btn-sm"
@@ -447,14 +439,10 @@
 			{:else if !signedIn}
 				<form onsubmit={(event) => void signIn(event)}>
 					<p class="text-sm">
-						Getting from <code>{describeRemote(remote)}</code> needs no sign-in. To send to it, sign
-						in with a token that has
-						<strong>Contents: Read and write</strong>
-						and <strong>Pages: Read and write</strong>, made under the account that owns the
-						repository. Kept only in this tab. Adding
-						<strong>Administration: Read and write</strong> lets Share Links turn the site on for you
-						rather than leaving you one setting to make on GitHub — it also carries the right to delete
-						the repository, so it is a choice rather than something to grant by default.
+						To send changes to <code>{describeRemote(remote)}</code>, paste a personal access token.
+						You don't need one to get changes. No token?
+						<ExternalLink class="link" href={tokenHref}>Create one on GitHub</ExternalLink>, choose
+						<strong>Only select repositories</strong> and pick this repository, then generate it.
 					</p>
 					<div class="mt-3 flex flex-wrap items-end gap-3">
 						<TokenField bind:value={token} class="min-w-0 grow basis-72" />
@@ -464,7 +452,7 @@
 							aria-disabled={signingIn}
 							type="submit"
 						>
-							{signingIn ? 'Asking GitHub…' : 'Sign in to GitHub'}
+							{signingIn ? 'Checking…' : 'Use token'}
 						</button>
 					</div>
 				</form>
@@ -472,40 +460,16 @@
 			{#if !problem && sync === null}
 				<p class="flex items-center gap-2 text-sm opacity-70">
 					<span aria-hidden="true" class="loading loading-xs loading-spinner"></span>
-					Reading <code>{describeRemote(remote)}</code> and this Workspace…
+					Comparing this Workspace with <code>{describeRemote(remote)}</code>…
 				</p>
 			{:else if !problem && sync !== null}
 				{#if nothingToDo}
 					<p data-testid="sync-nothing-to-do">
-						Nothing needs changing. <code>{describeRemote(remote)}</code> holds this Workspace exactly
-						as it is here.
+						Everything is in sync with <code>{describeRemote(remote)}</code>.
 					</p>
 				{/if}
 
 				{#if plan !== null}
-					<section data-testid="sync-site-breakdown">
-						<h3 class="text-sm font-medium opacity-70">Published site</h3>
-						<p class="mt-1 flex flex-wrap items-baseline gap-x-3">
-							<strong class="text-4xl leading-none font-semibold tabular-nums"
-								>{describeBytes(siteBreakdown.totalBytes)}</strong
-							>
-							<span class="text-sm tabular-nums opacity-70"
-								>{siteBreakdown.totalFiles} files total</span
-							>
-						</p>
-						<p class="mt-2 text-sm">
-							This site will carry {count(plan.projects.length, 'Project')}.
-						</p>
-						<dl
-							class="mt-4 grid grid-cols-[1fr_auto_6rem] items-baseline border-t border-rule text-sm [&>*]:border-b [&>*]:border-rule [&>*]:py-2"
-						>
-							{#each siteBreakdown.rows as row (row.label)}
-								<dt class="pe-6">{row.label}</dt>
-								<dd class="pe-6 text-right tabular-nums opacity-70">{row.files} files</dd>
-								<dd class="text-right font-medium tabular-nums">{describeBytes(row.bytes)}</dd>
-							{/each}
-						</dl>
-					</section>
 					{#each plan.warnings.filter((warning) => warning.kind !== 'base-map-size') as warning (warning.kind)}
 						<div role="alert" class="alert flex-col items-start alert-warning">
 							<p>{warning.message}</p>
@@ -514,26 +478,17 @@
 				{/if}
 
 				<div class="flex flex-col gap-6 sm:flex-row sm:gap-8">
-					{@render column(
-						sync.toGet,
-						'To get',
-						`On ${describeRemote(remote)} and not in this Workspace.`
-					)}
+					{@render column(sync.toGet, 'To get', 'On GitHub, not here.', 'Nothing to get.')}
 					{#if canSend === true}
-						{@render column(
-							sync.toSend,
-							'To send',
-							`In this Workspace and not on ${describeRemote(remote)}.`
-						)}
+						{@render column(sync.toSend, 'To send', 'Here, not on GitHub.', 'Nothing to send.')}
 					{/if}
 				</div>
 
 				{#if canSend === false}
 					<Alert tone="info">
 						<p>
-							Your GitHub account can read <code>{describeRemote(remote)}</code> but cannot write to it,
-							so this Workspace can take its changes and not send any. Ask whoever owns it for write access
-							if you need to send.
+							You can get changes from <code>{describeRemote(remote)}</code> but not send to it. To send,
+							ask its owner for write access.
 						</p>
 					</Alert>
 				{/if}
@@ -542,10 +497,9 @@
 					<div class="alert alert-vertical items-start alert-info">
 						<p>
 							{contested.length === 1 ? 'One thing has' : `${contested.length} things have`} changed both
-							here and on <code>{describeRemote(remote)}</code> since the two last agreed. Getting
-							brings GitHub's version in beside your own, named
-							<strong>(from GitHub)</strong>, so you can look at both and delete the one you do not
-							want. Nothing is combined and nothing of yours is replaced.
+							here and on GitHub since your last sync. Getting brings in GitHub's version as a copy named
+							<strong>(from GitHub)</strong>, next to yours. Keep the one you want and delete the
+							other.
 						</p>
 						{@render changeList(contested)}
 					</div>
@@ -554,12 +508,11 @@
 				{#each alignmentQuestions as question (question.path)}
 					<fieldset class="rounded-box border border-rule p-4">
 						<legend class="px-1 text-sm font-medium">
-							Two alignments of <code>{question.imageId}</code>
+							Two Alignments of <code>{question.imageId}</code>
 						</legend>
 						<p class="text-sm">
-							This map has been aligned both here and on <code>{describeRemote(remote)}</code> since the
-							two last agreed. There is only one alignment per map, so Ballastella cannot keep both —
-							choose which to keep, or leave this and the rest of the Sync goes ahead without it.
+							This Map Image was aligned both here and on GitHub since your last sync. It can have
+							only one Alignment: choose which to keep, or leave it for now and sync the rest.
 						</p>
 						<div class="mt-3 flex flex-col gap-2">
 							{#each [{ value: 'keep-mine', label: 'Keep mine', side: question.mine }, { value: 'take-theirs', label: 'Take the one from GitHub', side: question.theirs }] as const as option (option.value)}
@@ -573,7 +526,7 @@
 										onchange={() => alignmentChoices.set(question.path, option.value)}
 									/>
 									<span>
-										{option.label} — {count(option.side.controlPoints, 'control point')}{option.side
+										{option.label} — {count(option.side.controlPoints, 'Control Point')}{option.side
 											.at
 											? `, ${describeWhen(option.side.at)}`
 											: ', no date recorded'}
@@ -587,7 +540,7 @@
 				{#if sync.overwrites.length > 0 && canSend === true}
 					<section>
 						<h3 class="text-sm font-medium opacity-70">
-							Overwriting the repository would also remove
+							Overwriting would also remove from GitHub
 						</h3>
 						{@render changeList(sync.overwrites, 'mt-1 text-sm')}
 					</section>
@@ -596,9 +549,7 @@
 				{#if outbound !== null && !overwriteAgreed}
 					<div role="alert" class="alert alert-vertical items-start alert-warning">
 						<p>{outbound.message}</p>
-						<p class="text-sm">
-							The version you replace stays in the repository's history on GitHub.
-						</p>
+						<p class="text-sm">GitHub keeps the replaced version in the repository's history.</p>
 						<div class="flex flex-wrap gap-2">
 							<button class="btn btn-sm btn-warning" onclick={() => (overwriteAgreed = true)}>
 								{outbound.paths.length === 0
@@ -606,37 +557,68 @@
 									: 'Yes, remove them and overwrite'}
 							</button>
 							<button class="btn btn-sm" onclick={() => (outbound = null)}>
-								Leave it as it is
+								Don't overwrite
 							</button>
 						</div>
 					</div>
 				{/if}
 
 				{#if canSend === true}
-					<ul
-						class="border-t border-rule text-sm tabular-nums [&>li]:py-2 [&>li+li]:border-t [&>li+li]:border-rule"
-						data-testid="sync-budget"
-					>
-						<li>
-							{sync.size.files} of {upload === null
-								? 0
-								: upload.files.length + upload.pending.length} files need uploading (limit: {MAX_SENT_FILES}).
-						</li>
-						<li>
-							Sending would move {describeBytes(sync.size.bytes)}; the repository would hold
-							{describeBytes(upload?.bytes ?? 0)} / {describeBytes(STATIC_HOSTING_LIMIT_BYTES)}
-							GitHub Pages limit.
-						</li>
-						<li>
-							{#if sync.budget.remaining === null}
-								Requests this hour: unavailable.
-							{:else}
-								Requests this hour: {sync.budget.remaining} left{resetsAt === ''
-									? ''
-									: `; resets at ${resetsAt}`}.
+					<div class="flex flex-col items-start gap-2 border-t border-rule pt-3 text-sm">
+						<p class="tabular-nums opacity-70" data-testid="sync-budget">
+							{count(sync.size.files, 'file')} to upload ({describeBytes(sync.size.bytes)}){sync
+								.budget.remaining === null
+								? '.'
+								: ` · ${sync.budget.remaining} GitHub requests left this hour.`}
+						</p>
+						{#if plan !== null}
+							<p class="tabular-nums opacity-70" data-testid="sync-site-breakdown">
+								Published Site: {count(plan.projects.length, 'Project')},
+								{describeBytes(siteBreakdown.totalBytes)}.
+							</p>
+						{/if}
+						<button
+							type="button"
+							class="link text-sm opacity-70"
+							aria-expanded={detailsShown}
+							onclick={() => (detailsShown = !detailsShown)}
+						>
+							{detailsShown ? 'Hide details' : 'Details'}
+						</button>
+						{#if detailsShown}
+							<ul class="w-full tabular-nums [&>li]:py-1">
+								<li>
+									{sync.size.files} of {upload === null
+										? 0
+										: upload.files.length + upload.pending.length} files need uploading (limit: {MAX_SENT_FILES}).
+								</li>
+								<li>
+									The repository would hold {describeBytes(upload?.bytes ?? 0)} of the
+									{describeBytes(STATIC_HOSTING_LIMIT_BYTES)} GitHub Pages limit.
+								</li>
+								<li>
+									{#if sync.budget.remaining === null}
+										GitHub requests left this hour: unknown.
+									{:else}
+										GitHub requests left this hour: {sync.budget.remaining}{resetsAt === ''
+											? ''
+											: `; resets at ${resetsAt}`}.
+									{/if}
+								</li>
+							</ul>
+							{#if plan !== null}
+								<dl
+									class="grid w-full grid-cols-[1fr_auto_6rem] items-baseline border-t border-rule [&>*]:border-b [&>*]:border-rule [&>*]:py-2"
+								>
+									{#each siteBreakdown.rows as row (row.label)}
+										<dt class="pe-6">{row.label}</dt>
+										<dd class="pe-6 text-right tabular-nums opacity-70">{row.files} files</dd>
+										<dd class="text-right font-medium tabular-nums">{describeBytes(row.bytes)}</dd>
+									{/each}
+								</dl>
 							{/if}
-						</li>
-					</ul>
+						{/if}
+					</div>
 					{#each upload?.warnings ?? [] as warning (warning.kind)}
 						<div role="alert" class="alert flex-col items-start alert-warning">
 							<p>{warning.message}</p>

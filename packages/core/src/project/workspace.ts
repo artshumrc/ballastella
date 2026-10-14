@@ -32,10 +32,9 @@ export class ReservedDirectoryNameError extends Error {
 		displayName: string
 	) {
 		super(
-			`“${displayName}” would go in a folder called “${directory}”, and this Workspace keeps its ` +
-				`shared Map Images, Alignments, and Base Map tiles in ` +
-				`${RESERVED_DIRECTORY_NAMES.map((name) => `“${name}”`).join(', ')} — so “${directory}” is ` +
-				`reserved and cannot be a Project. Choose another name. Nothing has been created.`
+			`“${displayName}” would be stored in a folder called “${directory}”, which is reserved: ` +
+				`this Workspace keeps its shared Map Images, Alignments and Base Map tiles in ` +
+				`${RESERVED_DIRECTORY_NAMES.map((name) => `“${name}”`).join(', ')}. Choose another name.`
 		);
 	}
 }
@@ -240,9 +239,9 @@ export class Workspace {
 				act: 'refuse',
 				forget: true,
 				detail:
-					`A recorded deletion of “${directory}” was not carried out: that is a folder this ` +
-					`Workspace keeps its own shared material in, and it can never have been a Project. ` +
-					`Nothing was removed, and the note has been thrown away.`
+					`A recorded deletion of “${directory}” wasn't carried out: that folder holds this ` +
+					`Workspace's shared files and was never a Project. Nothing was removed, and the ` +
+					`note has been dismissed.`
 			};
 		}
 		let summary: ProjectIdentity;
@@ -264,34 +263,33 @@ export class Workspace {
 			return {
 				act: 'refuse',
 				detail:
-					`Deleting “${was?.name || directory}” did not finish, so it is still in this ` +
-					`Workspace folder. Ballastella will not remove it on its own: a Workspace folder is ` +
-					`known only by its name, so another folder called the same thing — an external drive, ` +
-					`a colleague's copy, a second checkout — looks exactly like this one from here. ` +
-					`Nothing was removed. If this is your folder and you still mean to delete it, delete ` +
-					`it again from the list; if it is not, forget this note.`
+					`Deleting “${was?.name || directory}” didn't finish, so it's still in this ` +
+					`Workspace folder. Ballastella won't remove it on its own, because another folder ` +
+					`with the same name (an external drive, a colleague's copy) would look identical. ` +
+					`Nothing was removed. If this is your folder and you still want it gone, delete it ` +
+					`again from the list; if not, forget this note.`
 			};
 		}
 		if (was === null) {
 			return {
 				act: 'refuse',
 				detail:
-					`A recorded deletion of “${directory}” was not carried out, because Ballastella ` +
-					`cannot tell which Project the note was about. Nothing was removed — delete it again ` +
-					`if you still mean to, or forget this note.`
+					`A recorded deletion of “${directory}” wasn't carried out, because it's unclear ` +
+					`which Project it was about. Nothing was removed. Delete it again if you still want ` +
+					`to, or forget this note.`
 			};
 		}
 		if (summary.name === was.name && summary.updatedAt === was.updatedAt) return { act: 'remove' };
 		return {
 			act: 'refuse',
 			detail: readable
-				? `A recorded deletion of “${was.name}” was not carried out: the Project in ` +
+				? `A recorded deletion of “${was.name}” wasn't carried out: the Project in ` +
 					`“${directory}” is now “${summary.name}”, last changed ` +
-					`${summary.updatedAt || 'at an unrecorded time'}. It has been changed since it was ` +
-					`deleted, so nothing was removed — delete it again if you still mean to.`
-				: `A recorded deletion of “${was.name}” was not carried out: the project.json in ` +
-					`“${directory}” cannot be read, and it could be read when it was deleted. Nothing was ` +
-					`removed — delete it again if you still mean to.`
+					`${summary.updatedAt || 'at an unrecorded time'}. It's changed since you deleted ` +
+					`it, so nothing was removed. Delete it again if you still want to.`
+				: `A recorded deletion of “${was.name}” wasn't carried out: the project.json in ` +
+					`“${directory}” can't be read now, though it could when you deleted it. Nothing ` +
+					`was removed. Delete it again if you still want to.`
 		};
 	}
 

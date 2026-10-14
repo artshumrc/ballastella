@@ -92,7 +92,7 @@
 				<p class="text-xs text-warning">
 					This colour is hard to see against {illegibleIn
 						.map((scheme) => THEME_NAME[scheme])
-						.join(' and ')}. Readers choose their own theme on a published site.
+						.join(' and ')}. Visitors to a published site choose their own theme.
 				</p>
 			{/if}
 
@@ -118,9 +118,7 @@
 
 			{#if borders === 'all'}
 				<p class="text-xs opacity-60">
-					National borders are drawn at this width; the divisions inside them at {subnationalWidth(
-						shown.width
-					)}.
+					Country borders use this width; internal borders use {subnationalWidth(shown.width)}.
 				</p>
 			{/if}
 		</div>
@@ -128,7 +126,7 @@
 
 	{#if borders === 'none'}
 		<p class="text-xs opacity-60">
-			This Project is not drawing borders, so none of this is on the map yet.
+			Borders are off for this Project, so these settings don't show yet.
 		</p>
 	{/if}
 </fieldset>

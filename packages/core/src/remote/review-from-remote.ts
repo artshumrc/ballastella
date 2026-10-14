@@ -31,7 +31,7 @@ export type ReviewReference = RemoteReference & {
 export class ReviewRefusedError extends Error {
 	override readonly name = 'ReviewRefusedError';
 	constructor(message: string) {
-		super(`${message} Nothing has been opened.`);
+		super(message);
 	}
 }
 
@@ -116,10 +116,9 @@ export async function reviewFromRemote(
 			workspaceName: destination.name,
 			totalFiles: files,
 			notice:
-				`Opened “${project.name || directory}” from ${describeRemote(remote)} into a review copy ` +
-				`called “${destination.name}”. It is a throwaway Workspace: your own Workspaces have not ` +
-				`been touched, nothing here reaches one unless you ask for it with Import, and ` +
-				`discarding this one removes everything in it.` +
+				`Opened “${project.name || directory}” from ${describeRemote(remote)} in a review copy ` +
+				`called “${destination.name}”. Your own Workspaces aren't affected. Import the Project ` +
+				`to keep it; discarding the review copy deletes everything in it.` +
 				unmetSentence(unmet)
 		};
 	} catch (cause) {
@@ -253,18 +252,18 @@ function unmetSentence(unmet: readonly UnmetReference[]): string {
 	const said: string[] = [];
 	if (images.length > 0) {
 		said.push(
-			`${images.length} ${images.length === 1 ? 'Layer names a Map Image' : 'Layers name Map Images'} ` +
-				`the Remote does not hold, so ${images.length === 1 ? 'it will' : 'they will'} draw nothing: ` +
+			`${images.length} ${images.length === 1 ? 'Layer uses a Map Image' : 'Layers use Map Images'} ` +
+				`the repository doesn't have, so ${images.length === 1 ? 'it draws' : 'they draw'} nothing: ` +
 				`${images.map(describe).join(', ')}`
 		);
 	}
 	if (annotations.length > 0) {
 		said.push(
-			`${annotations.length} ${annotations.length === 1 ? 'Layer names an Annotation file' : 'Layers name Annotation files'} ` +
-				`the Remote does not hold: ${annotations.map(describe).join(', ')}`
+			`${annotations.length} ${annotations.length === 1 ? 'Layer uses an Annotation file' : 'Layers use Annotation files'} ` +
+				`the repository doesn't have: ${annotations.map(describe).join(', ')}`
 		);
 	}
-	return ` This review copy is incomplete, and what is missing was missing on the Remote: ${said.join('; ')}.`;
+	return ` This review copy is incomplete because the repository is missing some files: ${said.join('; ')}.`;
 }
 
 async function assertRoomToReview(
@@ -274,39 +273,33 @@ async function assertRoomToReview(
 	const short = await storageShortfall(needed, estimateStorage);
 	if (short === null) return;
 	throw new ReviewRefusedError(
-		`This Project ${short} Discard a review copy you have finished with, delete a Workspace you ` +
-			`no longer need, or free space on this device, and try again.`
+		`This Project ${short} Discard a review copy you've finished with, delete a Workspace you ` +
+			`no longer need, or free up space on this device, and try again.`
 	);
 }
 
 const noRepositoryMessage = (remote: RemoteReference): string =>
-	`GitHub has no public repository at ${describeRemote(remote)}. Check the owner and the ` +
-	`repository name — the two parts after github.com in the address bar. Reviewing reads a ` +
-	`repository without signing in, so a private one looks exactly like a missing one from here; ` +
-	`if it is private, whoever owns it has to make it public first.`;
+	`There's no public repository at ${describeRemote(remote)}. Check the address. If the ` +
+	`repository is private, its owner needs to make it public before you can review it.`;
 
 const notPublicMessage = (remote: RemoteReference): string =>
-	`GitHub would not let this page read ${describeRemote(remote)} without signing in, so it is ` +
-	`not a public repository. Reviewing is deliberately an anonymous operation — it needs no ` +
-	`account and no token — so a private repository cannot be read at all. Whoever owns it ` +
-	`has to make it public, or send you the Project as a bundle instead.`;
+	`${describeRemote(remote)} is private. Review copies open without signing in, so they only ` +
+	`work with public repositories. Ask its owner to make it public, or to send you a Project ` +
+	`Bundle instead.`;
 
 function rateLimitedMessage(remote: RemoteReference, resetAt: Date | null): string {
 	const at = describeReset(resetAt);
 	return (
-		`GitHub's hourly limit for anonymous readers has been used up, so ${describeRemote(remote)} ` +
-		`could not be read. Nothing is wrong with the address and nothing is wrong with that ` +
-		`repository — reviewing reads GitHub without signing in, and that allows 60 requests an hour ` +
-		`for each internet connection, so on a shared one — a university network, a classroom — ` +
-		`everybody's reading counts together. ` +
-		`${at === '' ? 'Wait until the limit resets and open it again' : `Open it again after ${at}, when the limit resets`}.`
+		`GitHub's hourly limit for reading without signing in is used up, so ` +
+		`${describeRemote(remote)} couldn't be read. On a shared network, such as a university or a ` +
+		`classroom, everyone's reads count towards the same limit. ` +
+		`${at === '' ? 'Wait for the limit to reset and try again' : `Try again after ${at}`}.`
 	);
 }
 
 const emptyMessage = (remote: RemoteReference): string =>
-	`${describeRemote(remote)} exists but has nothing in it yet — no files, no branches, no ` +
-	`Projects. Nothing is wrong with the address. If somebody told you their work was there, ` +
-	`ask them to Sync once.`;
+	`${describeRemote(remote)} is empty. If someone told you their work is there, ask them to ` +
+	`sync first.`;
 
 function noProjectMessage(
 	remote: RemoteReference & { readonly project: string },
@@ -314,44 +307,37 @@ function noProjectMessage(
 ): string {
 	const holds =
 		projects.length === 0
-			? `It holds no Projects at all, so there is nothing there to review yet.`
-			: `It holds ${projects.length === 1 ? 'one Project' : `${projects.length} Projects`}: ` +
+			? `It has no Projects yet.`
+			: `It has ${projects.length === 1 ? 'one Project' : `${projects.length} Projects`}: ` +
 				`${projects.join(', ')}.`;
 	return (
-		`${describeRemote(remote)} has no Project in a folder called “${remote.project}”. ${holds} A Project's ` +
-		`folder is the part after the site's address in the link you were sent, which is not always ` +
-		`what the Project calls itself.`
+		`${describeRemote(remote)} has no Project in a folder called “${remote.project}”. ${holds} ` +
+		`The folder name is the part of the link after the site's address, and can differ from the ` +
+		`Project's name.`
 	);
 }
 
 const truncatedMessage = (listed: number, remote: RemoteReference): string =>
-	`GitHub could only list the first ${listed} files in ${describeRemote(remote)}, so this ` +
-	`Review cannot know what the rest of them are. Opening it anyway would hand you a review copy ` +
-	`with most of a Map Image silently missing — a Project that opens and draws a map full of ` +
-	`holes — so nothing has been read. That repository has to hold fewer files before a Project in ` +
-	`it can be reviewed.`;
+	`GitHub listed only the first ${listed} files in ${describeRemote(remote)}, so a review copy ` +
+	`would be missing parts of its Map Images. The repository needs fewer files before a Project ` +
+	`in it can be reviewed.`;
 
 function refusedMessage(remote: RemoteReference, detail: string): string {
 	return `GitHub refused to list ${describeRemote(remote)}: ${detail}.`;
 }
 
 const missingFileMessage = (remote: RemoteReference, path: string, cause: unknown): string =>
-	`${describeRemote(remote)} listed ${path}, but it could not be downloaded: ${messageOf(cause)}. A file ` +
-	`can be deleted, or a branch moved, while a Review is running — so this one has stopped rather ` +
-	`than show you a Project with a file silently missing. Opening it again starts afresh.`;
+	`${path} is listed in ${describeRemote(remote)} but couldn't be downloaded: ${messageOf(cause)}. ` +
+	`It may have changed while the review copy was being made. Try opening it again.`;
 
 const declinedFileMessage = (path: string): string =>
-	`${path} could not be written into the review copy, because something was already there. A ` +
-	`review copy is made empty and filled once, so this should not be possible — and going on would ` +
-	`show you a Project whose file list says it is whole.`;
+	`${path} couldn't be written into the review copy because something was already there. ` +
+	`This shouldn't happen. Try opening it again.`;
 
 const corruptFileMessage = (remote: RemoteReference, path: string): string =>
-	`${path} arrived from ${describeRemote(remote)} as different bytes from the ones its file list ` +
-	`named, so this Review has stopped rather than show you work its author may not have ` +
-	`sent. Something between this browser and GitHub — a proxy, or a cache — served a ` +
-	`rewritten copy. Opening it again starts afresh.`;
+	`${path} from ${describeRemote(remote)} didn't match its expected contents, so the review ` +
+	`stopped. A proxy or cache between you and GitHub may have changed it. Try opening it again.`;
 
 const unreachableMessage = (remote: RemoteReference, cause: unknown): string =>
-	`GitHub could not be reached, so ${describeRemote(remote)} could not be read. The browser ` +
-	`reported: ${messageOf(cause)}. This is about the connection rather than about that repository, and ` +
-	`everything you already have is still saved on this computer.`;
+	`Couldn't reach GitHub to read ${describeRemote(remote)}: ${messageOf(cause)}. Check your ` +
+	`connection and try again.`;

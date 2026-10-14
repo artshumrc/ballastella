@@ -78,13 +78,11 @@ function refusalFor(path: StorePath, size: number, cause: unknown): Error {
 	const file = describeFile(path, size);
 	return new Error(
 		full
-			? `Ballastella has run out of room to keep a copy of ${file} while ` +
-					`it saves. Your edit is still being saved — what is missing is the spare copy that ` +
-					`would survive closing this tab first. Wait for “Saved” before you leave this page.`
-			: `This browser will not let Ballastella keep a copy of ${file} while ` +
-					`it saves — usually because site data is blocked, as it is in a private window. Your ` +
-					`edit is still being saved; it is the spare copy that is unavailable. Wait for ` +
-					`“Saved” before you leave this page.`,
+			? `Ballastella ran out of room for a safety copy of ${file} while it saves. Your ` +
+					`edit is still saving. Wait for “Saved here” before you leave this page.`
+			: `This browser won't let Ballastella keep a safety copy of ${file} while it saves, ` +
+					`usually because site data is blocked, as in a private window. Your edit is still ` +
+					`saving. Wait for “Saved here” before you leave this page.`,
 		{ cause }
 	);
 }
@@ -253,11 +251,7 @@ export class WriteAheadJournal {
 }
 
 const damaged = (storage: JournalStorage, key: string, copy: string, why: string) =>
-	discard(
-		storage,
-		key,
-		`${copy} ${why} and has been discarded. Nothing in your Workspace has been changed.`
-	);
+	discard(storage, key, `${copy} ${why}, so it was discarded. Your Workspace wasn't changed.`);
 
 export function readJournal(
 	storage: JournalStorage,
@@ -269,7 +263,7 @@ export function readJournal(
 	for (const key of keysWithPrefix(storage, JOURNAL_KEY_PREFIX)) {
 		const named = parseJournalKey(key);
 		if (named === null) {
-			problems.push(discard(storage, key, 'Its name could not be read.'));
+			problems.push(discard(storage, key, "Its name couldn't be read."));
 			continue;
 		}
 		if (named.workspace !== workspace) continue;
@@ -284,24 +278,24 @@ export function readJournal(
 			continue;
 		}
 		if (typeof record.formatVersion !== 'number' || !Number.isInteger(record.formatVersion)) {
-			problems.push(damaged(storage, key, copy, 'does not say what version wrote it'));
+			problems.push(damaged(storage, key, copy, "doesn't say which version wrote it"));
 			continue;
 		}
 		if (record.formatVersion > JOURNAL_FORMAT_VERSION) {
 			problems.push({
 				key,
 				detail:
-					`An unsaved change to “${named.path}” was set aside by a newer version of ` +
-					`Ballastella (format ${record.formatVersion}; this copy reads ` +
-					`${JOURNAL_FORMAT_VERSION}). It has been left exactly as it is rather than ` +
-					`restored. Update your copy of Ballastella to recover it.`
+					`An unsaved change to “${named.path}” was saved by a newer version of ` +
+					`Ballastella (format ${record.formatVersion}; this version reads ` +
+					`${JOURNAL_FORMAT_VERSION}). It's been left as it is. Update Ballastella to ` +
+					`recover it.`
 			});
 			continue;
 		}
 
 		const bytes = typeof record.bytes === 'string' ? decodeBytes(record.bytes) : null;
 		if (bytes === null) {
-			problems.push(damaged(storage, key, copy, 'could not be decoded'));
+			problems.push(damaged(storage, key, copy, "couldn't be read"));
 			continue;
 		}
 
@@ -339,7 +333,7 @@ export function readHeldCopies(
 		}
 		const bytes = typeof envelope.bytes === 'string' ? decodeBytes(envelope.bytes) : null;
 		if (bytes === null) {
-			problems.push(damaged(storage, named.key, copy, 'could not be decoded'));
+			problems.push(damaged(storage, named.key, copy, "couldn't be read"));
 			continue;
 		}
 		copies.push({

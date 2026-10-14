@@ -191,7 +191,7 @@
 			{#if noLayersGuidance}
 				{@render noLayersGuidance()}
 			{:else}
-				This Project has no Layers on it.
+				This Project has no Layers.
 			{/if}
 		</p>
 	{:else}
@@ -395,8 +395,8 @@
 								{@render annotationContents?.()}
 							{:else}
 								<p class="max-w-prose text-sm">
-									This is a Layer of a kind this version of Ballastella does not understand, so
-									there is nothing inside it to show and nothing of it is drawn on the map.
+									This version of Ballastella can't show this kind of Layer, so it isn't drawn on
+									the map.
 									{#if foreignLayerNote}{@render foreignLayerNote()}{/if}
 								</p>
 							{/if}

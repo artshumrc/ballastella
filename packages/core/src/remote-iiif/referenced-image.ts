@@ -92,9 +92,8 @@ class ReferencedImageUnreadableError extends Error {
 
 	constructor(imageId: string, reason: string) {
 		super(
-			`The record of where “${imageId}” is served from could not be read: ${reason}. This ` +
-				`Map Image is referenced rather than copied into this Project, so without it there ` +
-				`is nowhere to fetch its tiles from.`
+			`Ballastella can't tell where to load “${imageId}” from: ${reason}. This Map Image ` +
+				`isn't stored in the Workspace, so its tiles can't be shown.`
 		);
 	}
 }
@@ -120,14 +119,14 @@ export function parseReferencedImage(
 	} catch {
 		throw new ReferencedImageUnreadableError(
 			imageId,
-			service === '' ? 'it names no image service' : `“${service}” is not an absolute web address`
+			service === '' ? 'no image service is recorded' : `“${service}” isn't a full web address`
 		);
 	}
 
 	if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
 		throw new ReferencedImageUnreadableError(
 			imageId,
-			`its image service is ${parsed.protocol.replace(':', '')}:, and only http and https can be fetched`
+			`its image service starts with ${parsed.protocol.replace(':', '')}:, and only http and https work`
 		);
 	}
 

@@ -33,20 +33,19 @@
 	title="Make this Project available offline"
 >
 	<p class="max-w-prose text-sm">
-		Ballastella can keep the modern reference map for the area your work covers in this Workspace,
-		so this Project draws with no network connection at all. Your Map Images, Alignments, and
-		Annotations already work offline; the Base Map is the part that does not.
+		Save the Base Map for the area this Project covers into this Workspace, so the Project draws
+		without a network connection. Your Map Images, Alignments and Annotations already work offline.
 	</p>
 
 	{#if job.step === 'inspecting'}
-		<p class="mt-4 text-sm">Working out how much of this area is already here…</p>
+		<p class="mt-4 text-sm">Checking what's already saved…</p>
 	{/if}
 
 	{#if job.budgetSummary}
 		<dl class="mt-4 text-sm">
 			<dt class="font-medium">What this will fetch</dt>
 			<dd>{job.budgetSummary}</dd>
-			<dt class="mt-2 font-medium">What is here already</dt>
+			<dt class="mt-2 font-medium">Already saved</dt>
 			<dd>{job.progressSummary}</dd>
 		</dl>
 	{:else if job.step === 'deciding'}
@@ -57,10 +56,9 @@
 		<Alert text={job.refusal} class="mt-4 max-w-prose" />
 	{:else if job.coverage}
 		<p class="mt-4 max-w-prose text-sm opacity-70">
-			These tiles come from the server this deployment's Base Map is served from. Ballastella will
-			ask it for {count(job.coverage.missing.length, 'tile')} — the ones not already in this Workspace
-			— and for nothing else. The data is OpenStreetMap under the Open Database Licence, and the map keeps
-			saying so once it is drawn from here.
+			Ballastella fetches only the {count(job.coverage.missing.length, 'tile')} not already saved, from
+			this deployment's Base Map server. The data is OpenStreetMap under the Open Database Licence, and
+			the map keeps that attribution offline.
 		</p>
 	{/if}
 
@@ -93,7 +91,7 @@
 		{:else}
 			<button class="btn btn-sm" type="button" onclick={() => job.dismiss()}> Not now </button>
 			<button class="btn btn-sm" type="button" onclick={() => void job.inspect(entry, layers)}>
-				Count again
+				Check again
 			</button>
 			<button
 				bind:this={startButton}

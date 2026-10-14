@@ -37,7 +37,7 @@
 		if (!storage) return;
 		await storage.leaveReview();
 		announcement = withProblem(
-			`Left the review copy. You are back in your own Workspace, “${storage.name}”.`
+			`Left the review copy. You're back in your own Workspace, “${storage.name}”.`
 		);
 	}
 
@@ -84,13 +84,12 @@
 	>
 		<p class="grow">
 			<strong>Review copy.</strong>
-			This Workspace holds {subject} and nothing else. It is a throwaway copy: your own Workspaces are
-			untouched, nothing here reaches one unless you Import it, and discarding it removes everything in
-			it.
+			This Workspace holds only {subject}. Your own Workspaces aren't affected unless you import it,
+			and discarding the review copy deletes everything in it.
 			{#if destination === null}
 				<span>
-					This copy does not record which of your Workspaces it was opened from, so it cannot be
-					Imported. Go back to your own Workspace and Import the file or the link there instead.
+					This copy doesn't record which Workspace it was opened from, so it can't be imported. Go
+					back to your own Workspace and import the file or link from there.
 				</span>
 			{/if}
 		</p>
@@ -138,14 +137,13 @@
 		onconfirm={importReviewed}
 	>
 		<p>
-			Copy {subject} <strong>as it is now</strong>, including any edits you have made in this review
-			copy, into your Workspace <strong>{destination.name}</strong>? The copy is yours to edit: its
-			Map Images arrive as new ones of your own, so nothing you have already aligned is changed.
+			Copy {subject} <strong>as it is now</strong>, including any edits you've made here, into
+			<strong>{destination.name}</strong>? Its Map Images arrive as new ones, so nothing you've
+			already aligned changes.
 		</p>
 		<p class="mt-3 text-sm opacity-70">
-			This review copy <strong>“{storage.name}”</strong> is discarded once the copy has succeeded
-			and you are back in {destination.name} — and only then. If anything goes wrong, it stays exactly
-			as it is and you can try again.
+			The review copy <strong>“{storage.name}”</strong> is discarded only after the import succeeds. If
+			anything goes wrong, it stays as it is and you can try again.
 		</p>
 	</ConfirmDialog>
 {/if}
@@ -159,13 +157,11 @@
 	>
 		<p>
 			Discard <strong>{storage.name}</strong>, the review copy holding {subject}? Everything in it
-			goes: the Project, its Annotations, and the Map Images and Alignments the bundle carried. This
-			cannot be undone.
+			is deleted: the Project, its Annotations, Map Images and Alignments. This can't be undone.
 		</p>
 		<p class="mt-3 text-sm opacity-70">
-			Nothing of your own is touched. The file you were sent is not changed either, so you can open
-			it again; and if you want to keep this Project, Import it instead — that copies it into your
-			own Workspace and discards this one afterwards.
+			Your own Workspaces aren't affected, and the file you were sent is unchanged, so you can open
+			it again. To keep this Project, import it instead.
 		</p>
 	</ConfirmDialog>
 {/if}

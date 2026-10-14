@@ -49,7 +49,7 @@
 			{#if noAnnotationsGuidance}
 				{@render noAnnotationsGuidance()}
 			{:else}
-				This Layer has no Annotations in it.
+				This Layer has no Annotations.
 			{/if}
 		</p>
 	{:else if annotations}

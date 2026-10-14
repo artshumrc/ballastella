@@ -67,8 +67,8 @@
 			);
 			importedInto = done.directory;
 			return (
-				`Imported ${done.name} into ${done.workspace}. It is yours to edit now, ` +
-				`with no connection back to where it came from.`
+				`Imported ${done.name} into ${done.workspace}. It's yours to edit, and isn't linked to ` +
+				`where it came from.`
 			);
 		});
 
@@ -94,17 +94,14 @@
 		</h2>
 		<p class="mt-1 max-w-prose text-sm opacity-70">
 			{#if link.kind === 'clone'}
-				You followed a link from a published site. This makes a
-				<strong>new Workspace of your own</strong>, connects it to {remote}, and shows you what is
-				there to get — you choose whether to fetch it. Nothing you already have is changed, and you
-				do not need a GitHub account. Nothing has been downloaded yet.
+				This creates a <strong>new Workspace of your own</strong>, connects it to {remote}, and
+				shows you what's there before you choose to get it. Your other Workspaces aren't affected,
+				and you don't need a GitHub account.
 			{:else}
-				You followed a link from a published site, and there are two things you can do with that
-				Project. <strong>Import</strong> copies it into the Workspace you are in as work of your own
-				— yours to edit, share and back up, with no connection back to where it came from.
-				<strong>A review copy</strong>
-				puts it in a separate throwaway Workspace, so you can look at it without adding it to anything.
-				Either way you do not need a GitHub account. Nothing has been downloaded yet.
+				<strong>Import</strong> copies the Project into your current Workspace as your own work, to
+				edit, share and back up. <strong>A review copy</strong> opens it in a separate Workspace you can
+				throw away afterwards, so you can look without adding it to anything. You don't need a GitHub
+				account for either.
 			{/if}
 		</p>
 
@@ -122,7 +119,7 @@
 				{#if running === 'accept'}
 					{link.kind === 'clone' ? 'Connecting…' : 'Downloading…'}
 				{:else if link.kind === 'clone'}
-					Make a Workspace and connect it
+					Create Workspace and connect
 				{:else}
 					Open in a review copy
 				{/if}

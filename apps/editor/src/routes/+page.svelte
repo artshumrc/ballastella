@@ -72,8 +72,8 @@
 		try {
 			await account.completeGitHubSignIn(callback);
 			const kept = account.rememberSignIn
-				? 'This computer keeps the part that renews it, so coming back tomorrow does not mean signing in again.'
-				: 'Your sign-in is forgotten when this tab closes.';
+				? "You'll stay signed in on this computer."
+				: "You'll be signed out when you close this tab.";
 			signInOutcome = `Signed in to GitHub${account.identity ? ` as ${account.identity}` : ''}. ${kept}`;
 			await strip(returning);
 		} catch (cause) {
@@ -149,7 +149,7 @@
 	<main class="mx-auto p-8 {home ? 'max-w-[90rem]' : 'max-w-4xl'}">
 		<h1 class="sr-only">Ballastella Editor</h1>
 		{#if host.unsupported}
-			<Alert class="mt-8" heading="No storage for a Workspace" text={host.unsupported} />
+			<Alert class="mt-8" heading="This browser can't store a Workspace" text={host.unsupported} />
 		{:else if storage === null || session === null}
 			<p class="mt-8">Starting…</p>
 		{:else if !storage.resumeFolder}

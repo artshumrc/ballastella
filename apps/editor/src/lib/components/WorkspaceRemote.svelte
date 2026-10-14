@@ -2,7 +2,7 @@
 	import {
 		count,
 		describeRemote,
-		pagesSettingsUrl,
+		guidedPagesStep,
 		publishedSiteUrl,
 		shareLinksWithdrawalMessage,
 		type RemotePagesOutcome,
@@ -15,7 +15,7 @@
 
 	import Alert from './Alert.svelte';
 	import BusyButton from './BusyButton.svelte';
-	import ExternalLink from './ExternalLink.svelte';
+	import PagesSetup from './PagesSetup.svelte';
 	import type { WorkspaceStorage } from '../workspace-storage.svelte.js';
 
 	let {
@@ -39,17 +39,14 @@
 	const boundName = $derived(bound === null ? '' : describeRemote(bound));
 	const readOnly = $derived(storage.github.signedIn && rights?.canPush === false);
 	const siteAddress = $derived(bound === null ? '' : publishedSiteUrl(bound));
-	const pagesSettings = $derived(bound === null ? '' : pagesSettingsUrl(bound));
 	const withdrawalWarning = $derived(bound === null ? '' : shareLinksWithdrawalMessage(bound));
 
 	const baselineSentence = $derived.by(() => {
 		const record = storage.remote.baseline;
 		if (bound === null) return '';
 		return record === null
-			? `Cannot tell what has changed since this Workspace and ${boundName} last agreed: there is ` +
-					`no record of it on this computer.`
-			: `Ballastella last agreed with ${boundName} at commit ${record.commit}, over ` +
-					`${count(record.files.size, 'file')}.`;
+			? 'There is no record of a previous sync on this computer.'
+			: `The last sync covered ${count(record.files.size, 'file')}.`;
 	});
 
 	$effect(() => {
@@ -66,12 +63,14 @@
 	$effect(() => {
 		void storage.remote.status.shareLinks;
 		if (bound === null) return;
-		void storage.remote.hasShareLinks().then(
-			(answer) => {
+		void storage.remote
+			.hasShareLinks()
+			.then(async (answer) => {
 				shareLinks = answer;
-			},
-			() => {}
-		);
+				if (!answer || !storage.github.signedIn || pages !== null) return;
+				if ((await storage.remote.verifyShareLinks()) !== '') pages = guidedPagesStep(bound);
+			})
+			.catch(() => {});
 	});
 
 	const enablePages = () =>
@@ -101,9 +100,7 @@
 		rightsAsked = false;
 		return task.run(async () => {
 			await storage.remote.unbind();
-			notice =
-				`This Workspace no longer syncs with ${was}. Nothing there has been changed — ` +
-				`everything in it is exactly as it was, and connecting again puts things back.`;
+			notice = `Disconnected from ${was}. The repository is unchanged; you can connect again any time.`;
 		});
 	}
 
@@ -136,46 +133,35 @@
 		</p>
 		{#if !storage.github.signedIn}
 			<p class="mt-3 max-w-prose text-sm">
-				Sending to <code>{boundName}</code> needs you to be signed in to GitHub. Getting from it does
-				not.
+				Sign in to GitHub to send changes. You can get changes without signing in.
 			</p>
 		{:else if readOnly}
 			<Alert role="status" class="mt-3">
 				<p>
-					You can get changes from <code>{boundName}</code> into this Workspace, but you cannot send
-					to it: GitHub does not give this sign-in write access there. Nothing is wrong with your
-					work or your sign-in. If <code>{boundName}</code> is somebody else's, ask them for write access
-					to it — or sync with a repository of your own instead.
+					You can get changes from <code>{boundName}</code> but not send to it. If it's someone else's,
+					ask them for write access, or connect a repository of your own.
 				</p>
 			</Alert>
 		{/if}
 		<p class="mt-3 max-w-prose text-sm opacity-70">
-			If somebody else works in <code>{boundName}</code> too, the two of you can work on different Projects
-			at the same time. What you cannot both do is align the same Map Image: whoever syncs second is asked
-			which of the two Alignments to keep.
+			Working with someone else in this repository? You can each edit different Projects. If you
+			both align the same Map Image, whoever syncs second chooses which Alignment to keep.
 		</p>
-		<p class="mt-3 max-w-prose">
-			With Share Links on, your map answers at
-			<code>{siteAddress}</code>.
+
+		<h4 class="mt-4 font-semibold">Share Links</h4>
+		<p class="mt-1 max-w-prose text-sm opacity-70">
+			Share Links publish this repository as a website at <code>{siteAddress}</code>, so you can
+			send people a link to a Project. Anyone can open the site, and everything in the repository
+			can be read from it.
 		</p>
 		{#if storage.github.signedIn && shareLinks !== null}
 			{#if pages?.enabled}
 				<p class="mt-3 max-w-prose" data-testid="pages-enabled">
-					Anybody you give that address to can now open your map there. It appears the first time
-					you Sync.
+					Share Links are on. The site appears after your next sync.
 				</p>
 			{:else if shareLinks !== true}
-				<p class="mt-3 max-w-prose">
-					That address answers nothing yet. Your work is on GitHub either way — Share Links is what
-					also lets other people open it.
-				</p>
-				{#if storage.github.pagesSetupByHand}
-					<p class="mt-2 max-w-prose">
-						GitHub Pages is one setting you turn on yourself. Then turn Share Links on here.
-					</p>
-					<ExternalLink class="btn mt-2 btn-sm" href={pagesSettings}>
-						Open GitHub Pages settings
-					</ExternalLink>
+				{#if storage.remote.baseline === null}
+					<p class="mt-2 max-w-prose text-sm">Sync once before turning them on.</p>
 				{/if}
 				<BusyButton
 					busy={task.working}
@@ -183,52 +169,40 @@
 					data-testid="enable-pages"
 					onclick={enablePages}
 				>
-					{task.working ? 'Asking GitHub…' : 'Turn Share Links on'}
+					{task.working ? 'Turning on…' : 'Turn Share Links on'}
 				</BusyButton>
 			{/if}
 		{/if}
 		{#if pages && !pages.enabled}
-			<Alert role="status" text={pages.instruction} class="mt-3">
-				{#if pages.next === 'guided'}
-					<p>
-						<ExternalLink class="link" href={pages.settingsUrl}>
-							Open Settings → Pages for {boundName}
-						</ExternalLink>
-						— set Source to “Deploy from a branch”, choose
-						<code>{pages.branch}</code> and
-						<code>/ (root)</code>, and press Save.
-					</p>
-					<BusyButton busy={task.working} class="btn btn-sm" onclick={checkPages}>
-						{task.working ? 'Asking GitHub…' : 'Check again'}
-					</BusyButton>
-				{/if}
-			</Alert>
+			<PagesSetup {pages} busy={task.working} oncheck={checkPages} />
 		{/if}
 		{#if shareLinks === true && storage.github.signedIn}
 			{#if withdrawing}
 				<Alert text={withdrawalWarning} class="mt-3">
 					<div class="flex flex-wrap gap-2">
 						<BusyButton busy={task.working} class="btn btn-sm btn-warning" onclick={withdrawPages}>
-							{task.working ? 'Asking GitHub…' : 'Withdraw Share Links'}
+							{task.working ? 'Turning off…' : 'Turn off Share Links'}
 						</BusyButton>
 						<button class="btn btn-ghost btn-sm" onclick={() => (withdrawing = false)}>
-							Keep them
+							Keep them on
 						</button>
 					</div>
 				</Alert>
 			{:else}
 				<button class="btn mt-3 btn-ghost btn-sm" onclick={() => (withdrawing = true)}>
-					Withdraw Share Links…
+					Turn off Share Links…
 				</button>
 			{/if}
 		{/if}
 		<Alert role="status" text={withdrawalNotice} class="mt-3" />
-		<div class="mt-3 flex flex-wrap items-center gap-2">
+		<div class="mt-4 flex flex-wrap items-center gap-2">
 			<BusyButton busy={storage.remote.status.checking} class="btn btn-sm" onclick={check}>
-				Check Remote Status
+				Check for changes
 			</BusyButton>
 			<button class="btn btn-sm" onclick={chooseAnother}> Choose a different repository </button>
-			<button class="btn btn-sm" onclick={() => void copyAddress()}> Copy the address </button>
+			{#if shareLinks === true}
+				<button class="btn btn-sm" onclick={() => void copyAddress()}> Copy site address </button>
+			{/if}
 			<BusyButton
 				busy={task.working}
 				class="btn btn-outline btn-sm btn-warning"
@@ -237,7 +211,7 @@
 				Disconnect from {boundName}
 			</BusyButton>
 			<p aria-live="polite" class="text-sm opacity-70">
-				{copied ? 'The address is on your clipboard.' : ''}
+				{copied ? 'Address copied.' : ''}
 			</p>
 		</div>
 	</section>

@@ -15,7 +15,7 @@ import { Workspace } from './workspace.js';
 const WAS = { name: 'Amsterdam 1625', updatedAt: '2026-08-08T09:00:00.000Z' };
 const NOTHING = { finished: [], refused: [], unfinished: [] };
 const FUTURE = '{"formatVersion":2,"name":"Tomorrow"}';
-const SORRY = expect.stringContaining('will not remove it on its own');
+const SORRY = expect.stringContaining("won't remove it on its own");
 
 const readJson = async (store: MemoryProjectStore, path: string) =>
 	JSON.parse(decode(await store.read(path)));

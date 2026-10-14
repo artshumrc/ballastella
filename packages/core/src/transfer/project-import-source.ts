@@ -63,7 +63,7 @@ export interface ProjectImportSource {
 export class ImportSourceRefusedError extends Error {
 	override readonly name = 'ImportSourceRefusedError';
 	constructor(message: string) {
-		super(`${message} Nothing has been added to your Workspace.`);
+		super(message);
 	}
 }
 
@@ -79,11 +79,11 @@ interface UnmetClosureReference {
 
 export function parseImportedProjectFile(bytes: Bytes): ProjectFile {
 	try {
-		return parseProjectFile(bytes, 'Nothing has been added to your Workspace.');
+		return parseProjectFile(bytes, 'Nothing was added to your Workspace.');
 	} catch (cause) {
 		if (cause instanceof ProjectFormatTooNewError) throw cause;
 		throw new ImportSourceRefusedError(
-			`The ${PROJECT_FILE_NAME} in this source could not be read as a Ballastella Project: ` +
+			`This Project's ${PROJECT_FILE_NAME} couldn't be read: ` +
 				`${messageOf(cause).replace(/\.$/, '')}.`
 		);
 	}
@@ -184,14 +184,13 @@ export function createProjectImportSource(input: {
 	for (const offer of input.offered) {
 		if (unsafeArchivePathReason(offer.path, 'Project') !== null) {
 			throw new ImportSourceRefusedError(
-				`This source holds an entry that would not stay inside the Project: “${offer.path}”.`
+				`This source has an entry that would leave the Project's folder: “${offer.path}”.`
 			);
 		}
 		if (declared.has(offer.path)) {
 			throw new ImportSourceRefusedError(
-				`This source holds “${offer.path}” more than once, so which copy of it belongs to the ` +
-					`Project cannot be decided. Everything else in it is read against ${PROJECT_FILE_NAME}, ` +
-					`so going on would be guessing.`
+				`This source has “${offer.path}” more than once, so Ballastella can't tell which copy ` +
+					`belongs to the Project.`
 			);
 		}
 		declared.set(offer.path, offer.bytes);
@@ -203,19 +202,19 @@ export function createProjectImportSource(input: {
 		const rest =
 			unmet.length === 1
 				? ''
-				: ` ${unmet.length - 1} other ${unmet.length === 2 ? 'reference is' : 'references are'} ` +
+				: ` ${unmet.length - 1} other ${unmet.length === 2 ? 'file is' : 'files are'} ` +
 					`missing too: ${unmet
 						.slice(1)
 						.map((one) => `“${one.reference}”`)
 						.join(', ')}.`;
 		throw new ImportSourceRefusedError(
-			`This Project needs “${first.reference}”, which the Layer “${first.layer}” is drawn from, and ` +
-				`the source does not hold it.${rest}`
+			`This Project needs “${first.reference}” for the Layer “${first.layer}”, but the source ` +
+				`doesn't have it.${rest}`
 		);
 	}
 	if (!paths.includes(PROJECT_FILE_NAME)) {
 		throw new ImportSourceRefusedError(
-			`This source holds no ${PROJECT_FILE_NAME} for the Project it names.`
+			`This source has no ${PROJECT_FILE_NAME} for the Project it names.`
 		);
 	}
 
@@ -240,10 +239,9 @@ async function* deliver(
 	const first = [...outstanding].sort()[0];
 	if (first === undefined) return;
 	throw new ImportSourceRefusedError(
-		`This source listed “${first}” and then did not hand it over, so the Project would arrive ` +
-			`incomplete. ${
-				outstanding.size === 1 ? 'It' : `${outstanding.size} of its files`
-			} could not be read.`
+		`This source listed “${first}” but didn't provide it, so the Project would be incomplete. ${
+			outstanding.size === 1 ? 'That file' : `${outstanding.size} of its files`
+		} couldn't be read.`
 	);
 }
 
@@ -255,15 +253,15 @@ export async function readReviewWorkspaceSource(options: {
 	const directory = mark.directory;
 	if (directory === '') {
 		throw new ImportSourceRefusedError(
-			`This review copy does not record which Project it holds, so it was interrupted before the ` +
-				`Project was complete.`
+			`This review copy doesn't record which Project it holds. It was interrupted before it was ` +
+				`complete.`
 		);
 	}
 
 	const projectFileBytes = await readIfPresent(store, projectFilePath(directory));
 	if (projectFileBytes === null) {
 		throw new ImportSourceRefusedError(
-			`This review copy holds no ${PROJECT_FILE_NAME} for “${directory}”.`
+			`This review copy has no ${PROJECT_FILE_NAME} for “${directory}”.`
 		);
 	}
 	const project = parseImportedProjectFile(projectFileBytes);
@@ -301,17 +299,16 @@ export type OpenReviewDestination = (preferredName: string) => Promise<ReviewDes
 export class ReviewDestinationUnavailableError extends Error {
 	override readonly name = 'ReviewDestinationUnavailableError';
 	constructor(message: string) {
-		super(`${message} Nothing has been Imported, and this review copy is still here.`);
+		super(`${message} Nothing was imported, and the review copy is still here.`);
 	}
 }
 
 export function reviewImportOrigin(mark: ReviewMark): ReviewOrigin {
 	if (mark.origin !== null) return mark.origin;
 	throw new ReviewDestinationUnavailableError(
-		`This review copy does not record which of your Workspaces it was opened from, so there is no ` +
-			`one Workspace to Import ${describeReviewSubject(mark)} into — and Ballastella will not ` +
-			`choose one for you. Go back to your own Workspace and Import the file or the link there ` +
-			`instead.`
+		`This review copy doesn't record which of your Workspaces it was opened from, so Ballastella ` +
+			`can't tell where to import ${describeReviewSubject(mark)}. Go back to your own Workspace ` +
+			`and import the file or link from there.`
 	);
 }
 
@@ -321,9 +318,9 @@ export function refuseReviewDestination(
 ): never {
 	const named = origin.backing === 'folder' ? `the folder “${origin.name}”` : `“${origin.name}”`;
 	const because = {
-		gone: `and ${named} is not there any more — deleted, or replaced by something else of the same name.`,
-		unreachable: `and ${named} cannot be reached from this browser right now.`,
-		'permission-denied': `and Ballastella was not given permission to write there.`
+		gone: `but ${named} no longer exists. It may have been deleted or replaced.`,
+		unreachable: `but ${named} can't be reached from this browser right now.`,
+		'permission-denied': `but Ballastella doesn't have permission to write there.`
 	};
 	throw new ReviewDestinationUnavailableError(
 		`This review copy was opened from ${named}, ${because[refusal]}`
@@ -331,6 +328,6 @@ export function refuseReviewDestination(
 }
 
 export const reviewCopyStillHere = (reviewWorkspaceName: string, projectName: string): string =>
-	`“${projectName}” was Imported and is in your Workspace. The review copy ` +
-	`“${reviewWorkspaceName}” could not be discarded, so it is still in your list of Workspaces — ` +
-	`open it and discard it from the banner when you are ready.`;
+	`“${projectName}” was imported into your Workspace, but the review copy ` +
+	`“${reviewWorkspaceName}” couldn't be discarded. Open it from your list of Workspaces and ` +
+	`discard it from the banner.`;

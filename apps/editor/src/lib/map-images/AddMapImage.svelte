@@ -48,8 +48,7 @@
 			if (!layer) return;
 			open = false;
 			onnotice(
-				`“${layer.name || name}” is now a Layer in this Project. Nothing was copied: it is the ` +
-					`Map Image this Workspace already holds, with the Alignment it already has.`
+				`“${layer.name || name}” is now a Layer in this Project, with its existing Alignment.`
 			);
 		} finally {
 			adding = '';
@@ -73,8 +72,8 @@
 
 <ModalDialog bind:open title="Add a Map Image" wide>
 	<p class="max-w-prose text-sm">
-		Map images can be added from a file on your computer or from the web. The same image can be
-		reused across project: align once, use multiple times.
+		Add a Map Image from a file or from the web. You align it once, and any Project in this
+		Workspace can use it.
 	</p>
 
 	<section class="mt-6" aria-labelledby="add-from-file-heading">
@@ -92,8 +91,8 @@
 		</label>
 		{#if session.ingest !== null}
 			<p class="mt-2 max-w-prose text-sm">
-				“{session.ingestLabel}” is still being prepared. Its Layer in this Project shows how far it
-				has got, and one map is prepared at a time.
+				“{session.ingestLabel}” is still being prepared; its Layer shows the progress. Map Images
+				are prepared one at a time.
 			</p>
 		{/if}
 	</section>
@@ -103,18 +102,16 @@
 	</div>
 
 	<section class="mt-8 border-t border-base-300 pt-6" aria-labelledby="add-from-workspace-heading">
-		<h3 id="add-from-workspace-heading" class="text-lg font-semibold">
-			Select an existing Map Image from your Workspace
-		</h3>
+		<h3 id="add-from-workspace-heading" class="text-lg font-semibold">From this Workspace</h3>
 
 		<Alert class="mt-3 max-w-prose" text={session.addMapError} />
 
 		{#if session.mapImagesLoading && session.mapImages.length === 0}
-			<p class="mt-3 text-sm">Looking through this Workspace…</p>
+			<p class="mt-3 text-sm">Loading Map Images…</p>
 		{:else if available.length === 0}
 			<p class="mt-3 max-w-prose text-sm">
 				{session.mapImages.length === 0
-					? 'This Workspace holds no Map Images yet. Add one from a file or from a library, and it is here for every Project afterwards.'
+					? 'This Workspace has no Map Images yet. Add one from a file or the web, and every Project can use it.'
 					: 'Every Map Image in this Workspace is already in this Project.'}
 			</p>
 		{:else}

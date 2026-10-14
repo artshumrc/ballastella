@@ -109,28 +109,24 @@ function refusalSentence(
 	detail: string,
 	resetAt: Date | null
 ): string {
-	const kept = 'The status beside this is the last one Ballastella was able to work out.';
 	const named = describeRemote(remote);
 	switch (refusal) {
 		case 'unreachable':
-			return `Ballastella could not reach GitHub to check ${named}${detail === '' ? '' : `: ${detail}`}. ${kept}`;
+			return `Couldn't reach GitHub to check ${named}${detail === '' ? '' : `: ${detail}`}.`;
 		case 'credential':
-			return `GitHub would not accept this browser's credential, so ${named} could not be checked. Sign in again. ${kept}`;
+			return `Couldn't check ${named}: your GitHub sign-in has expired. Sign in again.`;
 		case 'rate-limited': {
 			const at = describeReset(resetAt);
-			return (
-				`GitHub's hourly request limit is used up, so ${named} could not be checked` +
-				`${at === '' ? '' : ` until ${at}`}. ${kept}`
-			);
+			return `Couldn't check ${named}: GitHub's hourly request limit is used up${at === '' ? '' : ` until ${at}`}.`;
 		}
 		case 'no-repository':
-			return `GitHub has no ${named} that this browser can see, so it could not be checked. ${kept}`;
+			return `Couldn't find ${named} on GitHub, so it wasn't checked.`;
 		case 'not-public':
-			return `${named} is not readable without signing in, so it could not be checked. Sign in to GitHub to check it. ${kept}`;
+			return `${named} is private. Sign in to GitHub to check it.`;
 		case 'truncated':
-			return `GitHub could only list part of ${named}, so its status cannot be worked out from it. ${kept}`;
+			return `${named} has too many files for GitHub to list, so it can't be checked.`;
 		default:
-			return `GitHub refused to list ${named}${detail === '' ? '' : `: ${detail}`}. ${kept}`;
+			return `GitHub refused to list ${named}${detail === '' ? '' : `: ${detail}`}.`;
 	}
 }
 

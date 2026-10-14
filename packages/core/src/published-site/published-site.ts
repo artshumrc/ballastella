@@ -316,10 +316,9 @@ const publishedBaseMapCaches = (
 
 const collisionMessage = (collisions: readonly string[]): string =>
 	`${collisions.map((directory) => `“${directory}”`).join(', ')} ` +
-	`${collisions.length === 1 ? 'is a Project whose folder has' : 'are Projects whose folders have'} ` +
-	`a name the website itself needs. Rename ` +
-	`${collisions.length === 1 ? 'it' : 'them'} — the display name can stay as it is — and try ` +
-	`again. Nothing has been written.`;
+	`${collisions.length === 1 ? 'is a Project folder name' : 'are Project folder names'} the site ` +
+	`needs for itself, so nothing was written. Rename ${collisions.length === 1 ? 'that folder' : 'those folders'} ` +
+	`and try again; the Project names can stay.`;
 
 async function inspectProjects(
 	store: ProjectStore,
@@ -353,12 +352,10 @@ function referencedWarning(referenced: { project: PublishedProject; layers: stri
 		.map((entry) => `${entry.project.name}: ${entry.layers.join(', ')}`)
 		.join('; ');
 	return (
-		`${total === 1 ? 'One Map Image' : `${total} Map Images`} in this Workspace ` +
-		`${total === 1 ? 'is' : 'are'} still fetched from the library that holds ${total === 1 ? 'it' : 'them'} ` +
-		`rather than copied into your own folder (${where}). Your Published Site depends on those ` +
-		`servers: a Reader with no network, or one visiting after the library reorganises, sees ` +
-		`nothing where ${total === 1 ? 'that Layer draws' : 'those Layers draw'}. Make an offline copy ` +
-		`of each one first if the site has to stand on its own.`
+		`${total === 1 ? 'One Map Image is' : `${total} Map Images are`} still loaded from ` +
+		`${total === 1 ? 'its library' : 'their libraries'} (${where}). If a library is offline or ` +
+		`moves ${total === 1 ? 'it' : 'them'}, visitors to your site see nothing there. Make an ` +
+		`Offline Copy of each first if the site must work on its own.`
 	);
 }
 
@@ -370,19 +367,14 @@ function hostingWarning(
 	const limit = describeBytes(STATIC_HOSTING_LIMIT_BYTES);
 	const already = current > STATIC_HOSTING_LIMIT_BYTES;
 	return (
-		`This Workspace holds ${describeBytes(current)}` +
+		`This Workspace holds ${describeBytes(current)} and the site adds about ` +
+		`${describeBytes(adding)}, ${already ? 'already' : 'which goes'} over GitHub Pages' ${limit} ` +
+		`limit, so sending will fail.` +
 		(unused.maps > 0
-			? `, including ${describeBytes(unused.bytes)} of Map Images no Project uses — ` +
-				`${unused.maps === 1 ? 'one map' : `${unused.maps} maps`} you can delete from the hub to ` +
-				`reclaim that space — and`
-			: ' and') +
-		` writing it adds about ${describeBytes(adding)}, ` +
-		(already
-			? `so it is already past the ${limit} a free static host such as GitHub Pages will serve. `
-			: `which takes it past the ${limit} a free static host such as GitHub Pages will serve. `) +
-		`This is a cliff rather than a slowdown: the files are written either way, but pushing them ` +
-		`will fail. The way out is to host the site somewhere without that limit, or to keep fewer ` +
-		`offline copies in this Workspace.`
+			? ` Deleting ${unused.maps === 1 ? 'the Map Image' : `the ${unused.maps} Map Images`} no ` +
+				`Project uses frees ${describeBytes(unused.bytes)}.`
+			: '') +
+		` Otherwise keep fewer Offline Copies, or host the site somewhere without that limit.`
 	);
 }
 
@@ -508,17 +500,15 @@ export function publishedSiteStaleness(
 		),
 		named(
 			(project) => !project.onFrontPage && onSite(project, (entry) => entry.onFrontPage),
-			'still on its front page'
+			'still on its Front Page'
 		),
 		named(
 			(project) => project.onFrontPage && onSite(project, (entry) => !entry.onFrontPage),
-			'not on its front page yet'
+			'not on its Front Page yet'
 		),
-		site.viewerVersion === current.viewerVersion
-			? ''
-			: 'and it carries an older version of the viewer'
+		site.viewerVersion === current.viewerVersion ? '' : 'and it uses an older version of the viewer'
 	].filter(Boolean);
 
 	if (reasons.length === 0) return '';
-	return `This Workspace has a Published Site, but ${reasons.join(', ')}. Sync again to bring the site up to date.`;
+	return `Your Published Site is out of date: ${reasons.join(', ')}. Sync to update it.`;
 }

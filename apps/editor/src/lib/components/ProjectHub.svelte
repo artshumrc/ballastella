@@ -134,12 +134,9 @@
 	const usedBy = (map: WorkspaceMapImage): string => {
 		const names = map.usedBy.map((project) => project.name).join(', ');
 		const unreadable = map.mightBeUsedBy.map((project) => project.name).join(', ');
-		if (!unreadable) return `Projects that use this image: ${names || 'None'}.`;
-		const label = names
-			? `Projects that use this image: ${names}.`
-			: 'Projects that use this image: none that this version can confirm.';
-		const pronoun = map.mightBeUsedBy.length === 1 ? 'It' : 'They';
-		return `${label} ${pronoun} may also be drawn by ${unreadable}, made with a newer version of Ballastella.`;
+		if (!unreadable) return `Used in: ${names || 'no Projects'}.`;
+		const label = names ? `Used in: ${names}.` : 'Not used in any Project this version can read.';
+		return `${label} Possibly also used in ${unreadable}, made with a newer version of Ballastella.`;
 	};
 
 	type ListedMapImage = {
@@ -179,7 +176,7 @@
 		if (!map) return;
 		const deleted = await session.deleteMapImage(map.imageId);
 		mapImageMessage = deleted
-			? `Deleted ${map.label || map.imageId}, reclaiming ${describeBytes(map.bytes)}.`
+			? `Deleted ${map.label || map.imageId}, freeing ${describeBytes(map.bytes)}.`
 			: '';
 	};
 
@@ -214,7 +211,7 @@
 	{#if project.problem === 'format-too-new'}
 		<p class="text-sm text-warning">Made with a newer version of Ballastella.</p>
 	{:else if project.problem === 'unreadable'}
-		<p class="text-sm text-warning">Its project.json could not be read.</p>
+		<p class="text-sm text-warning">Its project.json couldn't be read.</p>
 	{/if}
 {/snippet}
 
@@ -310,8 +307,8 @@
 
 			{#if review !== null}
 				<p class="mt-4 text-sm opacity-70">
-					A review copy is not sent and not backed up: it holds somebody else's work and is meant to
-					be discarded. Go back to your own Workspace to share yours.
+					This review copy holds someone else's work, so it can't be synced or backed up. Go back to
+					your own Workspace to share your work.
 				</p>
 			{/if}
 
@@ -330,8 +327,8 @@
 
 		{#if session.status === 'unreachable'}
 			<p class="mt-6">
-				The Projects in this Workspace cannot be listed until it can be reached. Nothing has been
-				lost — they are still wherever they were.
+				Your Projects can't be listed until this Workspace opens. Nothing is lost: they're still
+				where they were.
 			</p>
 		{:else if session.status === 'loading'}
 			<p class="mt-6">Looking for your Projects…</p>
@@ -358,7 +355,7 @@
 					<dd>
 						{session.mapImages.length}
 						<span class="opacity-70"
-							>({localMapImages} local, {externalMapImages} IIIF external)</span
+							>({localMapImages} stored here, {externalMapImages} from libraries)</span
 						>
 					</dd>
 					<dt class="font-medium">Size on disk</dt>
@@ -373,7 +370,7 @@
 			<Alert class="mt-2" text={session.mapImageError} />
 
 			{#if lookingForMapImages}
-				<p class="mt-4">Looking at what this Workspace holds…</p>
+				<p class="mt-4">Looking for your Map Images…</p>
 			{:else if session.mapImages.length === 0}
 				<p class="mt-4">No Map Images yet.</p>
 			{:else}
@@ -399,16 +396,17 @@
 	onconfirm={removeMap}
 >
 	<p>
-		Delete <strong>{deletingMap?.label || deletingMap?.imageId}</strong> and reclaim
-		{describeBytes(deletingMap?.bytes ?? 0)}? Its tiles, the record of where it came from, and the
-		Alignment placing it on the earth all go with it. This cannot be undone.
+		Delete <strong>{deletingMap?.label || deletingMap?.imageId}</strong> and free
+		{describeBytes(deletingMap?.bytes ?? 0)}? Its tiles, its source record and its Alignment are
+		deleted too. This can't be undone.
 	</p>
 	<p class="mt-3 text-sm opacity-70">
 		{#if drawnByNow.length > 0}
-			{drawnByNow.join(', ')} still {drawnByNow.length === 1 ? 'draws' : 'draw'} this map, so deleting
-			it will be refused rather than leaving a Layer that draws nothing.
+			{drawnByNow.join(', ')} still {drawnByNow.length === 1 ? 'uses' : 'use'} this Map Image, so it can't
+			be deleted yet. Remove it from {drawnByNow.length === 1 ? 'that Project' : 'those Projects'}
+			first.
 		{:else}
-			No Project draws this map, so nothing on screen will change.
+			No Project uses this Map Image.
 		{/if}
 	</p>
 </ConfirmDialog>
@@ -431,7 +429,7 @@
 			rows="3"
 			bind:value={draft.description}
 			{disabled}
-			placeholder="What this Project is, for whoever opens it next."></textarea>
+			placeholder="What this Project is about."></textarea>
 	</label>
 {/snippet}
 
@@ -450,11 +448,10 @@
 	{@render projectFields(saveEdits, unwritable)}
 	<p class="mt-3 text-sm opacity-70">
 		{#if unwritable}
-			This Project's details cannot be changed here: its project.json is not one this version can
-			read, and writing it back would destroy what it holds. Exporting it does not read it.
+			This version of Ballastella can't read this Project's project.json, so its details can't be
+			changed here. You can still export it.
 		{:else}
-			Two Projects may share a name; the folder this one lives in does not change, so a link you
-			have already shared keeps working.
+			Renaming keeps the Project's link, so links you've already shared still work.
 		{/if}
 	</p>
 
@@ -483,17 +480,17 @@
 	onconfirm={remove}
 >
 	<p>
-		Delete <strong>{deleting?.name}</strong> and everything in it? Its Layers and Annotations go with
-		it. This cannot be undone.
+		Delete <strong>{deleting?.name}</strong>? Its Layers and Annotations are deleted too. This can't
+		be undone.
 	</p>
 	<p class="mt-3 text-sm opacity-70">
-		The Map Images it drew stay in the Workspace, with their Alignments, because other Projects may
-		use them. Delete those from the Map Images list if you no longer want them.
+		Its Map Images and their Alignments stay in the Workspace, since other Projects may use them.
+		Delete them from the Map Images list if you don't need them.
 	</p>
 	{#if deletingBreaksLinks}
 		<p class="mt-3 text-sm">
-			Anyone you have given this Project's link to will find it stops working after the next Sync,
-			including a link in something already in print.
+			Its link stops working after the next Sync, including anywhere it's already been shared or
+			printed.
 		</p>
 	{/if}
 </ConfirmDialog>

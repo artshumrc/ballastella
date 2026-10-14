@@ -136,10 +136,8 @@ export class GitHubAccount {
 		writeItem('sessionStorage', SIGN_IN_RETURN_KEY, globalThis.location.search);
 		if (readItem('sessionStorage', SIGN_IN_STATE_KEY) !== state) {
 			return (
-				`This browser will not let this page remember the sign-in it would be starting, so going ` +
-				`to GitHub could only end in the reply being refused when you came back. It is usually a ` +
-				`setting blocking storage for this site. Paste a personal access token below instead — ` +
-				`that path needs none of this.`
+				`This browser is blocking storage for this site, so signing in can't finish. Use a ` +
+				`personal access token instead.`
 			);
 		}
 		globalThis.location.assign(
@@ -164,9 +162,8 @@ export class GitHubAccount {
 
 		if (this.#host.reviewing()) {
 			throw new GitHubSignInError(
-				`A review copy of somebody else's Project is open, so nothing has been signed in to. No ` +
-					`GitHub sign-in is readable or writable while one is — go back to your own Workspace ` +
-					`and sign in there.`
+				`You're in a review copy of someone else's Project. Go back to your own Workspace to ` +
+					`sign in.`
 			);
 		}
 

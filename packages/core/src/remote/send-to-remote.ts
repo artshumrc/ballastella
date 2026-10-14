@@ -152,9 +152,8 @@ async function failureFrom(
 		return new RemoteSendError(rateLimitMessage(phase, sent, total, api.budget.resetAt));
 	}
 	return new RemoteSendError(
-		`GitHub refused this send: ${await problemOf(response)}. ` +
-			`${describeProgress(phase, sent, total)}. Nothing on your Published Site has changed — a ` +
-			`send is only visible once all of it has arrived.`
+		`GitHub refused this sync: ${await problemOf(response)}. ` +
+			`${describeProgress(phase, sent, total)}, and nothing on GitHub changed.`
 	);
 }
 
@@ -162,8 +161,7 @@ async function shaOf(response: Response): Promise<string> {
 	const body = (await response.json()) as { sha?: unknown };
 	if (typeof body.sha !== 'string') {
 		throw new RemoteSendError(
-			'GitHub accepted an object without naming it, so this send cannot be completed. ' +
-				'Nothing on your Published Site has changed.'
+			'GitHub sent an unexpected reply, so the sync stopped. Nothing on GitHub changed.'
 		);
 	}
 	return body.sha;
@@ -469,11 +467,8 @@ export async function sendToRemote(
 }
 
 const truncatedMessage = (listed: number, remote: RemoteRepository): string =>
-	`GitHub could only list the first ${listed} files in ${describeRemote(remote)}, so ` +
-	`it cannot say which of your files are already there. Sending anyway would send everything ` +
-	`again and then leave a site with most of a Map Image silently missing, so nothing has ` +
-	`been sent. This repository has to hold fewer files before it can be sent to: deleting ` +
-	`Map Images no Project uses is usually where the count is.`;
+	`${describeRemote(remote)} has too many files for GitHub to list (it stopped at ${listed}), so ` +
+	`nothing was sent. Delete Map Images no Project uses to bring the count down.`;
 
 const NAMED_PATHS = 6;
 
@@ -486,11 +481,9 @@ function describePaths(paths: readonly string[]): string {
 function readOnlyMessage(remote: RemoteRepository): string {
 	const where = describeRemote(remote);
 	return (
-		`The GitHub account you are signed in with can read ${where} but cannot push to it, so this ` +
-		`send would stop part way through and nothing has been sent. Sign in again with a ` +
-		`fine-grained personal access token that has “Contents: Read and write” for ${where}, or ask ` +
-		`whoever owns it for write access. Getting a repository's changes needs no write access at ` +
-		`all, so bringing its work into this Workspace still works.`
+		`You can read ${where} but not send to it, so nothing was sent. Use a token with ` +
+		`Contents: Read and write for ${where}, or ask its owner for write access. Getting changes ` +
+		`still works.`
 	);
 }
 
@@ -498,34 +491,25 @@ function movedSinceAgreedMessage(remote: RemoteRepository, unseen: readonly stri
 	const where = describeRemote(remote);
 	const count = unseen.length;
 	return (
-		`${where} changed while this send was being prepared, so it has stopped rather than replace ` +
-		`something you were never shown. You agreed to replace what was on it a moment ago; since ` +
-		`then ${count === 1 ? 'another file has' : `${count} more files have`} arrived that ` +
-		`${count === 1 ? 'was' : 'were'} not part of that: ${describePaths(unseen)}. Nothing has been ` +
-		`sent and your Published Site is exactly as it was. Send again to see what is there now — ` +
-		`the same two ways on will be offered, about the files that are actually at stake.`
+		`${where} changed while this sync was being prepared, so nothing was sent. ` +
+		`${count === 1 ? 'A new file has' : `${count} new files have`} arrived that you haven't ` +
+		`seen: ${describePaths(unseen)}. Sync again to review them.`
 	);
 }
 
 const tooManyFilesMessage = (files: number): string =>
-	`This Workspace holds ${files} files, and ${MAX_SENT_FILES} is the most that can be ` +
-	`sent to GitHub in one go — past that, GitHub stops listing a repository's files and a ` +
-	`send can no longer tell what is already there. Nothing has been sent. A Map Image's ` +
-	`tiles are almost always what the count is: deleting one no Project uses, or referencing a ` +
-	`very large sheet from its library rather than copying it, is the way down.`;
+	`This Workspace has ${files} files, more than the ${MAX_SENT_FILES} GitHub can take, so ` +
+	`nothing was sent. Map Image tiles are usually the bulk: delete Map Images no Project uses, ` +
+	`or reference very large ones from their library instead of copying them.`;
 
 const hostingLimitMessage = (bytes: number): string =>
-	`Your Published Site would hold ${describeBytes(bytes)}, past the ` +
-	`${describeBytes(STATIC_HOSTING_LIMIT_BYTES)} GitHub Pages will serve. This is a cliff ` +
-	`rather than a slowdown: the push may well fail outright. Offline Base Map tiles are usually ` +
-	`what the bytes are — they are about 152 kB each — and Map Images no Project uses are the ` +
-	`other place to look.`;
+	`The repository would hold ${describeBytes(bytes)}, over GitHub Pages' ` +
+	`${describeBytes(STATIC_HOSTING_LIMIT_BYTES)} limit, and sending may fail. Offline Base Map ` +
+	`tiles (about 152 kB each) and Map Images no Project uses are the usual causes.`;
 
 const noRepositoryMessage = (remote: RemoteRepository): string =>
-	`GitHub has no repository at ${describeRemote(remote)}, or none this sign-in can ` +
-	`see, so there is nothing to send to and nothing has been sent. Check the owner and the ` +
-	`repository name, and that the account you signed in with still has access to it — a private ` +
-	`repository looks exactly like a missing one to somebody who cannot open it.`;
+	`Couldn't find ${describeRemote(remote)}, so nothing was sent. Check that it still exists ` +
+	`and that your GitHub account still has access to it.`;
 
 const expiredCredentialMessage = (
 	remote: RemoteRepository,
@@ -533,41 +517,25 @@ const expiredCredentialMessage = (
 	sent: number,
 	total: number
 ): string =>
-	`Your GitHub sign-in has expired, so this send stopped and your Published Site is exactly ` +
-	`as it was. ${describeProgress(phase, sent, total)}. A token that has been revoked, or that has ` +
-	`had ${describeRemote(remote)} taken off it, looks exactly like an expired one from ` +
-	`here. Sign in again with a fine-grained personal access token that has “Contents: Read and ` +
-	`write” for that repository, and send again.`;
-
-const PHASE_WORK: Record<Exclude<RemoteSendPhase, 'blobs'>, string> = {
-	tree: 'building the tree it would commit',
-	commit: 'writing the commit',
-	ref: 'moving the branch to the new commit'
-};
+	`Your GitHub sign-in expired or was revoked, so the sync stopped and nothing on ` +
+	`${describeRemote(remote)} changed. ${describeProgress(phase, sent, total)}. Sign in again, ` +
+	`then sync.`;
 
 function describeProgress(phase: RemoteSendPhase, sent: number, total: number): string {
-	if (phase === 'blobs') {
-		return sent === 0 ? 'Nothing had been sent' : `${sent} of ${total} files had been sent`;
-	}
-	const files =
-		total === 0 ? 'There were no new files to send' : `All ${total} files had been sent`;
-	return `${files}, and the send was ${PHASE_WORK[phase]}`;
+	if (phase === 'blobs') return `It stopped after ${sent} of ${total} files`;
+	return `It stopped while finishing, after ${total} files`;
 }
 
 const untilReset = (resetAt: Date | null): string => {
 	const at = describeReset(resetAt);
-	return at === '' ? 'once the budget resets' : `after ${at}, when the budget resets,`;
+	return at === '' ? 'once the limit resets' : `after ${at}`;
 };
 
 function requestBudgetMessage(uploads: number, remaining: number, resetAt: Date | null): string {
 	const total = uploads + REQUESTS_BEYOND_BLOBS;
 	return (
-		`Sending sends ${uploads} new files and then writes the commit holding them, ${total} ` +
-		`requests in all, and GitHub allows ${remaining} more requests this hour. It will stop part ` +
-		`way through, and nothing will have been sent when it does: your Published Site stays ` +
-		`exactly as it is until the whole of a send has arrived. Sending again ` +
-		`${untilReset(resetAt)} starts the ` +
-		`upload again from the beginning.`
+		`This sync needs ${total} GitHub requests, but only ${remaining} are left this hour, so it ` +
+		`would stop part way and send nothing. Sync ${untilReset(resetAt)}.`
 	);
 }
 
@@ -578,10 +546,8 @@ function rateLimitMessage(
 	resetAt: Date | null
 ): string {
 	return (
-		`GitHub's hourly request budget ran out. ${describeProgress(phase, filesSent, totalFiles)}. ` +
-		`Nothing has been sent: the branch has not moved and your Published Site is exactly as it ` +
-		`was. Sending again ` +
-		`${untilReset(resetAt)} starts the ` +
-		`upload again from the beginning.`
+		`GitHub's hourly request limit ran out. ${describeProgress(phase, filesSent, totalFiles)}, ` +
+		`and nothing on GitHub changed. Sync again ${untilReset(resetAt)}; it starts from the ` +
+		`beginning.`
 	);
 }

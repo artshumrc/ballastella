@@ -79,26 +79,17 @@ export function readSignInCallback(parameters: URLSearchParams): SignInCallback 
 
 export function describeCallbackRefusal(callback: SignInCallback): string {
 	if (callback.error === 'access_denied') {
-		return (
-			`GitHub was not given permission, so nothing has been signed in to. That is what pressing ` +
-			`Cancel on GitHub's screen does, and it is a complete answer — nothing is wrong with your ` +
-			`account and nothing on this computer has changed. Press “Sign in with GitHub” if you meant ` +
-			`to authorise it, or paste a personal access token instead.`
-		);
+		return `Sign-in was cancelled on GitHub. Press “Sign in with GitHub” to try again.`;
 	}
 	if (callback.error !== '') {
 		const detail = callback.errorDescription || callback.error;
 		return (
-			`GitHub would not authorise this application, so nothing has been signed in to: ${detail}. ` +
-			`Nothing on this computer has changed, and you can send by pasting a personal access ` +
+			`GitHub didn't complete the sign-in: ${detail}. Try again, or use a personal access ` +
 			`token instead.`
 		);
 	}
 	if (callback.code === '') {
-		return (
-			`The reply from GitHub carried no authorisation in it, so nothing has been signed in to and ` +
-			`nothing on this computer has changed. Press “Sign in with GitHub” to start again.`
-		);
+		return `GitHub's reply was incomplete. Press “Sign in with GitHub” to try again.`;
 	}
 	return '';
 }
@@ -107,17 +98,15 @@ export function describeCallbackRefusal(callback: SignInCallback): string {
 export function verifySignInState(returned: string, stored: string | null): string {
 	if (stored === null || stored === '') {
 		return (
-			`This tab did not start a GitHub sign-in, so the reply from GitHub has been ignored and ` +
-			`nothing has been signed in to. That happens when the sign-in was begun in another tab, or ` +
-			`when the tab was reloaded while you were away on GitHub. Press “Sign in with GitHub” here ` +
-			`to start one this tab can finish.`
+			`This tab didn't start a GitHub sign-in, so GitHub's reply was ignored. This happens if ` +
+			`you started in another tab or reloaded while on GitHub. Press “Sign in with GitHub” to ` +
+			`try again here.`
 		);
 	}
 	if (returned === '' || returned !== stored) {
 		return (
-			`The reply from GitHub did not match the sign-in this tab started, so it has been refused ` +
-			`and nothing has been signed in to. Nothing is wrong with your account. Press “Sign in with ` +
-			`GitHub” to start again.`
+			`GitHub's reply didn't match the sign-in this tab started, so it was ignored. Press ` +
+			`“Sign in with GitHub” to try again.`
 		);
 	}
 	return '';
@@ -169,10 +158,8 @@ async function askBroker(
 		body: JSON.stringify({ client_id: options.app.clientId, ...body })
 	}).catch((cause: unknown) => {
 		throw new GitHubSignInError(
-			`The GitHub sign-in service could not be reached, so nothing has been signed in to. The ` +
-				`browser reported: ${messageOf(cause)}. Everything you ` +
-				`have is still saved on this computer, and you can send by pasting a personal access ` +
-				`token instead — that path needs no service at all.`
+			`Couldn't reach the GitHub sign-in service: ${messageOf(cause)}. Try again, or use a ` +
+				`personal access token instead.`
 		);
 	});
 	return readGrant(response);
@@ -246,17 +233,12 @@ export const clearRememberedGrant = (storage: CredentialStorage): void =>
 	webCredentialStore(storage, REMEMBERED_GRANT_KEY).clear();
 
 export const signInAgainMessage = (): string =>
-	`Your GitHub sign-in has expired, so nothing has been sent. A sign-in from GitHub lasts ` +
-	`eight hours and this one has run out — renewing it was tried and did not work. Press “Sign in ` +
-	`with GitHub” to sign in again, then Sync. Nothing on this computer or on GitHub has been ` +
-	`changed, and your work is exactly where you left it.`;
+	`Your GitHub sign-in has expired, so nothing was sent. Sign in again, then sync.`;
 
 const refusedExchange = (detail: string): string =>
-	`GitHub refused the sign-in, so nothing has been signed in to: ${detail}. Starting again ` +
-	`usually settles it — a reply from GitHub can only be used once, so going back to a page you ` +
-	`had open meets this every time.`;
+	`GitHub refused the sign-in: ${detail}. This usually happens after going back to an old ` +
+	`page. Press “Sign in with GitHub” to start again.`;
 
 const unexpectedAnswer = (status: number): string =>
-	`The GitHub sign-in service gave an answer this application did not understand (HTTP ` +
-	`${status}), so nothing has been signed in to. You can send by pasting a personal access ` +
-	`token instead, which needs no service at all.`;
+	`The GitHub sign-in service sent an unexpected reply (HTTP ${status}). Try again, or use a ` +
+	`personal access token instead.`;

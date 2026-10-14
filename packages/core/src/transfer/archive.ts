@@ -30,7 +30,7 @@ const MAX_ARCHIVE_PATH_BYTES = 1024;
 export class BackupRejectedError extends Error {
 	override readonly name = 'BackupRejectedError';
 	constructor(message: string) {
-		super(`${message} Nothing has been restored.`);
+		super(`${message} Nothing was restored.`);
 	}
 }
 
@@ -45,7 +45,7 @@ export function unsafeArchivePathReason(
 	// eslint-disable-next-line no-control-regex -- a control character in a filename is not a filename
 	if (/[\u0000-\u001f\u007f]/.test(name)) return 'contains a control character';
 	if (new TextEncoder().encode(name).length > MAX_ARCHIVE_PATH_BYTES) {
-		return `is longer than the ${MAX_ARCHIVE_PATH_BYTES} bytes any path in a ${root} needs`;
+		return `is longer than the ${MAX_ARCHIVE_PATH_BYTES}-byte limit for a path in a ${root}`;
 	}
 
 	const segments = name.split('/');

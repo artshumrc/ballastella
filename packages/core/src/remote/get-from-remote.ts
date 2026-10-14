@@ -303,11 +303,10 @@ async function assertRoomToUpdate(
 	if (free >= needed) return;
 
 	throw new UpdateRefusedError(
-		`This get needs about ${describeBytes(needed)} — the files coming from GitHub, and a copy ` +
-			`of each file it replaces or removes so it can be undone — and there is ${describeBytes(
-				Math.max(0, free)
-			)} free. Nothing has been changed. Delete a Workspace you no longer need, or free space on ` +
-			`this device, and try again.`
+		`Getting these changes needs about ${describeBytes(needed)}, but only ${describeBytes(
+			Math.max(0, free)
+		)} is free. Delete a Workspace you no longer need, or free up space on this device, and try ` +
+			`again.`
 	);
 }
 
@@ -365,56 +364,41 @@ function asUpdateRefusal(
 		case 'no-repository':
 			return new UpdateRefusedError(
 				token === null
-					? `Getting reads GitHub without signing in, and from there ${named} could not be read ` +
-							`at all — which is what both a private repository and a missing one look like. If it ` +
-							`is private, sign in to GitHub and get again: a private repository can only be read ` +
-							`by somebody it has been shared with. Otherwise check the address. Nothing in this ` +
-							`Workspace has been changed — your work is all still here.`
-					: `GitHub has no repository at ${named} that this sign-in can see, so there is nothing ` +
-							`to get. Nothing in this Workspace has been changed — your work is all still here.`
+					? `${named} couldn't be read without signing in. If it's private, sign in to GitHub ` +
+							`and get again. Otherwise, check the address.`
+					: `This sign-in can't see a repository at ${named}. Check the address, or ask its ` +
+							`owner for access.`
 			);
 		case 'not-public':
 			return new UpdateRefusedError(
 				token === null
-					? `GitHub would not let this page read ${named} without signing in. Sign in to GitHub ` +
-							`and get again. Nothing has been changed.`
-					: `GitHub would not let this sign-in read ${named}. Sign in again, or ask whoever owns ` +
-							`${named} for access to it. Nothing has been changed.`
+					? `${named} can only be read when you're signed in. Sign in to GitHub and get again.`
+					: `This sign-in can't read ${named}. Sign in again, or ask its owner for access.`
 			);
 		case 'rate-limited': {
 			const at = describeReset(cause.resetAt);
 			return new UpdateRefusedError(
 				token === null
-					? `GitHub's hourly limit for anonymous readers has been used up, so ${named} could not ` +
-							`be read. Nothing is wrong with it: getting without signing in allows 60 requests an ` +
-							`hour for each internet connection, so on a shared one — a university network, a ` +
-							`classroom — everybody's reading counts together. Signing in to GitHub raises the ` +
-							`limit. ` +
-							`${at === '' ? 'Or wait until it resets and try again' : `Or try again after ${at}`}. ` +
-							`Nothing has been changed.`
-					: `GitHub's hourly request limit is used up, so ${named} could not be read. ` +
-							`${at === '' ? 'Wait until the limit resets and try again' : `Try again after ${at}`}. ` +
-							`Nothing has been changed.`
+					? `GitHub's hourly limit for reading without signing in is used up, so ${named} ` +
+							`couldn't be read. On a shared network, such as a university or a classroom, ` +
+							`everyone's reads count towards the same limit. Sign in to GitHub for a higher ` +
+							`limit, ${at === '' ? 'or wait for it to reset and try again' : `or try again after ${at}`}.`
+					: `GitHub's hourly request limit is used up, so ${named} couldn't be read. ` +
+							`${at === '' ? 'Wait for the limit to reset and try again' : `Try again after ${at}`}.`
 			);
 		}
 		case 'empty':
-			return new UpdateRefusedError(
-				`${named} has nothing in it — no files, no branches, nothing to bring down. Nothing has ` +
-					`been changed.`
-			);
+			return new UpdateRefusedError(`${named} is empty, so there's nothing to get.`);
 		case 'truncated':
 			return new UpdateRefusedError(
-				`GitHub could only list the first ${cause.listed} files in ${named}, so Ballastella ` +
-					`cannot know what the rest of them are. Updating from a partial list would take some ` +
-					`of somebody's work and silently treat the rest as deleted, so nothing has been ` +
-					`changed. That repository has to hold fewer files before it can be updated from.`
+				`GitHub listed only the first ${cause.listed} files in ${named}. Getting from a partial ` +
+					`list could treat the rest as deleted, so nothing was changed. The repository needs ` +
+					`fewer files before you can get from it.`
 			);
 		case 'unreachable':
 			return new UpdateRefusedError(unreachableMessage(remote, cause.detail));
 		case 'refused':
-			return new UpdateRefusedError(
-				`GitHub refused to read ${named}: ${cause.detail}. Nothing has been changed.`
-			);
+			return new UpdateRefusedError(`GitHub refused to read ${named}: ${cause.detail}.`);
 	}
 }
 
@@ -424,13 +408,11 @@ function assertGettable(remote: RemoteRelationship, graph: GraphVerdict): void {
 		const unsupported = graph.failures.find((failure) => failure.kind === 'unsupported');
 		throw new UpdateRefusedError(
 			unsupported
-				? `${unsupported.path} on ${named} was written by a newer version of Ballastella than ` +
-						`this one, so this browser cannot tell whether the result would be complete. Update ` +
-						`Ballastella and try again; updating with this version could silently drop work its ` +
-						`author can see. Nothing has been changed.`
-				: `What ${named} holds could not be checked over: ${describeGraphFailure(graph.failures)} ` +
-						`Nothing has been changed, because a result this app cannot check is one it cannot ` +
-						`promise to open.`
+				? `${unsupported.path} in ${named} was made by a newer version of Ballastella, and ` +
+						`getting it with this version could lose work. Reload the page to update ` +
+						`Ballastella, then try again.`
+				: `${named} couldn't be checked: ${describeGraphFailure(graph.failures)} Nothing was ` +
+						`changed, because the result might not open.`
 		);
 	}
 	if (graph.outcome === 'invalid') {
@@ -439,25 +421,20 @@ function assertGettable(remote: RemoteRelationship, graph: GraphVerdict): void {
 }
 
 const missingFileMessage = (remote: RemoteRelationship, path: string, cause: unknown): string =>
-	`${describeRemote(remote)} listed ${path}, but it could not be downloaded: ${messageOf(cause)}. The ` +
-	`get has stopped rather than leave this Workspace holding half of somebody's changes, and ` +
-	`everything it had already written has been put back exactly as it was.`;
+	`${path} is listed in ${describeRemote(remote)} but couldn't be downloaded: ${messageOf(cause)}. ` +
+	`The get stopped, and everything it had already written has been put back.`;
 
 const corruptFileMessage = (remote: RemoteRelationship, path: string): string =>
-	`${path} arrived from ${describeRemote(remote)} as different bytes from the ones its file list ` +
-	`named, so the get has stopped rather than keep a file it cannot vouch for. Something ` +
-	`between this browser and GitHub — a proxy, or a cache — served a rewritten copy. Everything ` +
-	`this get had already written has been put back, and trying again fetches that file afresh.`;
+	`${path} from ${describeRemote(remote)} didn't match its expected contents, so the get stopped. ` +
+	`A proxy or cache between you and GitHub may have changed it. Everything the get had already ` +
+	`written has been put back. Try again to fetch the file afresh.`;
 
 const unreadableWorkspaceMessage = (cause: unknown): string =>
-	`Getting from GitHub reads every file in this Workspace first, so that a change made outside ` +
-	`Ballastella is never mistaken for one of GitHub's — and this Workspace could not be read: ` +
-	`${messageOf(cause)}. Nothing has been changed.`;
+	`Couldn't read this Workspace, so the get didn't start: ${messageOf(cause)}.`;
 
 const unreachableMessage = (remote: RemoteRelationship, cause: unknown): string =>
-	`GitHub could not be reached, so ${describeRemote(remote)} could not be read. The browser ` +
-	`reported: ${messageOf(cause)}. This is about the connection rather than about that repository, and ` +
-	`everything in this Workspace is exactly as it was.`;
+	`Couldn't reach GitHub to read ${describeRemote(remote)}: ${messageOf(cause)}. Check your ` +
+	`connection and try again.`;
 
 function updateNotice(
 	remote: RemoteRelationship,
@@ -470,11 +447,10 @@ function updateNotice(
 	const copied = describeConflictCopies(resolution.copies);
 	if (files.length === 0 && removals.length === 0) {
 		return (
-			`${named} holds nothing this Workspace does not already have, so nothing has been ` +
-			`downloaded.` +
+			`${named} has nothing new, so nothing was downloaded.` +
 			(plan.retained.length === 0
 				? ''
-				: ` Your own ${count(plan.retained.length, 'unsent change')} ` +
+				: ` Your ${count(plan.retained.length, 'unsent change')} ` +
 					`${plan.retained.length === 1 ? 'is' : 'are'} still here to send.`) +
 			copied
 		);
@@ -482,14 +458,10 @@ function updateNotice(
 	const retained =
 		plan.retained.length === 0
 			? ''
-			: ` Your own ${count(plan.retained.length, 'unsent change')} ` +
-				`${plan.retained.length === 1 ? 'was' : 'were'} left untouched and ` +
-				`${plan.retained.length === 1 ? 'is' : 'are'} still there to send.`;
+			: ` Your ${count(plan.retained.length, 'unsent change')} ` +
+				`${plan.retained.length === 1 ? 'is' : 'are'} still here to send.`;
 	if (files.length === 0) {
-		return (
-			`Removed ${count(removals.length, 'file')} from this Workspace, which ${named} no longer ` +
-			`has. Nothing has been sent: ${named} is exactly as it was.${retained}${copied}`
-		);
+		return `Removed ${count(removals.length, 'file')} that ${named} no longer has.${retained}${copied}`;
 	}
 	const added = files.filter((file) => file.effect === 'add').length;
 	const replaced = files.length - added;
@@ -500,11 +472,10 @@ function updateNotice(
 		.filter((part) => part !== '')
 		.join(' and ');
 	const took =
-		removals.length === 0 ? '' : ` Removed ${count(removals.length, 'file')} GitHub no longer has.`;
-	return (
-		`Brought ${brought} into this Workspace from ${named}.${took} Nothing has been sent: ` +
-		`${named} is exactly as it was.${retained}${copied}`
-	);
+		removals.length === 0
+			? ''
+			: ` Removed ${count(removals.length, 'file')} that GitHub no longer has.`;
+	return `Got ${brought} from ${named}.${took}${retained}${copied}`;
 }
 
 function describeConflictCopies(copies: readonly ConflictCopy[]): string {
@@ -515,9 +486,9 @@ function describeConflictCopies(copies: readonly ConflictCopy[]): string {
 		)
 		.join(', ');
 	return (
-		` ${copies.length === 1 ? 'One thing had' : `${copies.length} things had`} been changed here ` +
-		`and on GitHub since the two last agreed, so GitHub's version of ` +
-		`${copies.length === 1 ? 'it' : 'each'} is now here as well: ${named}. Nothing has been ` +
-		`combined — look at both and delete the one you do not want.`
+		` ${copies.length === 1 ? 'One thing' : `${copies.length} things`} changed both here and on ` +
+		`GitHub since your last sync, so GitHub's ` +
+		`${copies.length === 1 ? 'version is' : 'versions are'} here too: ${named}. Look at both ` +
+		`and delete the one you don't want.`
 	);
 }

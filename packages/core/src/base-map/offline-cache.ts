@@ -214,11 +214,9 @@ export function describeTileBudget(budget: TileBudget): string {
 export function tileBudgetRefusal(budget: TileBudget): string {
 	if (!budget.overThreshold) return '';
 	return (
-		`This Project's work is spread over an area needing ${budget.count} Base Map tiles, about ` +
-		`${describeBytes(budget.estimatedBytes)}, which is past the ${budget.limit} tiles Ballastella ` +
-		`will fetch in one go. Those tiles come from somebody else's server, and a request this large ` +
-		`is one it should not be asked for unannounced. Nothing has been fetched. A Project covering a ` +
-		`city or a neighbourhood is tens of tiles; if this Project really does span a country, split ` +
-		`the work into Projects that each cover the area their argument is about.`
+		`This Project covers an area that needs ${budget.count} Base Map tiles (about ` +
+		`${describeBytes(budget.estimatedBytes)}). Ballastella fetches at most ${budget.limit} at ` +
+		`once, because they come from someone else's server. A city or neighbourhood needs tens of ` +
+		`tiles. If this Project spans a country, split it into smaller Projects.`
 	);
 }

@@ -72,32 +72,34 @@ export function closedWhileReviewing(
 
 const MIN_CREDENTIAL_LENGTH = 20;
 
+// GitHub refuses a second token with the same name, and a token is pasted again in every new tab.
+export function personalAccessTokenUrl(options: {
+	readonly owner: string;
+	readonly workspace: string;
+}): string {
+	const parameters = new URLSearchParams({
+		name: `Ballastella ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`,
+		description: `Lets Ballastella sync the Workspace “${options.workspace}”.`,
+		contents: 'write',
+		pages: 'write'
+	});
+	if (options.owner !== '') parameters.set('target_name', options.owner);
+	return `https://github.com/settings/personal-access-tokens/new?${parameters}`;
+}
+
 export function describeTokenProblem(pasted: string): string {
 	const token = pasted.trim();
 	if (token === '') {
-		return (
-			`Paste the token GitHub showed you when you created it. It is shown once, on the page that ` +
-			`made it, and cannot be read back afterwards — if it has gone, make another one.`
-		);
+		return `Paste your token. If you have lost it, create a new one: GitHub shows a token only once.`;
 	}
 	if (/\s/.test(token)) {
-		return (
-			`That does not look like a token: it has a space or a line break in it. A GitHub token is ` +
-			`one unbroken run of letters, digits and underscores, so something else was copied along ` +
-			`with it.`
-		);
+		return `That token has a space or line break in it. Copy just the token and paste it again.`;
 	}
 	if (!/^[A-Za-z0-9_]+$/.test(token)) {
-		return (
-			`That does not look like a token. A GitHub token is made only of letters, digits and ` +
-			`underscores, so a repository address or a URL is a different thing.`
-		);
+		return `That doesn't look like a token. A token contains only letters, numbers and underscores.`;
 	}
 	if (token.length < MIN_CREDENTIAL_LENGTH) {
-		return (
-			`That is too short to be a GitHub token — they are forty characters or more. Only part of ` +
-			`it was copied; select the whole of it and paste again.`
-		);
+		return `That token is too short. Copy all of it and paste it again.`;
 	}
 	return '';
 }

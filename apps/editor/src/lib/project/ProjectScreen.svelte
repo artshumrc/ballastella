@@ -197,7 +197,7 @@
 		session.referencedImages.find((image) => image.imageId === layer.imageId);
 
 	let rendered = $state.raw<Readonly<Record<string, DrawnOutcome>>>({});
-	const NOT_ALIGNED = 'Not aligned yet, so there is nothing to draw.';
+	const NOT_ALIGNED = 'Not aligned yet.';
 
 	const notAligned = $derived(
 		new Set(
@@ -328,20 +328,20 @@
 			const read = await readOfflineCoverage(current, entry, forLayers);
 			offlineReady = read.coverage?.complete ?? false;
 			const asOf = read.fromRecord
-				? ' Checked against what this Workspace recorded when the tiles were fetched, because there is no connection.'
+				? ' Checked against this Workspace’s records, because there is no connection.'
 				: '';
 			offlineSummary =
 				read.bounds === null
-					? 'This Project has nothing placed on the earth yet, so there is no area to make available offline.'
+					? 'Nothing in this Project is placed on the map yet, so there is nothing to make available offline.'
 					: read.coverage?.complete
-						? `Available offline: all ${read.coverage.budget.count} Base Map tiles this Project’s work covers are in this Workspace.${asOf}`
-						: `Not available offline: ${read.coverage?.present ?? 0} of ${read.coverage?.budget.count ?? 0} Base Map tiles this Project’s work covers are in this Workspace.${asOf}`;
+						? `Available offline: all ${read.coverage.budget.count} Base Map tiles for this Project are saved.${asOf}`
+						: `Not available offline: ${read.coverage?.present ?? 0} of ${read.coverage?.budget.count ?? 0} Base Map tiles for this Project are saved.${asOf}`;
 		} catch {
 			offlineReady = null;
 			offlineSummary =
 				(cache?.tiles ?? 0) > 0
-					? `The Base Map is being drawn from the ${cache?.tiles} tiles in this Workspace. Whether that covers everything this Project needs cannot be checked without a connection.`
-					: 'The Base Map needs a network connection, and there is none. Your Map Images, Alignments, and Annotations are all still here.';
+					? `Showing the Base Map from ${cache?.tiles} saved tiles. Connect to check they cover the whole Project.`
+					: 'The Base Map needs a connection. Your Map Images, Alignments and Annotations are still here.';
 		}
 	}
 
@@ -468,20 +468,16 @@
 						heading="The Base Map needs a connection"
 					>
 						<p>
-							There is no network connection, so the Base Map cannot load yet. Everything in your
-							Workspace still works: you can add a Map Image now and place it when the connection is
-							back.
+							You're offline, so the Base Map can't load. Everything else still works: you can add a
+							Map Image now and align it when you're back online.
 						</p>
 					</MapNotice>
 
 					{#if referencedLayers.length > 0}
 						<MapNotice shape="comes-and-goes" class="m-2">
 							<p>
-								There is no connection, so nothing can be fetched from {unreachableHosts.join(
-									', '
-								)}. These Map Images stay blank until there is one. Everything else in this Project
-								— its own Map Images, its Alignments, and its Annotations — is unaffected and still
-								saves.
+								You're offline, so Map Images from {unreachableHosts.join(', ')} stay blank until you're
+								back online. Everything else in this Project still works and saves.
 							</p>
 						</MapNotice>
 					{/if}
@@ -577,8 +573,8 @@
 
 					{#if annotations.annotationLayerCount === 0}
 						<p class="mt-2 max-w-prose text-sm">
-							No Annotation Layers yet. Add one, then open it to draw: its pins, lines, and shapes
-							are kept in one GeoJSON file that opens in other mapping tools.
+							No Annotation Layers yet. Add one, then open it to draw pins, lines and shapes. Each
+							Layer is a GeoJSON file that other mapping tools can open.
 						</p>
 					{/if}
 
@@ -591,7 +587,7 @@
 
 					{#if !layers.some((layer) => layer.kind === 'map') && session.ingest === null}
 						<p class="mt-4 max-w-prose text-sm">
-							This Project has no Map Images yet. Press Add a Map Image to add one.
+							No Map Images in this Project yet. Press <strong>Map Image</strong> to add one.
 						</p>
 					{/if}
 
@@ -669,8 +665,8 @@
 		onconfirm={confirmDeleteLayer}
 	>
 		<p>
-			Delete <strong>{deletingLayer?.name || 'Untitled Layer'}</strong>? Its Annotations go with it.
-			A Map Image stays in the Workspace and can be added again.
+			Delete <strong>{deletingLayer?.name || 'Untitled Layer'}</strong>? Its Annotations are deleted
+			too. A Map Image stays in the Workspace, so you can add it again.
 		</p>
 	</ConfirmDialog>
 {:else}
@@ -682,9 +678,8 @@
 {/snippet}
 
 {#snippet noLayersGuidance()}
-	No Layers yet. Press <strong>Add a Map Image</strong> to bring one in — from a file, from a
-	library, or from one this Workspace already holds — and it appears here straight away, aligned or
-	not. <strong>Add an Annotation Layer</strong> is for whenever you have something to say over it.
+	No Layers yet. Press <strong>Map Image</strong> to add one from a file, a library, or this
+	Workspace. Press <strong>Annotation Layer</strong> to add pins, lines and shapes over it.
 {/snippet}
 
 {#snippet emptyStackNote()}
@@ -692,8 +687,7 @@
 {/snippet}
 
 {#snippet foreignLayerNote()}
-	It is kept exactly as it was found and written back untouched, and you can still rename it, hide
-	it, and move it in the stack.
+	It's kept as it is. You can still rename it, hide it, and move it in the stack.
 {/snippet}
 
 {#snippet preparingLayer()}

@@ -20,10 +20,9 @@
 
 	const status = $derived.by(() => {
 		if (job.step === 'reading') return 'Reading that address…';
-		if (job.step === 'checking')
-			return 'Checking that the library allows Ballastella to read this image…';
+		if (job.step === 'checking') return 'Checking that the library allows this image to be read…';
 		if (job.step === 'downloading')
-			return 'That address is an image file rather than a IIIF resource. Copying it into this Workspace…';
+			return 'That address is an image file, not IIIF. Copying it into this Workspace…';
 		if (job.step === 'adding') return 'Adding the Layer…';
 		if (job.service) {
 			const found = job.communityCount;
@@ -56,13 +55,11 @@
 </script>
 
 <section class="mt-10" aria-labelledby="add-remote-heading">
-	<h3 id="add-remote-heading" class="text-lg font-semibold">
-		Add a Map Image from a URL or IIIF Resource
-	</h3>
+	<h3 id="add-remote-heading" class="text-lg font-semibold">From the web</h3>
 
 	<form class="mt-4 flex max-w-2xl flex-wrap items-end gap-2" onsubmit={submit}>
 		<label class="floating-label grow">
-			<span>Image URL or IIIF Resource</span>
+			<span>Image or IIIF address</span>
 			<input
 				class="input w-full"
 				type="url"
@@ -70,13 +67,13 @@
 				autocomplete="off"
 				spellcheck="false"
 				data-testid="remote-url"
-				placeholder="Image URL or IIIF Resource"
+				placeholder="Image or IIIF address"
 				bind:value={job.url}
 				disabled={busy}
 			/>
 		</label>
 		<button class="btn btn-primary" type="submit" disabled={busy}>
-			{busy ? 'Working…' : 'Look up'}
+			{busy ? 'Looking up…' : 'Look up'}
 		</button>
 		{#if job.described || job.error}
 			<button class="btn btn-outline" type="button" onclick={() => job.reset()}> Clear </button>
@@ -136,7 +133,7 @@
 					</dl>
 					{#if described.metadataDropped > 0}
 						<p class="mt-1 text-xs opacity-70">
-							{described.metadataDropped} further rows are not shown.
+							{described.metadataDropped} more rows not shown.
 						</p>
 					{/if}
 				</details>
@@ -194,33 +191,32 @@
 						<code>{new URL(service.uri).hostname}</code>
 					</p>
 					<p class="mt-1 text-xs opacity-70">
-						This map stays on the library's server. It is <strong>referenced</strong>, not copied
-						into your Project — so a Published Site of this Project needs the network to show it.
+						This Map Image stays on the library's server: it's <strong>referenced</strong>, not
+						copied into your Workspace. A Published Site needs the network to show it.
 					</p>
 
 					{#if job.community?.state === 'found' && job.community.alignments.length > 0}
 						{@const alignments = job.community.alignments}
 						<label class="mt-3 block text-sm">
-							<span class="font-medium">Import existing alignment — {alignments.length} found.</span
-							>
+							<span class="font-medium">Use an existing Alignment ({alignments.length} found)</span>
 							<select class="select mt-1 select-sm" bind:value={job.importIndex}>
 								{#each alignments as offered (offered.index)}
 									<option value={offered.index}>
-										{offered.alignment.controlPoints.length} control points, {offered.alignment
+										{offered.alignment.controlPoints.length} Control Points, {offered.alignment
 											.transformationType}
 									</option>
 								{/each}
-								<option value={-1}>Start a new alignment instead</option>
+								<option value={-1}>Start a new Alignment</option>
 							</select>
 						</label>
 					{:else if job.community?.state === 'unavailable'}
 						<p class="mt-3 text-sm opacity-70">
-							Allmaps could not be reached, so Ballastella cannot say whether anyone has aligned
-							this map already. You can still add it. ({job.community.detail})
+							Couldn't reach Allmaps to check for existing Alignments ({job.community.detail}). You
+							can still add this Map Image.
 						</p>
 					{:else if job.community?.state === 'off'}
 						<p class="mt-3 text-sm opacity-70">
-							Ballastella did not check Allmaps for existing georeferences of this map.
+							Allmaps wasn't checked for existing georeferences.
 						</p>
 					{/if}
 

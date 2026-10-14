@@ -16,12 +16,12 @@ export const DISTORTION_MEASURES: readonly DistortionMeasureChoice[] = [
 	{
 		measure: 'log2sigma',
 		label: 'Stretching',
-		question: 'Where is this map drawn too big or too small? — how faithful is it?'
+		question: 'Where the Map Image is drawn too big or too small'
 	},
 	{
 		measure: 'signDetJ',
 		label: 'Folds',
-		question: 'Where has the Alignment folded over itself? — did I make a mistake?'
+		question: 'Where the Alignment folds over itself, usually a misplaced Control Point'
 	}
 ];
 
@@ -91,8 +91,7 @@ export function detectFold(alignment: Alignment): FoldWarning | null {
 		kind: everywhere ? 'mirrored' : 'local',
 		where,
 		message: everywhere
-			? 'This Alignment turns the whole Map Image over — it is mirrored. Two Control Points ' +
-				'are probably swapped.'
+			? 'This Alignment flips the whole Map Image over. Two Control Points are probably swapped.'
 			: `This Alignment folds over itself near the ${where} of the Map Image. A Control ` +
 				'Point there is probably in the wrong place.',
 		foldedSamples: folded.length,

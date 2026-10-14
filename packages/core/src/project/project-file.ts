@@ -62,11 +62,11 @@ export interface ProjectFile {
 export class ProjectFormatTooNewError extends Error {
 	override readonly name = 'ProjectFormatTooNewError';
 
-	constructor(formatVersion: number, closing = 'It has been left untouched.') {
+	constructor(formatVersion: number, closing = "It hasn't been changed.") {
 		super(
 			`This Project was made with a newer version of Ballastella ` +
-				`(format ${formatVersion}; this copy understands ${CURRENT_FORMAT_VERSION}). ` +
-				`Open it at ${BALLASTELLA_CANONICAL_URL}, or update your copy. ` +
+				`(format ${formatVersion}; this version reads ${CURRENT_FORMAT_VERSION}). ` +
+				`Open it at ${BALLASTELLA_CANONICAL_URL}, or update Ballastella. ` +
 				closing
 		);
 	}
@@ -75,7 +75,7 @@ export class ProjectFormatTooNewError extends Error {
 export class ProjectFileUnreadableError extends Error {
 	override readonly name = 'ProjectFileUnreadableError';
 	constructor(reason: string) {
-		super(`This Project's ${PROJECT_FILE_NAME} could not be read: ${reason}`);
+		super(`This Project's ${PROJECT_FILE_NAME} couldn't be read: ${reason}`);
 	}
 }
 

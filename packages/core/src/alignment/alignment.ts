@@ -72,7 +72,7 @@ export function transformationShortfall(
 	if (controlPointCount >= needed) return '';
 	const name = TRANSFORMATION_CHOICES.find((one) => one.type === type)?.label ?? type;
 	const points = needed === 1 ? 'Control Point' : 'Control Points';
-	return `${name} needs at least ${needed} ${points} — you have ${controlPointCount}`;
+	return `${name} needs at least ${needed} ${points}; you have ${controlPointCount}`;
 }
 
 export interface Alignment {

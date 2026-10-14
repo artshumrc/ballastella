@@ -84,11 +84,8 @@
 			try {
 				if (!connected && typeof tiles === 'string') {
 					throw new Error(
-						`this Map Image's sheet is served by ${remoteHost || 'another server'}, and ` +
-							`there is no connection. Its tiles were never copied into this Workspace, and the ` +
-							`record beside it says how big the image is but not how it is cut into tiles — so ` +
-							`there is nothing to draw and nothing safe to guess. Reconnect and this pane opens ` +
-							`by itself.`
+						`you're offline, and this Map Image is served by ${remoteHost || 'another server'}. ` +
+							`It opens by itself when you reconnect. To use it offline, make an offline copy.`
 					);
 				}
 
@@ -96,7 +93,7 @@
 
 				if (!response.ok) {
 					throw new Error(
-						`its info.json could not be read from ${remoteHost || 'this Workspace'} ` +
+						`its image description couldn't be read from ${remoteHost || 'this Workspace'} ` +
 							`(${response.status} ${response.statusText})`
 					);
 				}
@@ -108,7 +105,7 @@
 				onpane?.(built);
 			} catch (cause) {
 				if (mine !== generation) return;
-				failure = `“${wanted}” could not be opened: ${messageOf(cause)}`;
+				failure = `“${wanted}” couldn't be opened: ${messageOf(cause)}`;
 			}
 		})();
 	});
@@ -136,9 +133,9 @@
 		{#if offlineAfterOpening}
 			<div class="mb-3 alert max-w-prose alert-warning">
 				<p>
-					There is no connection, and this Map Image’s sheet is served by {remoteHost}, so no more
-					of it will arrive until you are back online. You can carry on placing Control Points — the
-					pane still knows where every image pixel is, so they will be in the right place.
+					You're offline, and this Map Image is served by {remoteHost}, so no more of it will load
+					until you reconnect. You can keep placing Control Points: they'll still land in the right
+					place.
 				</p>
 			</div>
 		{/if}

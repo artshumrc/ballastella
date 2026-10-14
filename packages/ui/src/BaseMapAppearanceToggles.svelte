@@ -15,13 +15,9 @@
 		hint: string;
 	}[] = [
 		{ key: 'streets', label: 'Streets', hint: 'roads, buildings and places' },
-		{
-			key: 'imagery',
-			label: 'Satellite',
-			hint: 'photographs of the ground instead of a drawn map'
-		},
+		{ key: 'imagery', label: 'Satellite', hint: 'aerial photographs instead of a drawn map' },
 		{ key: 'relief', label: 'Topography', hint: 'shaded relief and contour lines' },
-		{ key: 'highContrast', label: 'High contrast', hint: 'black and white, for maximum legibility' }
+		{ key: 'highContrast', label: 'High contrast', hint: 'black and white, easiest to read' }
 	];
 
 	/** High contrast repaints land, water and buildings: none exist in a photo. */

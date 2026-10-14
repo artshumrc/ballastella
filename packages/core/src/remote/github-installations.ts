@@ -154,16 +154,11 @@ export async function readGrantedRepositories(
 }
 
 const signInEndedMessage = (): string =>
-	`Your GitHub sign-in has ended, so your repositories could not be read. Nothing is wrong with ` +
-	`your work — everything you have is still saved on this computer. Sign in to GitHub again to ` +
-	`carry on.`;
+	`Your GitHub sign-in has expired. Sign in again to see your repositories.`;
 
 const unreachableMessage = (cause: unknown): string =>
-	`GitHub could not be reached, so your repositories could not be read. The browser reported: ` +
-	`${messageOf(cause)}. Everything you have is still saved on this computer. Check your connection and ` +
-	`try again.`;
+	`Couldn't reach GitHub to list your repositories: ${messageOf(cause)}. Check your connection ` +
+	`and try again.`;
 
 const refusedMessage = (detail: string): string =>
-	`GitHub could not list your repositories just now: ${detail}. Everything you have is still ` +
-	`saved on this computer. This is GitHub rather than your work, so trying again in a moment is ` +
-	`usually enough.`;
+	`GitHub couldn't list your repositories just now: ${detail}. Try again in a moment.`;

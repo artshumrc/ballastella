@@ -9,7 +9,7 @@ export type SyncProgress = {
 
 const PHASE_VERB: Record<SyncPhase, string> = {
 	getting: 'Getting',
-	writing: 'Writing the viewer',
+	writing: 'Preparing the site',
 	sending: 'Sending'
 };
 

@@ -79,7 +79,8 @@ type RemoteHost = {
 	readonly github: GitHubAccount;
 };
 
-const nothingTo = (act: string): string => `has no repository, so there is nothing to ${act}.`;
+const nothingTo = (act: string): string =>
+	`isn't connected to a repository, so there's nothing to ${act}.`;
 
 export class Remote {
 	bound = $state<RemoteRelationship | null>(null);
@@ -251,16 +252,13 @@ export class Remote {
 				got = update;
 				this.updateNotice = baselineKept
 					? update.notice
-					: `${update.notice} This browser would not keep a record of what the two of them now ` +
-						`hold in common, so Ballastella cannot tell what has changed on either side until ` +
-						`the next Sync.`;
+					: `${update.notice} This browser couldn't save a record of this sync, so Ballastella ` +
+						`can't tell what has changed until the next one.`;
 				if (mode === 'get') return { got, sent: null, baselineKept: true };
 			}
 			const { token } = this.#signedIn(
 				nothingTo('send to'),
-				() =>
-					`Nothing was sent, because you are not signed in to GitHub. The repository is exactly as ` +
-					`it was.`
+				() => `Nothing was sent because you're not signed in to GitHub.`
 			);
 			let plan =
 				options.site === undefined ? await this.#siteToRebuild(token, remote) : options.site;
@@ -312,9 +310,9 @@ export class Remote {
 		const metadata = this.#session.synchronization;
 		if (metadata !== null && !(await metadata.bindRemote(binding))) {
 			throw new Error(
-				`Ballastella reached ${describeRemote(binding)}, but this browser would not keep the ` +
-					`record that “${this.#host.name()}” belongs to it, so the Workspace is not bound. Site ` +
-					`data may be blocked for this site, or browser storage may be full.`
+				`Ballastella reached ${describeRemote(binding)}, but this browser couldn't save the ` +
+					`connection, so “${this.#host.name()}” isn't connected. Site data may be blocked for ` +
+					`this site, or browser storage may be full.`
 			);
 		}
 		await this.#follow(binding);
@@ -416,10 +414,8 @@ export class Remote {
 
 	#shareLinksRequest(act: string): { remote: RemoteRepository; token: string } {
 		return this.#signedIn(
-			`has no repository yet, so there is no site to ${act}.`,
-			(remote) =>
-				`Asking GitHub to ${act} ${remote} needs you to be signed in, and you are ` +
-				`not. Sign in and press it again.`
+			`isn't connected to a repository yet, so it has no Share Links.`,
+			(remote) => `Sign in to GitHub to ${act} ${remote}.`
 		);
 	}
 
@@ -427,9 +423,7 @@ export class Remote {
 		return readRemoteRights(
 			this.#signedIn(
 				nothingTo('ask'),
-				(remote) =>
-					`Whether you may push to ${remote} is something only GitHub can say, ` +
-					`and asking needs you to be signed in.`
+				(remote) => `Sign in to GitHub to check whether you can send to ${remote}.`
 			)
 		);
 	}
@@ -437,16 +431,14 @@ export class Remote {
 	async readSharing(): Promise<RemoteSharing> {
 		const request = this.#signedIn(
 			nothingTo('ask'),
-			(remote) =>
-				`Whose ${remote} is can only be answered by GitHub, and asking needs you ` +
-				`to be signed in.`
+			(remote) => `Sign in to GitHub to check who owns ${remote}.`
 		);
 		return readRemoteSharing({ ...request, identity: this.#host.github.identity });
 	}
 
 	async signIn(token: string): Promise<RemoteRights> {
 		const remote = this.#require(
-			'is not bound to a repository yet, so there is nothing to sign in to. Bind it to one first.'
+			"isn't connected to a repository yet, so there's nothing to sign in to. Connect it first."
 		);
 		const rights = await readRemoteRights({ token, remote });
 		this.#host.github.keepPasted(token);

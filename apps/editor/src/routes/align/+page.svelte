@@ -83,10 +83,7 @@
 		{:else if !storage.resumeFolder}
 			{#if openDirectory === null}
 				<Alert heading="No Project chosen" tone="info">
-					<p>
-						Aligning happens inside one Project, so this screen needs a Project to open. Opening it
-						cannot create one.
-					</p>
+					<p>Open a Project first, then choose a Map Image in it to align.</p>
 					{@render backToAll()}
 				</Alert>
 			{:else if session.status === 'unreachable'}
@@ -106,8 +103,7 @@
 			{:else if layerId === null}
 				<Alert heading="No Map Image chosen" tone="info">
 					<p>
-						This screen aligns one Map Image, so it needs to be told which. Choose one on the
-						Project and press Align.
+						Choose a Map Image in the Project, then press <strong>Align to base map</strong>.
 					</p>
 					{@render backToProject()}
 				</Alert>
@@ -117,7 +113,7 @@
 				<Alert heading="That Map Image is not in this Project">
 					<p>
 						“{openDirectory}” has no Map Image Layer with the id <code>{layerId}</code>. It may have
-						been removed from the Project, or this link may have come from a different Workspace.
+						been removed, or the link may be from another Workspace.
 					</p>
 					{@render backToProject()}
 				</Alert>

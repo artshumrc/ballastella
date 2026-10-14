@@ -25,7 +25,7 @@ import {
 export class AlignmentUnreadableError extends Error {
 	override readonly name = 'AlignmentUnreadableError';
 	constructor(imageId: string, reason: string) {
-		super(`The Alignment for “${imageId}” could not be read: ${reason}`);
+		super(`Couldn't read the Alignment for “${imageId}”: ${reason}`);
 	}
 }
 
@@ -33,8 +33,8 @@ class AlignmentUnwritableError extends Error {
 	override readonly name = 'AlignmentUnwritableError';
 	constructor(imageId: string, reason: string) {
 		super(
-			`The Alignment for “${imageId}” was not saved, because it would not have been readable ` +
-				`again: ${reason}`
+			`The Alignment for “${imageId}” wasn't saved, because the saved file wouldn't be ` +
+				`readable: ${reason}`
 		);
 	}
 }
@@ -46,9 +46,8 @@ export class AlignmentUnpreservableError extends Error {
 		readonly member: string
 	) {
 		super(
-			`The Alignment for “${imageId}” was not saved, because it carries “${member}” — something ` +
-				`this version does not understand and cannot write back without discarding. The file ` +
-				`has been left exactly as it is.`
+			`The Alignment for “${imageId}” wasn't saved: its file contains “${member}”, which this ` +
+				`version of Ballastella can't keep. The file is unchanged.`
 		);
 	}
 }
@@ -216,7 +215,7 @@ export function parseAlignment(bytes: Uint8Array, { imageId }: { imageId: string
 	} catch (cause) {
 		throw new AlignmentUnreadableError(
 			imageId,
-			`it is not a Georeference Annotation (${messageOf(cause)})`
+			`it isn't a Georeference Annotation (${messageOf(cause)})`
 		);
 	}
 

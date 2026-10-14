@@ -71,7 +71,7 @@
 
 		<button type="button" class="shrink-0 {HEADER_ICON_BUTTON_CLASS}" onclick={() => onclose()}>
 			<X size={14} aria-hidden="true" />
-			<span class="sr-only">Dismiss the Annotation Inspector</span>
+			<span class="sr-only">Close the Annotation Inspector</span>
 		</button>
 	</header>
 

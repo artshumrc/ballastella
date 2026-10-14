@@ -72,9 +72,8 @@ export async function recoverWorkspaceUpdate(store: ProjectStore): Promise<void>
 	if (mark === null) return;
 	if (mark.state === 'unreadable') {
 		throw new UpdateRefusedError(
-			'This Workspace has a record of a get from GitHub that cannot be read, so Ballastella ' +
-				'cannot tell which files it had changed and will not start another until it can. Reload ' +
-				'this page to try again. Nothing has been lost.'
+			'This Workspace has an unreadable record of an earlier get from GitHub, so another get ' +
+				"can't start yet. Reload the page to try again. Nothing has been lost."
 		);
 	}
 	try {
@@ -82,9 +81,8 @@ export async function recoverWorkspaceUpdate(store: ProjectStore): Promise<void>
 		else await sweep(store, mark);
 	} catch (cause) {
 		throw new UpdateRefusedError(
-			`An earlier get from GitHub did not finish, and this Workspace's record of it could not ` +
-				'be resolved — so another get will not start over the top of it. Reload this page to ' +
-				'try again.',
+			"An earlier get from GitHub didn't finish and couldn't be cleaned up, so another get " +
+				"can't start yet. Reload the page to try again.",
 			{ cause }
 		);
 	}
@@ -178,16 +176,14 @@ const DISCARDING: Record<'replace' | 'restore' | 'answered', string> = {
 };
 
 const writeFailedMessage = (cause: unknown): string =>
-	`A file could not be written into this Workspace, so the get has stopped: ${messageOf(cause)}. ` +
-	`Everything it had already written has been put back exactly as it was, and nothing on GitHub ` +
-	`has been touched.`;
+	`A file couldn't be written into this Workspace, so the get stopped: ${messageOf(cause)}. ` +
+	`Everything it had already written has been put back.`;
 
 const declinedAlignmentMessage = (path: string): string =>
-	`${path} could not be written, because this Workspace turned out to already hold an Alignment ` +
-	`for that Map Image. The get has stopped and everything it had already written has been put ` +
-	`back, rather than record work as shared with GitHub that is not.`;
+	`${path} couldn't be written because this Workspace already has an Alignment for that Map ` +
+	`Image. The get stopped, and everything it had already written has been put back.`;
 
 const unresolvedResidueMessage = (): string =>
-	`A get from GitHub failed, and the files it had already changed could not be put back — so ` +
-	`this Workspace holds part of what GitHub sent. Nothing has been lost: reload this page and ` +
-	`Ballastella will finish undoing it before anything else touches this Workspace.`;
+	`A get from GitHub failed and its changes couldn't be put back, so this Workspace has part of ` +
+	`what GitHub sent. Nothing has been lost: reload the page and Ballastella will finish undoing ` +
+	`the get.`;

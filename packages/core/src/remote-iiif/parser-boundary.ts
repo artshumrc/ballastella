@@ -7,9 +7,8 @@ export function imageServiceUriCrossingBoundary(selected: string): string {
 		throw new RemoteIiifRejectedError({
 			url: '',
 			reason:
-				`That canvas does not paint a IIIF image service, so there is nothing to align. It may ` +
-				`be a video, a plain image file, or a choice of layers — any of those can still be ` +
-				`viewed, but aligning needs a tiled image service (ADR-0014).`
+				`That canvas has no IIIF image service, so it can't be aligned. It may be a video, a ` +
+				`plain image file, or a choice of layers.`
 		});
 	}
 	return canonicalServiceUri(remoteIiifUrl(trimmed).href);

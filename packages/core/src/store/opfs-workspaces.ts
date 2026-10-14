@@ -34,8 +34,8 @@ class WorkspaceNameExhaustedError extends Error {
 	override readonly name = 'WorkspaceNameExhaustedError';
 	constructor(preferred: string) {
 		super(
-			`There are already too many Workspaces called “${preferred}” to make another one. ` +
-				`Rename or delete some of them, or choose a different name. Nothing has been created.`
+			`There are already too many Workspaces called “${preferred}”. Rename or delete some of ` +
+				`them, or choose a different name.`
 		);
 	}
 }

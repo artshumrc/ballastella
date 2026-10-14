@@ -41,11 +41,8 @@ export async function readRemoteImageService(
 		new RemoteIiifRejectedError({
 			...at,
 			reason:
-				`Ballastella cannot draw the image service at ${at.host}: ${messageOf(cause)}\n\n` +
-				`This is a refusal rather than a blank map on purpose. Every shape refused here is one ` +
-				`that would otherwise render something plausible and wrong. If you need this map, add ` +
-				`the image from a file — or, once it is in a Project, use “make an offline copy”, which ` +
-				`re-cuts Ballastella's own tiles.`
+				`Ballastella can't draw the image service at ${at.host} correctly: ` +
+				`${messageOf(cause)}\n\nDownload the image and add it from a file instead.`
 		});
 
 	let pane: ImagePane;
@@ -122,11 +119,8 @@ function adoptDeclaredId(declaredId: string, at: { url: string; host: string }):
 		throw new RemoteIiifRejectedError({
 			...at,
 			reason:
-				`${at.host} answered with an image description that names itself “${declaredId}”, and ` +
-				`Ballastella will not adopt that as this map's address: ${messageOf(cause)}\n\n` +
-				`Every tile request, the identifier this Map Image is filed under, and the citation ` +
-				`written beside it all come from that address, so it is checked exactly as a pasted one ` +
-				`is. Nothing has been added.`
+				`${at.host}'s image description gives its address as “${declaredId}”, which can't be ` +
+				`used: ${messageOf(cause)}`
 		});
 	}
 }
@@ -150,9 +144,8 @@ function assertDeclaredSizeIsSane(info: unknown, at: { url: string; host: string
 		throw new RemoteIiifRejectedError({
 			...at,
 			reason:
-				`${at.host} describes an image whose ${bad[0]} is ${JSON.stringify(bad[1])}. An image ` +
-				`service has to state its pixel dimensions as whole positive numbers, and every ` +
-				`coordinate in an Alignment is in those pixels.`
+				`${at.host} gives this image a ${bad[0]} of ${JSON.stringify(bad[1])}. An image's ` +
+				`width and height must be whole positive numbers of pixels.`
 		});
 	}
 
@@ -161,9 +154,9 @@ function assertDeclaredSizeIsSane(info: unknown, at: { url: string; host: string
 		throw new RemoteIiifRejectedError({
 			...at,
 			reason:
-				`${at.host} describes an image of ${width}×${height} pixels — ` +
-				`${Math.round(pixels / 1e9)} gigapixels, past the ` +
-				`${Math.round(MAX_REMOTE_IMAGE_PIXELS / 1e9)} Ballastella will accept.`
+				`${at.host} describes an image of ${width}×${height} pixels ` +
+				`(${Math.round(pixels / 1e9)} gigapixels). Ballastella accepts up to ` +
+				`${Math.round(MAX_REMOTE_IMAGE_PIXELS / 1e9)} gigapixels.`
 		});
 	}
 }
@@ -184,11 +177,9 @@ function assertServiceWillServeItsOwnTiles(
 		throw new RemoteIiifRejectedError({
 			...at,
 			reason:
-				`${at.host} declares ${tile}×${tile} tiles but also ${limit[0]} of ${limit[1]}, so it ` +
-				`will not serve the tiles it just described. Ballastella refuses this rather than ` +
-				`requesting them: a service that answers a too-large request by shrinking the image ` +
-				`puts the wrong number of pixels in every tile, which looks like a blurry scan rather ` +
-				`than like a broken service.`
+				`${at.host} lists ${tile}×${tile} tiles but also a ${limit[0]} of ${limit[1]}, so it ` +
+				`can't serve its own tiles at full size. They would draw blurry and misplaced. ` +
+				`Download the image and add it from a file instead.`
 		});
 	}
 }

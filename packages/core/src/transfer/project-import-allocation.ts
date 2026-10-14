@@ -62,9 +62,9 @@ export function allocateProjectImport(
 		const held = existing.get(foldName(at));
 		if (held === undefined) continue;
 		throw new ImportRefusedError(
-			`This Workspace already holds “${held}”, and the Import would write ` +
+			`This Workspace already holds “${held}”, and importing would write ` +
 				`${path === PROJECT_FILE_NAME ? 'the Project' : `“${path}”`} to “${at}”. ` +
-				'Nothing has been added to your Workspace.'
+				'Nothing was added to your Workspace.'
 		);
 	}
 	return { name, directory, destinations };
@@ -95,13 +95,11 @@ export function assertNotOwnRemote(check: {
 	const named = describeRemote(remote);
 	throw new ImportRefusedError(
 		here
-			? `“${origin.projectName}” is already in this Workspace, which is synchronized with ` +
-					`${named}, so Importing it would leave you two copies of your own work and only one of ` +
-					`them synchronized. Open it from your Projects instead. Nothing has been added to your ` +
-					`Workspace.`
-			: `“${origin.projectName}” is a Project of ${named}, which is this Workspace's own Remote, ` +
-					`so it is not somebody else's work to copy in. Use Sync to bring it into ` +
-					`this Workspace. Nothing has been added to your Workspace.`
+			? `“${origin.projectName}” is already in this Workspace, which syncs with ${named}. ` +
+					`Importing it would give you two copies, and only one would sync. Open it from your ` +
+					`Projects instead.`
+			: `“${origin.projectName}” is a Project in ${named}, the repository this Workspace ` +
+					`syncs with. Use Sync to bring it into this Workspace.`
 	);
 }
 
@@ -134,17 +132,17 @@ export async function readImportEvidence(
 function uninventoriable(remote: RemoteRepository, refusal: RemoteStatusRefusal): string {
 	const named = describeRemote(remote);
 	const because: Record<RemoteStatusRefusal, string> = {
-		unreachable: `Ballastella could not reach GitHub to read ${named}`,
-		credential: `GitHub would not accept this browser's credential for ${named}`,
-		'rate-limited': `GitHub's hourly request limit is used up, so ${named} could not be read`,
-		'no-repository': `GitHub has no ${named} that this browser can see`,
-		'not-public': `${named} cannot be read without signing in`,
-		truncated: `GitHub could only list part of ${named}`,
+		unreachable: `Couldn't reach GitHub to read ${named}`,
+		credential: `GitHub didn't accept this browser's sign-in for ${named}`,
+		'rate-limited': `GitHub's hourly request limit is used up, so ${named} couldn't be read`,
+		'no-repository': `This browser can't see a repository at ${named}`,
+		'not-public': `${named} can only be read when you're signed in`,
+		truncated: `GitHub listed only part of ${named}`,
 		refused: `GitHub refused to list ${named}`
 	};
 	return (
-		`${because[refusal]}, so Ballastella cannot tell which Projects this Workspace's Remote already ` +
-		`holds — and an Import placed without knowing that could collide with a Project that exists ` +
-		`only on GitHub. Nothing has been added to your Workspace. Try again once ${named} can be read.`
+		`${because[refusal]}, so Ballastella can't check which Projects are already there. ` +
+		`Importing without checking could clash with a Project that exists only on GitHub. Try ` +
+		`again once ${named} can be read.`
 	);
 }

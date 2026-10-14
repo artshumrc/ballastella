@@ -115,9 +115,8 @@ export class AddRemoteMap {
 		if (session.ingest !== null) {
 			this.step = 'idle';
 			this.error =
-				`That address is an image file, which Ballastella copies into this Workspace and tiles ` +
-				`here — and “${session.ingestLabel}” is still being prepared. One map is prepared at a ` +
-				`time, so wait for that one to finish and look this address up again.`;
+				`That address is an image file, and “${session.ingestLabel}” is still being prepared. ` +
+				`Map Images are prepared one at a time, so look this address up again when it's done.`;
 			return false;
 		}
 
@@ -199,7 +198,7 @@ export class AddRemoteMap {
 				alignment: this.chosenAlignment
 			});
 			if (added === null) {
-				this.error = this.#session().saveError || 'The Layer could not be written.';
+				this.error = this.#session().saveError || "The Layer couldn't be saved.";
 				this.step = 'choosing';
 				return null;
 			}
@@ -215,7 +214,6 @@ export class AddRemoteMap {
 }
 
 const KEPT_EXISTING_ALIGNMENT =
-	'The Layer was added, but the alignment you chose to import was not written. ' +
-	'This Workspace already holds an Alignment for that Map Image, and a Map Image has ' +
-	'one Alignment shared by every Project that draws it — importing over it would have discarded ' +
-	'the Control Points already in it. The Layer draws the Alignment that was already there.';
+	'The Layer was added with the Alignment this Map Image already had. The one you chose wasn’t ' +
+	'used, because a Map Image has one Alignment shared by every Project, and replacing it would ' +
+	'have discarded its Control Points.';

@@ -119,7 +119,7 @@
 		const wanted = asked.label.trim();
 		announcement = (await storage.renameEntry(asked.key, wanted))
 			? `Renamed the Workspace to “${wanted}”.`
-			: `This browser would not keep the new name, so nothing has been renamed.`;
+			: `Couldn't save the new name in this browser, so the Workspace wasn't renamed.`;
 	}
 
 	async function askToDelete(entry: WorkspaceEntry): Promise<void> {
@@ -138,7 +138,7 @@
 			await storage.deleteEntry(going.key);
 			announcement =
 				going.kind === 'folder'
-					? `Took the Workspace “${going.label}” off the list. The folder itself is untouched.`
+					? `Took “${going.label}” off the list. The folder wasn't changed.`
 					: `Deleted the Workspace “${going.label}” and everything in it.`;
 		} catch (cause) {
 			announcement = messageOf(cause);
@@ -223,7 +223,7 @@
 								{/if}
 								{#if unreachable && entry.isOpen}
 									<span class="block text-warning">
-										Unreachable. The notice on this screen can locate it again.
+										Can't be opened. Use the notice on this screen to locate it.
 									</span>
 								{/if}
 							</span>
@@ -451,21 +451,20 @@
 >
 	<p class="max-w-prose">
 		{#if confirming?.kind === 'folder'}
-			“{confirming?.label}” will be taken off this list, and this browser will let go of its hold on
-			the folder. The folder itself and every file in it stay exactly where they are. Choosing it
-			again brings it back.
+			“{confirming?.label}” is taken off this list and this browser stops accessing the folder. The
+			folder and its files stay where they are. Choose the folder again to bring it back.
 		{:else}
-			“{confirming?.label}” and everything in it — every Project, every Map Image, every Alignment —
-			will be deleted from this browser. This cannot be undone.
+			“{confirming?.label}” and everything in it (every Project, Map Image and Alignment) will be
+			deleted from this browser. This can't be undone.
 		{/if}
 	</p>
 	<p class="mt-3 text-sm">
 		{#if confirming?.size}
 			It holds {count(confirming.size.files, 'file')}, {describeBytes(confirming.size.bytes)}.
 		{:else if confirming?.kind === 'folder'}
-			Ballastella cannot say what the folder holds without opening it, and it is not currently open.
+			Its size is unknown because the folder isn't open.
 		{:else}
-			Working out what it holds…
+			Checking its size…
 		{/if}
 	</p>
 </ConfirmDialog>

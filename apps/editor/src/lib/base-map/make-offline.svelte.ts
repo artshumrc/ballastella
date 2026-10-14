@@ -67,15 +67,15 @@ export class MakeProjectOffline {
 		const coverage = this.coverage;
 		if (!coverage) return '';
 		if (coverage.budget.count === 0) {
-			return 'This Project has nothing placed on the earth yet, so there is no area to make available offline.';
+			return 'This Project has nothing placed on the map yet, so there is no area to make available offline.';
 		}
 		if (coverage.complete) {
-			return `Available offline: all ${coverage.budget.count} Base Map tiles this Project's work covers are in this Workspace.`;
+			return `Available offline: all ${coverage.budget.count} Base Map tiles for this Project are saved.`;
 		}
 		return (
-			`Not available offline: ${coverage.present} of ${coverage.budget.count} Base Map tiles this ` +
-			`Project's work covers are in this Workspace, and ${coverage.missing.length} ` +
-			`${coverage.missing.length === 1 ? 'is' : 'are'} still missing.`
+			`Not available offline: ${coverage.present} of ${coverage.budget.count} Base Map tiles for ` +
+			`this Project are saved, and ${coverage.missing.length} ` +
+			`${coverage.missing.length === 1 ? 'is' : 'are'} missing.`
 		);
 	}
 
@@ -99,9 +99,7 @@ export class MakeProjectOffline {
 		} catch (cause) {
 			this.coverage = null;
 			this.step = 'idle';
-			this.error =
-				`The Base Map could not be read, so there is no way to say what making this Project ` +
-				`available offline would take. ${messageOf(cause)}`;
+			this.error = `Couldn't read the Base Map to work out what's needed: ${messageOf(cause)}`;
 		}
 	}
 
@@ -151,15 +149,15 @@ export class MakeProjectOffline {
 			this.step = 'idle';
 			await this.inspect(entry, this.#layers);
 			this.completed = result.cancelled
-				? `Stopped after ${result.written} of ${coverage.missing.length} tiles, ${describeBytes(result.bytes)}. The tiles already fetched are kept, and starting again will fetch only what is left.`
-				: `Fetched ${count(result.written, 'tile')}, ${describeBytes(result.bytes)}. ${this.available ? 'This Project is now available offline.' : 'Some tiles are not in the Base Map at all, so parts of this area will be blank.'}`;
+				? `Stopped after ${result.written} of ${coverage.missing.length} tiles (${describeBytes(result.bytes)}). Those are kept; starting again fetches only the rest.`
+				: `Fetched ${count(result.written, 'tile')} (${describeBytes(result.bytes)}). ${this.available ? 'This Project is now available offline.' : "Some tiles don't exist in the Base Map, so parts of this area will be blank."}`;
 			if (!result.cancelled && this.available) this.open = false;
 		} catch (cause) {
 			this.progress = null;
 			this.step = 'deciding';
 			this.error =
-				`The Base Map tiles could not be fetched. Nothing already in this Workspace has been lost, ` +
-				`and starting again will fetch only what is missing. ${messageOf(cause)}`;
+				`Couldn't fetch the Base Map tiles: ${messageOf(cause)}. Tiles already saved are kept; ` +
+				`starting again fetches only what's missing.`;
 		} finally {
 			this.#abort = null;
 		}

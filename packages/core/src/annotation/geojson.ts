@@ -22,7 +22,7 @@ export class AnnotationsUnreadableError extends Error {
 		readonly path: string,
 		cause: unknown
 	) {
-		super(`The Annotations in “${path}” could not be read as GeoJSON: ${messageOf(cause)}`);
+		super(`Couldn't read the Annotations in “${path}” as GeoJSON: ${messageOf(cause)}`);
 	}
 }
 

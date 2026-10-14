@@ -33,10 +33,9 @@ export function hostingLimitWarning(current: number, adding: number): string {
 		`This Workspace holds ${describeBytes(current)} and this copy adds about ` +
 		`${describeBytes(adding)}, ` +
 		(already
-			? `so it is already past the ${limit} a free static host such as GitHub Pages will serve. `
-			: `which takes it past the ${limit} a free static host such as GitHub Pages will serve. `) +
-		`You can still make the copy — this is worth knowing rather than a reason to stop — but ` +
-		`sending the whole Workspace to one of those hosts will fail, and the way out is to share ` +
-		`one Project at a time or to host it somewhere without that limit.`
+			? `so it's already past the ${limit} limit of free hosts such as GitHub Pages. `
+			: `taking it past the ${limit} limit of free hosts such as GitHub Pages. `) +
+		`You can still make the copy, but syncing the whole Workspace to such a host will fail. ` +
+		`Delete Map Images no Project uses, or host the Workspace somewhere without that limit.`
 	);
 }

@@ -30,6 +30,6 @@
 		shape="always-present"
 		variant="plain"
 		class="absolute top-full left-0 mt-1 w-64 text-sm text-warning"
-		text={captureFailed ? 'The map snapshot could not be downloaded. Try again.' : ''}
+		text={captureFailed ? "Couldn't download the map snapshot. Try again." : ''}
 	/>
 </div>

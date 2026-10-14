@@ -55,8 +55,8 @@ export async function commitProjectImport(
 ): Promise<void> {
 	if ((await readImportTransaction(store)) !== null) {
 		throw new ImportRefusedError(
-			'This Workspace has an Import that has not finished, so another cannot start until it has ' +
-				'been recovered. Reopen the Workspace and try again.'
+			"An earlier import into this Workspace hasn't finished, so another can't start yet. " +
+				'Reopen the Workspace and try again.'
 		);
 	}
 
@@ -78,8 +78,8 @@ export async function commitProjectImport(
 	const short = await storageShortfall(required, options.estimateStorage);
 	if (short !== null) {
 		throw new ImportRefusedError(
-			`This Project ${short} Delete a Project or a Workspace you no longer need, or free space ` +
-				`on this device, and try again. Nothing has been added to your Workspace.`
+			`This Project ${short} Delete a Project or Workspace you no longer need, or free up ` +
+				`space on this device, and try again.`
 		);
 	}
 
@@ -99,8 +99,8 @@ export async function commitProjectImport(
 			await discardImportTransaction(store, marker);
 		} catch (residue) {
 			throw new ImportRefusedError(
-				'The Import failed and what it had already written could not be removed, so this Workspace ' +
-					'stays closed until it has been recovered. Reopen it to finish clearing the Import.',
+				"The import failed and its partial files couldn't be removed, so this Workspace won't " +
+					'open until they are. Reopen it to finish clearing them up.',
 				{ cause: residue }
 			);
 		}
@@ -111,9 +111,8 @@ export async function commitProjectImport(
 		await clearImportTransaction(store);
 	} catch (cause) {
 		throw new ImportRefusedError(
-			'The Project was Imported and this Workspace’s record of the Import could not be cleared, ' +
-				'so it stays closed until it is reopened. Nothing has been lost — reopen the Workspace ' +
-				'and the Project will be there.',
+			"The Project was imported, but the import's record couldn't be cleared. Nothing has been " +
+				'lost: reopen the Workspace and the Project will be there.',
 			{ cause }
 		);
 	}
@@ -139,7 +138,7 @@ function validatePlan(
 	destinations: ReadonlyMap<ClosurePath, StorePath>
 ): { readonly project: StorePath; readonly paths: readonly StorePath[] } {
 	const refuse = (message: string): never => {
-		throw new ImportRefusedError(`${message} Nothing has been added to your Workspace.`);
+		throw new ImportRefusedError(`${message} Nothing was added to your Workspace.`);
 	};
 	const paths: StorePath[] = [];
 	const folded = new Map<string, StorePath>();
@@ -148,8 +147,7 @@ function validatePlan(
 		const destination = destinations.get(closure);
 		if (destination === undefined) {
 			return refuse(
-				`The Import was planned without a destination for “${closure}”, so the Project would ` +
-					'arrive incomplete.'
+				`The import has no destination for “${closure}”, so the Project would be incomplete.`
 			);
 		}
 		try {
@@ -157,22 +155,22 @@ function validatePlan(
 		} catch (cause) {
 			if (!(cause instanceof InvalidPathError)) throw cause;
 			refuse(
-				`The Import was planned to put “${closure}” at “${destination}”, which is not a path ` +
-					`this Workspace can hold: ${cause.message}.`
+				`The import would put “${closure}” at “${destination}”, which isn't a valid path in ` +
+					`this Workspace: ${cause.message}.`
 			);
 		}
 		if (destination === IMPORT_TRANSACTION_PATH) {
 			refuse(
-				`The Import was planned to put “${closure}” at “${destination}”, which is the name the ` +
-					'Workspace keeps for its own record of an Import in progress.'
+				`The import would put “${closure}” at “${destination}”, a name this Workspace ` +
+					'reserves for tracking imports.'
 			);
 		}
 		const key = foldName(destination);
 		const taken = folded.get(key);
 		if (taken !== undefined) {
 			refuse(
-				`The Import was planned to put two of its files at “${destination}”${
-					taken === destination ? '' : ` and “${taken}”, which are one file on this computer`
+				`The import would put two files at “${destination}”${
+					taken === destination ? '' : ` and “${taken}”, which are the same file on this computer`
 				}, so one would overwrite the other.`
 			);
 		}
@@ -181,11 +179,11 @@ function validatePlan(
 	}
 
 	if (destinations.size !== paths.length) {
-		refuse('The Import was planned to write files the Project does not hold.');
+		refuse("The import would write files the Project doesn't have.");
 	}
 	const project = destinations.get(PROJECT_FILE_NAME);
 	if (project === undefined) {
-		return refuse(`The Import was planned without a destination for ${PROJECT_FILE_NAME}.`);
+		return refuse(`The import has no destination for ${PROJECT_FILE_NAME}.`);
 	}
 	return { project, paths: [...paths].sort() };
 }
@@ -201,8 +199,8 @@ async function assertDestinationsFree(
 		const held = existing.get(foldName(destination));
 		if (held === undefined) continue;
 		throw new ImportRefusedError(
-			`This Workspace already holds “${held}”, and the Import was about to write ` +
-				`“${destination}” there. Nothing has been added to your Workspace.`
+			`This Workspace already holds “${held}”, and the import would write “${destination}” ` +
+				`there. Nothing was added to your Workspace.`
 		);
 	}
 }
@@ -216,9 +214,9 @@ export async function recoverProjectImport(store: ProjectStore): Promise<void> {
 	if (mark === null) return;
 	if (mark.state === 'unreadable') {
 		throw new ImportRecoveryFailedError(
-			'This Workspace has a record of an Import that cannot be read, so Ballastella cannot tell ' +
-				'whether the Project arrived or not and will not open the Workspace until it can. Reload ' +
-				'this page to try again. Nothing has been lost.'
+			"This Workspace has an unreadable record of an import, so Ballastella can't tell whether " +
+				"the Project arrived and won't open the Workspace yet. Reload the page to try again. " +
+				'Nothing has been lost.'
 		);
 	}
 	if (mark.state === 'writing') {
@@ -227,9 +225,8 @@ export async function recoverProjectImport(store: ProjectStore): Promise<void> {
 			await discardImportTransaction(store, mark);
 		} catch (cause) {
 			throw new ImportRecoveryFailedError(
-				'An Import did not finish, and what it had already written could not be removed — so this ' +
-					'Workspace stays closed rather than opening with part of a Project in it. Reload this page ' +
-					'to try again. None of your own work has been touched.',
+				"An import didn't finish, and its partial files couldn't be removed, so this Workspace " +
+					"won't open yet. Reload the page to try again. Your own work hasn't been touched.",
 				{ cause }
 			);
 		}
@@ -243,8 +240,8 @@ export async function recoverProjectImport(store: ProjectStore): Promise<void> {
 		} catch (cause) {
 			if (!(cause instanceof PathNotFoundError)) {
 				throw new ImportRecoveryFailedError(
-					'An Import finished and Ballastella cannot reach this Workspace to check that the ' +
-						'Project is all there, so it will not open it yet. Reload this page to try again.',
+					"An import finished, but Ballastella can't reach this Workspace to check the Project " +
+						"is complete, so it won't open yet. Reload the page to try again.",
 					{ cause }
 				);
 			}
@@ -253,11 +250,10 @@ export async function recoverProjectImport(store: ProjectStore): Promise<void> {
 	}
 	if (missing > 0) {
 		throw new ImportRecoveryFailedError(
-			`An Import was recorded as finished, but ${
+			`An import was recorded as finished, but ${
 				missing === 1 ? 'one of the Project’s files is' : `${missing} of the Project’s files are`
-			} not in this Workspace — so it stays closed rather than opening with an incomplete Project ` +
-				'in it. Nothing has been removed. Reload this page to try again, and if it says this every ' +
-				'time, restore a Backup of this Workspace.'
+			} missing, so this Workspace won't open. Nothing has been removed. Reload the page to try ` +
+				'again. If this keeps happening, restore a Backup of this Workspace.'
 		);
 	}
 
@@ -265,9 +261,8 @@ export async function recoverProjectImport(store: ProjectStore): Promise<void> {
 		await clearImportTransaction(store);
 	} catch (cause) {
 		throw new ImportRecoveryFailedError(
-			'An Import finished and this Workspace’s record of it could not be cleared, so it stays ' +
-				'closed until that record goes. Nothing has been lost — the Project is there. Reload this ' +
-				'page to try again.',
+			"An import finished, but its record couldn't be cleared, so this Workspace won't open " +
+				'yet. Nothing has been lost; the Project is there. Reload the page to try again.',
 			{ cause }
 		);
 	}

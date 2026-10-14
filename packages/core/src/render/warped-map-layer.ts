@@ -64,10 +64,9 @@ export function showAlignment(
 		return {
 			status: 'refused',
 			reason:
-				`This Map Image is referenced rather than copied into this Workspace, and the record ` +
-				`of where it is served from (${referencedImagePath(alignment.imageId)}) could not be ` +
-				`read — so there is nowhere to fetch its tiles from. Nothing is drawn, rather than an ` +
-				`empty Layer reported as drawn.`
+				`This Map Image is linked from a library, but the record of where its tiles are ` +
+				`served from (${referencedImagePath(alignment.imageId)}) couldn't be read, so it ` +
+				`can't be drawn.`
 		};
 	}
 

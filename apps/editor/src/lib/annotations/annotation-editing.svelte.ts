@@ -300,8 +300,8 @@ export class AnnotationEditing {
 				target = await this.#edges.session().readAnnotations(to);
 			} catch (cause) {
 				this.moveRefusal =
-					`The Annotation was not moved: ${to.name || 'the Annotation Layer'} could not be read. ` +
-					messageOf(cause);
+					`Couldn't move the Annotation, because ${to.name || 'the Annotation Layer'} couldn't ` +
+					`be read: ${messageOf(cause)}`;
 				return;
 			}
 		}

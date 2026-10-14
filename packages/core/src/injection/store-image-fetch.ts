@@ -109,13 +109,13 @@ const describeFailure = (failure: TileSourceFailure): string => {
 	const where = failure.host ?? 'this site';
 	switch (failure.kind) {
 		case 'no-answer':
-			return `${where} could not be reached.`;
+			return `${where} couldn't be reached.`;
 		case 'file-missing':
-			return `${where} does not hold that file.`;
+			return `${where} doesn't have that file.`;
 		case 'server-error':
-			return `${where} answered ${failure.status}.`;
+			return `${where} returned an error (${failure.status}).`;
 		case 'unreadable':
-			return `${where} could not be read: ${failure.detail}`;
+			return `${where} couldn't be read: ${failure.detail}`;
 	}
 };
 

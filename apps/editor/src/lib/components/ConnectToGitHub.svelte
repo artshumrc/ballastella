@@ -4,6 +4,7 @@
 		describeTokenProblem,
 		messageOf,
 		parseRemoteReference,
+		personalAccessTokenUrl,
 		readGrantedRepositories,
 		resolveWorkspaceAddress,
 		type GrantedInstallation,
@@ -12,11 +13,7 @@
 		type RemoteReference
 	} from '@ballastella/core';
 
-	import {
-		connectSequence,
-		gitHubAccountKnown,
-		rememberGitHubAccount
-	} from '$lib/connect-sequence.svelte.js';
+	import { connectSequence } from '$lib/connect-sequence.svelte.js';
 	import { Task } from '$lib/task.svelte.js';
 	import { slide } from 'svelte/transition';
 
@@ -41,7 +38,6 @@
 	type Step =
 		| 'by-address'
 		| 'no-app'
-		| 'needs-account'
 		| 'needs-sign-in'
 		| 'sign-in-ended'
 		| 'loading-choices'
@@ -75,7 +71,6 @@
 	let visit = $state(fresh());
 	let otherWayIn = $state(false);
 	let connecting = $state<RemoteReference | null>(null);
-	let accountKnown = $state(gitHubAccountKnown());
 	let rereading = $state(false);
 	const connectingName = $derived(connecting === null ? '' : describeRemote(connecting));
 	const resolvedName = $derived(
@@ -120,14 +115,24 @@
 		if (visit.byAddress) return 'by-address';
 		if (connecting !== null) return 'connecting';
 		if (!github.signInWithGitHubOffered) return 'no-app';
-		if (!github.signedIn) {
-			if (visit.expiry !== '') return 'sign-in-ended';
-			return accountKnown ? 'needs-sign-in' : 'needs-account';
-		}
+		if (!github.signedIn) return visit.expiry !== '' ? 'sign-in-ended' : 'needs-sign-in';
 		if (listing?.kind === 'refused') return 'choices-refused';
 		if (visit.madeAgainst !== null && newlyGranted.size === 0) return 'creating';
 		if (listing === null) return 'loading-choices';
 		return granted.length === 0 ? 'no-choices' : 'choosing';
+	});
+
+	const stages = $derived(
+		github.signInWithGitHubOffered
+			? ['Sign in', 'Choose a repository', 'Sync']
+			: ['Repository and token', 'Sync']
+	);
+
+	const stage = $derived.by(() => {
+		if (step === 'by-address') return -1;
+		if (step === 'connecting') return stages.length - 1;
+		if (step === 'no-app' || step === 'needs-sign-in' || step === 'sign-in-ended') return 0;
+		return 1;
 	});
 
 	const offersAddress = $derived(
@@ -142,19 +147,17 @@
 			.replace(/^[-.]+|[-.]+$/g, '') || 'my-workspace'
 	);
 	const createRepositoryHref = $derived(
-		`https://github.com/new?name=${encodeURIComponent(suggestedName)}`
+		`https://github.com/new?${new URLSearchParams({ name: suggestedName, visibility: 'private' })}`
+	);
+	const tokenHref = $derived(
+		personalAccessTokenUrl({
+			owner: parseRemoteReference(visit.repository)?.owner ?? '',
+			workspace: storage.name
+		})
 	);
 
 	const grantAccessHref = $derived(
 		grantTarget === null ? '' : github.grantAccessUrl({ targetId: grantTarget.targetId })
-	);
-
-	const account = $derived(
-		github.signedIn
-			? github.identity
-				? `Signed in to GitHub as ${github.identity}.`
-				: 'Signed in to GitHub.'
-			: ''
 	);
 
 	const announcement = $derived(
@@ -162,20 +165,17 @@
 			{
 				'by-address':
 					visit.resolved !== null
-						? `${resolvedName} holds a Workspace. Say whether to connect to it.`
-						: 'Paste the address of a repository to connect this Workspace to it.',
-				'no-app': 'Step 1 of 2: name your repository on GitHub and paste an access token for it.',
-				'needs-account': 'Step 1 of 4: you need a GitHub account.',
-				'needs-sign-in': 'Step 2 of 4: sign in to GitHub.',
-				'sign-in-ended': 'Your GitHub sign-in has ended. Sign in again to carry on.',
-				'loading-choices':
-					'Step 3 of 4: asking GitHub which repositories you have given Ballastella access to.',
-				choosing: 'Step 3 of 4: choose where your map goes.',
-				'no-choices':
-					'Step 3 of 4: you have given Ballastella access to no repository yet, so make one.',
-				'choices-refused': 'Step 3 of 4: your repositories on GitHub could not be read.',
-				creating: 'Step 3 of 4: making a repository on GitHub, in the other tab.',
-				connecting: `${github.signInWithGitHubOffered ? 'Step 4 of 4' : 'Step 2 of 2'}: connecting to ${connectingName}.`
+						? `Found ${resolvedName}.`
+						: 'Paste the address of a shared Workspace.',
+				'no-app': 'Step 1 of 2: enter your repository and a token.',
+				'needs-sign-in': 'Step 1 of 3: sign in to GitHub.',
+				'sign-in-ended': 'Your GitHub sign-in has expired. Sign in again.',
+				'loading-choices': 'Step 2 of 3: finding your repositories.',
+				choosing: 'Step 2 of 3: choose a repository.',
+				'no-choices': 'Step 2 of 3: create a repository.',
+				'choices-refused': 'Your repositories could not be loaded.',
+				creating: 'Step 2 of 3: create the repository in the new tab, then come back.',
+				connecting: `Step ${stages.length} of ${stages.length}: connecting to ${connectingName}.`
 			} satisfies Record<Step, string>
 		)[step]
 	);
@@ -186,7 +186,6 @@
 			connectSequence.signInRefusal = '';
 			return;
 		}
-		if (github.signedIn) passAccountStep();
 		if (!github.signInWithGitHubOffered) return;
 		if (!github.signedIn || visit.listing !== null) return;
 		const credential = github.credential;
@@ -199,9 +198,7 @@
 				visit.listing = {
 					kind: 'refused',
 					refusal: 'network',
-					message:
-						`Your repositories on GitHub could not be read. The browser reported: ${messageOf(cause)}. ` +
-						`Everything you have is still saved on this computer.`
+					message: `Couldn't read your repositories from GitHub: ${messageOf(cause)}.`
 				};
 			}
 		);
@@ -240,11 +237,6 @@
 
 	function beginSignIn(installed: boolean): void {
 		visit.problem = connectSequence.beginSignIn(github, installed);
-	}
-
-	function passAccountStep(): void {
-		accountKnown = true;
-		rememberGitHubAccount();
 	}
 
 	function readAgain(): void {
@@ -300,9 +292,8 @@
 		const remote = parseRemoteReference(visit.repository);
 		if (remote === null) {
 			visit.problem =
-				`“${visit.repository.trim()}” is not a repository address. It looks like “owner/repository” — ` +
-				`the two parts after github.com in your browser's address bar — and the whole of that ` +
-				`address works too.`;
+				`“${visit.repository.trim()}” isn't a repository address. Use owner/repository, or ` +
+				`paste the github.com address.`;
 			return;
 		}
 		visit.problem = describeTokenProblem(visit.token);
@@ -315,25 +306,40 @@
 <svelte:window onfocus={rereadOnReturn} />
 <svelte:document onvisibilitychange={rereadOnReturn} />
 
-<ModalDialog bind:open title="Sync with GitHub" wide>
+<ModalDialog bind:open title="Connect to GitHub" wide>
 	<div class="flex flex-col gap-4">
 		<p role="status" class="sr-only">{announcement}</p>
 
+		{#if stage === 0}
+			<p class="max-w-prose">
+				Keep a copy of this Workspace on GitHub. It stays safe if something happens to this
+				computer, and you can open it on another one.
+			</p>
+		{/if}
+
+		{#if stage >= 0}
+			<ul class="steps w-full text-sm" aria-label="Progress">
+				{#each stages as label, at (label)}
+					<li
+						class={['step', at <= stage && 'step-primary']}
+						aria-current={at === stage ? 'step' : undefined}
+					>
+						{label}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+
 		{#if step === 'by-address'}
 			<section>
-				<h3 class="font-semibold">Type a repository address</h3>
+				<h3 class="font-semibold">Connect by address</h3>
 				<p class="mt-1 max-w-prose text-sm opacity-70">
-					Paste the address — the web address of somebody's shared map, the github.com address of
-					the repository, or just <code>owner/repository</code>. It has to be a public repository.
-					You need no GitHub account to connect to one and get from it; sending needs a sign-in.
-					Nothing is sent anywhere but GitHub, and connecting on its own moves no files in either
-					direction.
+					Paste the address of a shared site, a GitHub repository, or <code>owner/repository</code>.
+					The repository must be public. You don't need a GitHub account to get from it.
 				</p>
 				<form class="mt-3 flex flex-col gap-3" onsubmit={(event) => void findByAddress(event)}>
 					<div class="flex flex-col gap-1">
-						<label class="text-sm font-medium" for={addressFieldId}>
-							The address of the repository
-						</label>
+						<label class="text-sm font-medium" for={addressFieldId}>Address</label>
 						<input
 							id={addressFieldId}
 							class="input w-full max-w-md input-sm"
@@ -350,21 +356,18 @@
 							aria-disabled={visit.finding.working}
 							type="submit"
 						>
-							{visit.finding.working ? 'Asking GitHub…' : 'Find it on GitHub'}
+							{visit.finding.working ? 'Looking…' : 'Find it'}
 						</button>
 						<button class="btn btn-sm" type="button" onclick={() => (visit.byAddress = false)}>
-							Never mind
+							Cancel
 						</button>
 					</div>
 				</form>
 				{#if visit.resolved !== null}
 					<div class="mt-4 rounded-box border border-base-300 p-4">
-						<p class="max-w-prose">
-							GitHub has <code>{resolvedName}</code>. Connecting compares it with this Workspace and
-							shows you what is on each side; nothing moves until you say so.
-						</p>
+						<p class="max-w-prose">Found <code>{resolvedName}</code>.</p>
 						<p class="mt-1 max-w-prose text-sm opacity-70">
-							{visit.resolved.why}
+							{visit.resolved.why} Next you'll see what's in it before anything is copied.
 						</p>
 						<div class="mt-3 flex flex-wrap items-center gap-2">
 							<BusyButton
@@ -375,7 +378,7 @@
 								{connecting !== null ? 'Connecting…' : `Connect to ${resolvedName}`}
 							</BusyButton>
 							<button class="btn btn-sm" onclick={() => (visit.resolved = null)}>
-								That is not it
+								Not this one
 							</button>
 						</div>
 					</div>
@@ -384,71 +387,44 @@
 			</section>
 		{:else if step === 'no-app'}
 			<section>
-				<h3 class="font-semibold">Put this Workspace on GitHub</h3>
+				<h3 class="font-semibold">Connect with a personal access token</h3>
 				<p class="mt-1 max-w-prose text-sm opacity-70">
-					This copy of Ballastella has no GitHub sign-in set up, so it sends with a personal access
-					token you make on GitHub yourself. Nothing is sent anywhere but GitHub, and the token is
-					kept only in this tab and forgotten when you close it.
+					This copy of Ballastella connects to GitHub with a token you create yourself.
 				</p>
 				{@render pasteToConnect()}
 			</section>
-		{:else if step === 'needs-account'}
-			<section>
-				<h3 class="font-semibold">You need a GitHub account</h3>
-				<p class="mt-1 max-w-prose text-sm opacity-70">
-					GitHub is where your map will live once it is on the web: it holds your work, and it is
-					what answers when somebody opens the address you give them. An account is free, and making
-					one takes a minute.
-				</p>
-				<div class="mt-3 flex flex-wrap items-center gap-2">
-					<ExternalLink
-						class="btn btn-primary btn-sm"
-						href="https://github.com/signup"
-						onclick={passAccountStep}
-					>
-						Make a GitHub account
-					</ExternalLink>
-					<button class="btn btn-sm" onclick={passAccountStep}> I already have one </button>
-				</div>
-				<p class="mt-3 max-w-prose text-sm opacity-70">
-					GitHub opens in a second tab, so this one stays where it is. Come back to it when you have
-					an account and carry on from the next step.
-				</p>
-			</section>
 		{:else if step === 'sign-in-ended'}
 			<section>
-				<h3 class="font-semibold">Your GitHub sign-in has ended</h3>
-				<p class="mt-3 max-w-prose">{visit.expiry}</p>
+				<h3 class="font-semibold">Sign in again</h3>
+				<p class="mt-1 max-w-prose text-sm opacity-70">{visit.expiry}</p>
 				{@render signInButton(true)}
 			</section>
 		{:else if step === 'needs-sign-in'}
 			<section>
 				<h3 class="font-semibold">Sign in to GitHub</h3>
 				<p class="mt-1 max-w-prose text-sm opacity-70">
-					GitHub is where your map will live once it is on the web. Pressing this takes you to
-					GitHub, where you install Ballastella and sign in on the same screen, and brings you back
-					here to carry on. Nothing is kept on this computer beyond this tab.
-				</p>
-				<p class="mt-3 max-w-prose">
-					On GitHub's screen, choose <strong>All repositories</strong>: GitHub says that covers
-					every repository you own now <em>and</em> every one you make later. If you choose only some,
-					a repository you make after today will not be there when you look for it here, until you go
-					back to GitHub and add it.
+					GitHub will ask you to install Ballastella. Choose <strong>All repositories</strong>, so a
+					repository you create later shows up here too.
 				</p>
 				<Alert text={connectSequence.signInRefusal} class="mt-3" />
 				{@render signInButton(false)}
+				<p class="mt-3 max-w-prose text-sm">
+					No GitHub account?
+					<ExternalLink class="link" href="https://github.com/signup"
+						>Create one for free</ExternalLink
+					>, then come back to this tab.
+				</p>
 			</section>
 		{:else if step === 'loading-choices'}
 			<section>
-				<h3 class="font-semibold">Reading your repositories</h3>
-				<p class="mt-1 max-w-prose text-sm opacity-70">{account}</p>
-				<p class="mt-3 max-w-prose">
-					Asking GitHub which repositories you have given Ballastella access to…
+				<h3 class="font-semibold">Choose a repository</h3>
+				<p class="mt-3 flex items-center gap-2 text-sm opacity-70">
+					<span class="loading loading-xs loading-spinner" aria-hidden="true"></span>
+					Finding your repositories…
 				</p>
 			</section>
 		{:else if step === 'choosing' || step === 'no-choices' || step === 'choices-refused'}
 			<section>
-				<p class="max-w-prose text-sm opacity-70">{account}</p>
 				{#if listing?.kind === 'listed'}
 					<RepositoryChoice
 						repositories={listing.repositories}
@@ -456,35 +432,31 @@
 						onchoose={(chosen: GrantedRepository) =>
 							void connect({ owner: chosen.owner, repository: chosen.repository }, null)}
 					/>
-					<div class="m-4 flex flex-wrap items-center gap-3">
+					<div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
 						<ExternalLink
 							class={step === 'no-choices' ? 'btn btn-primary btn-sm' : 'btn btn-sm'}
 							href={createRepositoryHref}
 							onclick={beginCreating}
 						>
-							Create a new one
+							Create a repository
 						</ExternalLink>
-						<p class="max-w-prose text-sm opacity-70">
-							Opens GitHub in a second tab, with the name “{suggestedName}” already filled in. This
-							tab stays where it is.
-						</p>
+						<p class="text-sm opacity-70">Opens GitHub in a new tab.</p>
 					</div>
 					{#if grantTarget !== null}
-						<div class="m-4 flex flex-col items-start gap-2">
+						<div class="mt-4 flex flex-col items-start gap-2">
 							<p class="max-w-prose text-sm opacity-70">
-								If the repository you want is not in this list, it is on GitHub all the same — what
-								is missing is that Ballastella has not been let at it.
+								Repository missing? Ballastella only sees the repositories you've given it access
+								to.
+								{#if !canGrantAccess}
+									Ask an admin of {grantTarget.account} to give it access, then look again.
+								{/if}
 							</p>
-							{#if canGrantAccess}
-								{@render grantAccess('it')}
-							{:else}
-								<p class="max-w-prose text-sm opacity-70">
-									Only somebody who administers that repository can let Ballastella at it, so that
-									is who to ask. Once they have, come back and press
-									<strong>Look again</strong>.
-								</p>
-							{/if}
-							<button class="btn btn-sm" onclick={readAgain}> Look again </button>
+							<div class="flex flex-wrap gap-2">
+								{#if canGrantAccess}
+									{@render grantAccess()}
+								{/if}
+								<button class="btn btn-sm" onclick={readAgain}>Look again</button>
+							</div>
 						</div>
 					{/if}
 				{:else if listing?.kind === 'refused'}
@@ -492,118 +464,90 @@
 						{#if listing.refusal === 'credential'}
 							{@render signInButton(true, 'btn btn-sm')}
 						{:else}
-							<button class="btn btn-sm" onclick={readAgain}> Try again </button>
+							<button class="btn btn-sm" onclick={readAgain}>Try again</button>
 						{/if}
 					</Alert>
 				{/if}
 			</section>
 		{:else if step === 'creating'}
 			<section>
-				<h3 class="font-semibold">Making a repository on GitHub</h3>
+				<h3 class="font-semibold">Create a repository on GitHub</h3>
 				<ol class="mt-3 flex max-w-prose list-decimal flex-col gap-2 pl-6">
 					<li>
-						In the other tab, make the repository. <strong>It has to be public</strong>, or the
-						shared map will not answer for anybody you send the address to.
+						In the new tab, press <strong>Create repository</strong>. The name is filled in and
+						<strong>Private</strong> is selected. You can make it public later if you want to share links.
 					</li>
 					{#if !coversEverything}
 						<li>
 							{#if canGrantAccess}
-								On a <strong>second screen</strong> — Ballastella's own on GitHub, not the one you
-								make the repository on —
-								<strong>give Ballastella access to it</strong>. A repository made after Ballastella
-								was installed is not covered by what you gave access to before, and this tab cannot
-								add it for you.
+								<span class="flex flex-wrap items-center gap-2">
+									Give Ballastella access to it:
+									{@render grantAccess()}
+								</span>
 							{:else}
-								Ask the repository's <strong>admin</strong> to give Ballastella access to it. That
-								happens on a <strong>second screen</strong> on GitHub, not the one you make the repository
-								on, and only somebody who administers the repository can save it.
+								Ask an admin of the account it's under to give Ballastella access to it.
 							{/if}
 						</li>
 					{/if}
-					<li>Come back to this tab.</li>
+					<li>Come back to this tab. The new repository appears in the list.</li>
 				</ol>
-				<p class="mt-3 max-w-prose text-sm opacity-70">
-					Nothing needs to be typed here afterwards. Coming back to this tab is enough: GitHub is
-					asked again and the repository you just made appears below.
-				</p>
-				<div class="mt-3 flex flex-wrap items-center gap-2">
-					<button class="btn btn-sm" onclick={() => void reread()}> Look again </button>
-				</div>
+				<button class="btn mt-3 btn-sm" onclick={() => void reread()}>Look again</button>
 				{#if visit.rereads > 0}
-					<Alert role="status" class="mt-3">
-						{#if coversEverything}
-							<p>
-								GitHub still answers with the same repositories as before. If you have just made
-								one, give it a moment and press <strong>Look again</strong>.
-							</p>
-						{:else}
-							<p>
-								GitHub still answers with the same repositories as before. If you made one, it is
-								almost certainly step 2 that is outstanding: the repository exists, but Ballastella
-								has not been given access to it, so GitHub does not list it here.
-								{#if !canGrantAccess}
-									Only an admin of the repository can give Ballastella access to it, so that is who
-									to ask.
-								{/if}
-							</p>
-							{#if canGrantAccess}
-								{@render grantAccess('the repository you just made')}
+					<Alert role="status" tone="info" class="mt-3">
+						<p>
+							The new repository isn't showing yet.
+							{#if coversEverything}
+								Give GitHub a moment, then look again.
+							{:else if canGrantAccess}
+								Check that you gave Ballastella access to it (step 2).
 							{:else}
-								<p class="max-w-prose text-sm opacity-70">
-									Once they have, come back and press <strong>Look again</strong>.
-								</p>
+								It appears once an admin gives Ballastella access to it.
 							{/if}
-						{/if}
+						</p>
 					</Alert>
 				{/if}
 			</section>
 		{:else}
 			<section>
-				<h3 class="font-semibold">Connecting</h3>
-				<p class="mt-3 max-w-prose">
-					Setting {connectingName} up as the repository this Workspace syncs with. Nothing is being sent
-					or fetched: what is there and what is here are compared next, on a screen that names both before
-					anything moves.
+				<h3 class="flex items-center gap-2 font-semibold">
+					<span class="loading loading-xs loading-spinner" aria-hidden="true"></span>
+					Connecting to {connectingName}
+				</h3>
+				<p class="mt-1 max-w-prose text-sm opacity-70">
+					Next you'll see what's here and what's on GitHub. Nothing is sent until you choose.
 				</p>
 			</section>
 		{/if}
 
 		{#if offersAddress}
-			<section class="border-t border-base-300 pt-3">
-				<p class="max-w-prose text-sm opacity-70">
-					Has somebody sent you the address of a map they shared, or is your repository one GitHub
-					has not listed above? You can type the address instead, with no account.
-				</p>
-				<button class="btn mt-2 w-fit btn-sm" onclick={() => (visit.byAddress = true)}>
-					Type a repository address
+			<p class="max-w-prose text-sm opacity-70">
+				Getting someone else's work?
+				<button class="link" type="button" onclick={() => (visit.byAddress = true)}>
+					Connect by address
 				</button>
-			</section>
+			</p>
 		{/if}
 
 		{#if github.signInWithGitHubOffered}
-			<section class="border-t border-base-300 pt-3">
+			<section class="flex flex-col items-start gap-3 border-t border-base-300 pt-3">
 				{#if github.signedIn}
-					<p class="max-w-prose text-sm opacity-70">
-						Signed in to GitHub{github.identity ? ` as ${github.identity}` : ''}. The sign-in
-						survives a reload{github.rememberSignIn
-							? `, and this computer keeps the part that renews it, so that coming back tomorrow does not mean signing in again. The eight-hour sign-in itself is still forgotten when this tab closes.`
-							: ` and is forgotten when this tab closes, so a shared machine keeps nothing of it.`}
-					</p>
-				{:else}
-					<p class="max-w-prose text-sm opacity-70">
-						Not signed in to GitHub, so nothing can be sent yet.
+					<p class="text-sm opacity-70">
+						Signed in to GitHub{github.identity ? ` as ${github.identity}` : ''}.
 					</p>
 				{/if}
-				<label class="mt-3 flex max-w-prose items-start gap-2 text-sm">
+				<label class="flex max-w-prose items-start gap-2 text-sm">
 					<input
 						class="checkbox mt-0.5 checkbox-sm"
 						type="checkbox"
 						checked={github.rememberSignIn}
 						onchange={(event) => github.setRememberSignIn(event.currentTarget.checked)}
 					/>
-					<span> Keep me signed in on this computer. </span>
+					<span>
+						Keep me signed in on this computer
+						<span class="block opacity-70">Leave this off on a shared computer.</span>
+					</span>
 				</label>
-				<div class="mt-3">
+				<div>
 					<button
 						type="button"
 						class="btn btn-outline btn-xs"
@@ -611,16 +555,13 @@
 						aria-controls={otherWayInId}
 						onclick={() => showOtherWayIn(!otherWayIn)}
 					>
-						{otherWayIn ? 'Hide personal access token sign-in' : 'Signing in will not work for me'}
+						{otherWayIn ? 'Hide token option' : 'Use a personal access token instead'}
 					</button>
 					{#if otherWayIn}
 						<div id={otherWayInId} class="overflow-hidden" transition:slide={{ duration: 200 }}>
-							<h4 class="mt-3 font-semibold">Sign in with a personal access token</h4>
-							<p class="mt-2 max-w-prose text-sm opacity-70">
-								If signing in cannot reach your repository — the app's access to it was removed, or
-								it was never granted and the account that could grant it is not yours to change —
-								connect with a personal access token you make yourself instead. It sends
-								identically, and it is kept only in this tab.
+							<p class="mt-3 max-w-prose text-sm opacity-70">
+								Use a token if signing in doesn't work for you, for example if you can't give
+								Ballastella access to the repository.
 							</p>
 							{@render pasteToConnect()}
 						</div>
@@ -640,14 +581,8 @@
 	{/snippet}
 </ModalDialog>
 
-{#snippet grantAccess(what: string)}
-	<ExternalLink class="btn btn-sm" href={grantAccessHref}>
-		Give Ballastella access to it
-	</ExternalLink>
-	<p class="max-w-prose text-sm opacity-70">
-		Opens Ballastella's own screen on GitHub, on the account the repository is under. Add {what},
-		save, then come back and press <strong>Look again</strong>.
-	</p>
+{#snippet grantAccess()}
+	<ExternalLink class="btn btn-sm" href={grantAccessHref}>Give Ballastella access</ExternalLink>
 {/snippet}
 
 {#snippet signInButton(installed: boolean, className = 'btn mt-3 w-fit btn-primary btn-sm')}
@@ -655,9 +590,9 @@
 {/snippet}
 
 {#snippet pasteToConnect()}
-	<form class="mt-3 flex flex-col gap-3" onsubmit={(event) => void connectWithToken(event)}>
+	<form class="mt-3 flex flex-col gap-4" onsubmit={(event) => void connectWithToken(event)}>
 		<div class="flex flex-col gap-1">
-			<label class="text-sm font-medium" for={repositoryFieldId}>Your repository on GitHub</label>
+			<label class="text-sm font-medium" for={repositoryFieldId}>Repository</label>
 			<input
 				id={repositoryFieldId}
 				class="input w-full max-w-md input-sm"
@@ -667,32 +602,30 @@
 				spellcheck="false"
 			/>
 			<p class="max-w-prose text-sm opacity-70">
-				It has to be public. Do not have one yet?
-				<ExternalLink class="link" href={createRepositoryHref}>
-					Create “{suggestedName}” on GitHub
-				</ExternalLink>
-				, choose <strong>Public</strong>, then come back to this tab.
+				Don't have one?
+				<ExternalLink class="link" href={createRepositoryHref}>Create one on GitHub</ExternalLink>.
+				It opens with the name “{suggestedName}” and <strong>Private</strong> selected.
 			</p>
 		</div>
 		<TokenField bind:value={visit.token}>
-			<p class="max-w-prose text-sm opacity-70">
-				A fine-grained personal access token for that repository, with
-				<strong>Contents: Read and write</strong> and <strong>Pages: Read and write</strong>. Set
-				<strong>Resource owner</strong> to whoever owns the repository — your own account, or the organisation
-				it is under — or the token will not be able to see it. GitHub shows the token once, on the page
-				that makes it.
-			</p>
-			<p class="max-w-prose text-sm opacity-70">
-				<strong>Administration: Read and write</strong> is a choice, not a requirement. GitHub asks
-				for it before it will turn a Pages site on for you, so a token carrying it means Share Links
-				come on with one press here; a token without it leaves you one setting to make on GitHub
-				yourself, once — which is what signing in does too. That row set to <em>Read and write</em>
-				also lets the token rename, transfer and delete the repository, so leave it at
-				<em>No access</em> if you would rather make the setting by hand.
-			</p>
+			<ol class="flex max-w-prose list-decimal flex-col gap-1 pl-5 text-sm opacity-70">
+				<li>
+					<ExternalLink class="link" href={tokenHref}>Create a token on GitHub</ExternalLink>. Its
+					permissions are filled in.
+				</li>
+				<li>
+					Under <strong>Repository access</strong>, choose <strong>Only select repositories</strong>
+					and pick this repository.
+				</li>
+				<li>
+					Press <strong>Generate token</strong>, then copy it and paste it here. GitHub shows it
+					only once.
+				</li>
+			</ol>
+			<p class="max-w-prose text-sm opacity-70">This tab forgets the token when you close it.</p>
 		</TokenField>
 		<div>
-			<button class="btn w-fit btn-primary btn-sm" type="submit"> Sync this Workspace </button>
+			<button class="btn w-fit btn-primary btn-sm" type="submit">Connect</button>
 		</div>
 	</form>
 {/snippet}

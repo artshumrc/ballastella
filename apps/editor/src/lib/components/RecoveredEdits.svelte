@@ -58,16 +58,15 @@
 							: 'An unsaved change was found'
 						: (deletions?.finished.length ?? 0) > 0
 							? 'A deletion was finished'
-							: 'A deletion was not finished'}
+							: "A deletion didn't finish"}
 				</h2>
 				{#if deletions !== null && deletions.finished.length > 0}
 					<p class="text-sm">
 						Ballastella closed before {deletions.finished.length === 1
 							? 'a Project you deleted was'
-							: 'some Projects you deleted were'} finished being removed, so {deletions.finished
-							.length === 1
-							? 'it has'
-							: 'they have'} been removed now: {deletions.finished.join(', ')}.
+							: 'some Projects you deleted were'} fully removed. {deletions.finished.length === 1
+							? 'It has'
+							: 'They have'} been removed now: {deletions.finished.join(', ')}.
 					</p>
 				{/if}
 				{#each deletions?.refused ?? [] as entry (entry.directory)}
@@ -85,13 +84,13 @@
 				{/each}
 				{#if deletions !== null && deletions.unfinished.length > 0}
 					<p class="text-sm text-warning">
-						{deletions.unfinished.length === 1 ? 'A Project you deleted' : 'Projects you deleted'} could
-						not be removed and {deletions.unfinished.length === 1 ? 'is' : 'are'} still here: {deletions.unfinished.join(
+						{deletions.unfinished.length === 1 ? 'A Project you deleted' : 'Projects you deleted'} couldn't
+						be removed and {deletions.unfinished.length === 1 ? 'is' : 'are'} still here: {deletions.unfinished.join(
 							', '
-						)}. Ballastella will try again the next time this Workspace is opened. Deleting {deletions
+						)}. Ballastella will try again next time this Workspace opens. To be sure, delete {deletions
 							.unfinished.length === 1
 							? 'it'
-							: 'them'} again from the list is the way to be sure.
+							: 'them'} again from the list.
 					</p>
 				{/if}
 				{#if report !== null && report.restored.length > 0}
@@ -99,7 +98,7 @@
 						Ballastella closed before {report.restored.length === 1
 							? 'this file was'
 							: 'these files were'}
-						finished saving in “{restoredInto}”, so the change has been written now:
+						finished saving in “{restoredInto}”. The change has been saved now:
 					</p>
 					<ul class="list-inside list-disc text-sm">
 						{#each report.restored as path (path)}
@@ -115,10 +114,10 @@
 							<button
 								type="button"
 								class="btn ml-1 align-baseline btn-xs"
-								aria-label="Throw away the kept copy of “{entry.path}”"
+								aria-label="Discard the kept copy of “{entry.path}”"
 								onclick={() => forget(() => storage?.session.forgetReplaySkip(entry.path, copy))}
 							>
-								Throw this copy away
+								Discard this copy
 							</button>
 						{/if}
 					</p>

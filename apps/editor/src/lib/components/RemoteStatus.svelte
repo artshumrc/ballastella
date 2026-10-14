@@ -40,14 +40,12 @@
 	});
 
 	const REMOTE_STATUS_DETAILS: Record<SourceStatus, string> = {
-		'in-sync':
-			'Everything in this Workspace has reached GitHub, and GitHub holds nothing this Workspace does not.',
-		'changes-to-send': 'This Workspace has changes GitHub has not got. Sync sends them.',
-		'changes-to-get': 'GitHub has changes this Workspace has not got. Sync brings them in.',
-		'changes-both-ways':
-			'Something changed here and something changed on GitHub since the two last agreed. Sync moves both directions in one act.',
+		'in-sync': 'Everything here is on GitHub, and GitHub has nothing new.',
+		'changes-to-send': "This Workspace has changes that aren't on GitHub yet. Sync to send them.",
+		'changes-to-get': "GitHub has changes this Workspace doesn't have yet. Sync to get them.",
+		'changes-both-ways': 'There are changes here and on GitHub. Sync to bring both up to date.',
 		'cannot-tell':
-			'Nothing here can say how the two sides differ: either there is no trustworthy record of what this Workspace and GitHub last shared, or the repository could not be read at all, which is what a private one looks like to somebody signed out.'
+			"There's no record of a previous sync on this computer, or the repository couldn't be read. If it's private, sign in. Then sync."
 	};
 
 	const github = $derived(
@@ -70,7 +68,7 @@
 
 	const detail = $derived(
 		remote.status === null
-			? 'Nothing has been read from GitHub in this Workspace yet. Sync reads both sides and says what it found.'
+			? 'Not checked yet. Sync compares this Workspace with GitHub.'
 			: REMOTE_STATUS_DETAILS[remote.status]
 	);
 
@@ -113,8 +111,7 @@
 		{/if}
 		{#if baseline !== null}
 			<p class="mt-1 text-xs opacity-70">
-				Last agreed with GitHub at commit <code>{baseline.commit}</code>, over
-				{count(baseline.files.size, 'file')}.
+				The last sync covered {count(baseline.files.size, 'file')}.
 			</p>
 		{/if}
 	</div>
@@ -131,8 +128,8 @@
 <Toast
 	text={remote.publishedSiteStale.length === 0
 		? ''
-		: `The Published Site was built from different files (${count(remote.publishedSiteStale.length, 'file')} ` +
-			`differ). The next Sync rebuilds it.`}
+		: `The Published Site is out of date (${count(remote.publishedSiteStale.length, 'file')} ` +
+			`differ). Your next sync updates it.`}
 	key="published-site-stale"
 	tone="info"
 />

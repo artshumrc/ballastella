@@ -71,6 +71,6 @@
 	<div class="modal-box" class:max-w-3xl={wide}>
 		<h2 id={titleId} class="text-lg font-bold">{title}</h2>
 		<div class="py-4">{@render children()}</div>
-		<div class="modal-action">{@render actions()}</div>
+		<div class="modal-action flex-wrap">{@render actions()}</div>
 	</div>
 </dialog>

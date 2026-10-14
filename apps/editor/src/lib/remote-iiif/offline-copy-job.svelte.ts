@@ -91,10 +91,10 @@ export class OfflineCopyJob {
 		const held = this.workspace;
 		const adding = describeBytes(this.estimatedBytes);
 		return held === null
-			? `This copy will add roughly ${adding}.`
-			: `This copy will add roughly ${adding} to the ${describeBytes(held.bytes)} in ` +
-					`${held.files.toLocaleString()} ${held.files === 1 ? 'file' : 'files'} this Workspace ` +
-					`already holds.`;
+			? `This copy adds about ${adding}.`
+			: `This copy adds about ${adding} to this Workspace, which holds ` +
+					`${describeBytes(held.bytes)} in ${held.files.toLocaleString()} ` +
+					`${held.files === 1 ? 'file' : 'files'}.`;
 	}
 
 	get hostingWarning(): string {
@@ -105,7 +105,7 @@ export class OfflineCopyJob {
 	get progressMessage(): string {
 		const progress = this.progress;
 		if (!progress) return '';
-		const label = this.image ? nameOf(this.image) : 'this map';
+		const label = this.image ? nameOf(this.image) : 'this Map Image';
 		switch (progress.phase) {
 			case 'fetching':
 				return progress.requestCount > 1
@@ -113,7 +113,7 @@ export class OfflineCopyJob {
 							`from ${this.plan?.host ?? 'the library'}.`
 					: `Copying ${label}: fetching the whole image from ${this.plan?.host ?? 'the library'}.`;
 			case 'assembling':
-				return `Copying ${label}: putting ${progress.requestCount} tiles back together.`;
+				return `Copying ${label}: joining ${progress.requestCount} tiles.`;
 			case 'tiling':
 				return progress.ingest
 					? `Copying ${label}: tile ${progress.ingest.tilesWritten} of ${progress.ingest.tileCount}.`
@@ -146,7 +146,7 @@ export class OfflineCopyJob {
 			});
 			if (!copied) {
 				this.step = 'deciding';
-				this.error = this.#session().saveError || 'The offline copy could not be recorded.';
+				this.error = this.#session().saveError || "The offline copy couldn't be saved.";
 				return false;
 			}
 			this.completed = copiedNotice(nameOf(image));
@@ -157,8 +157,7 @@ export class OfflineCopyJob {
 			this.step = 'deciding';
 			this.progress = null;
 			this.error = abort.signal.aborted
-				? `The copy was cancelled. Nothing was added, and ${nameOf(image)} still ` +
-					`works — it is read from ${plan.host} as before.`
+				? `Copy cancelled. ${nameOf(image)} still works from ${plan.host}.`
 				: messageOf(cause);
 			return false;
 		} finally {
@@ -168,4 +167,4 @@ export class OfflineCopyJob {
 }
 
 const nameOf = (image: ReferencedImage): string => image.label || image.imageId;
-const copiedNotice = (name: string): string => `${name} is now an offline copy in this Project.`;
+const copiedNotice = (name: string): string => `${name} is now an offline copy in this Workspace.`;

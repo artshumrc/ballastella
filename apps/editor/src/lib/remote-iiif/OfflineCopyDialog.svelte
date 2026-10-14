@@ -42,18 +42,18 @@
 		<dl class="mt-4 text-sm">
 			<dt class="font-medium">Rights</dt>
 			<dd class="break-all">
-				{image.rights || 'This library states no rights for this image.'}
+				{image.rights || 'The library gives no rights statement for this image.'}
 			</dd>
 			<dt class="mt-2 font-medium">Required statement</dt>
-			<dd>{image.attribution || 'This library asked for no particular attribution.'}</dd>
+			<dd>{image.attribution || 'The library gives no attribution requirement.'}</dd>
 		</dl>
 		<p class="mt-2 max-w-prose text-sm opacity-70">
-			Ballastella does not decide whether you may keep a copy of this image. Check the statement
-			above against what you mean to do with it.
+			Whether you may keep a copy is between you and the library. Check the rights above against how
+			you'll use it.
 		</p>
 
 		{#if job.step === 'preparing'}
-			<p class="mt-4 text-sm">Reading what this copy would involve…</p>
+			<p class="mt-4 text-sm">Checking what the copy involves…</p>
 		{/if}
 
 		{#if plan}
@@ -109,7 +109,7 @@
 					disabled={!plan || plan.refusal !== '' || job.step === 'preparing'}
 					onclick={start}
 				>
-					Copy it into this Project
+					Make offline copy
 				</button>
 			{/if}
 		{/snippet}

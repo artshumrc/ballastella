@@ -24,14 +24,14 @@ export function describeImportProvenance(entry: ImportProvenanceEntry): string {
 		}
 		case 'foreign':
 			return entry.declaredKind === ''
-				? 'Copied by a transfer this version of Ballastella does not recognise.'
-				: `Copied by a kind of transfer this version of Ballastella does not recognise ` +
+				? "Copied by a kind of transfer this version of Ballastella doesn't recognise."
+				: `Copied by a kind of transfer this version of Ballastella doesn't recognise ` +
 						`(“${entry.declaredKind}”).`;
 	}
 }
 
 export function describeImportEvidence(entry: ImportProvenanceEntry): string {
 	return entry.evidence === 'observed'
-		? 'Seen by Ballastella as this copy was made.'
-		: 'Carried in with the Project from an earlier transfer, and not checked here.';
+		? 'Recorded by Ballastella when this copy was made.'
+		: 'Inherited from an earlier copy, and not verified here.';
 }

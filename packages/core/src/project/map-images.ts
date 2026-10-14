@@ -216,25 +216,23 @@ function refusalMessage(
 	if (projects.length === 0) {
 		const one = fromANewerVersion.length === 1;
 		return (
-			`“${named}” has not been deleted: ${namesOf(fromANewerVersion)} ` +
-			`${one ? 'was' : 'were'} made with a newer version of Ballastella, so this build cannot read ` +
-			`which Map Images ${one ? 'it draws' : 'they draw'}. Update your copy of Ballastella, or ` +
-			`delete ${one ? 'that Project' : 'those Projects'}, and this map can be deleted.`
+			`“${named}” wasn’t deleted: ${namesOf(fromANewerVersion)} ` +
+			`${one ? 'was' : 'were'} made with a newer version of Ballastella, which may use it. ` +
+			`Update Ballastella, or delete ${one ? 'that Project' : 'those Projects'} first.`
 		);
 	}
 
 	const one = projects.length === 1;
 	const drawn =
-		`“${named}” is drawn by ${one ? 'the Project' : 'the Projects'} ` +
-		`${namesOf(projects)}, so it has not been deleted — ${one ? 'that Project' : 'those Projects'} ` +
-		`would be left with a Layer that draws nothing. Remove the Layer from ` +
-		`${one ? 'it' : 'each of them'} first if you no longer need this map.`;
+		`“${named}” wasn’t deleted because ${one ? 'the Project' : 'the Projects'} ` +
+		`${namesOf(projects)} ${one ? 'uses' : 'use'} it. Remove its Layer from ` +
+		`${one ? 'that Project' : 'each of them'} first.`;
 
 	if (fromANewerVersion.length === 0) return drawn;
 	const alsoOne = fromANewerVersion.length === 1;
 	return (
 		`${drawn} ${namesOf(fromANewerVersion)} ${alsoOne ? 'was' : 'were'} made with a newer version ` +
-		`of Ballastella and may draw it too; this build cannot tell.`
+		`of Ballastella and may use it too.`
 	);
 }
 
@@ -247,9 +245,9 @@ export class MapImagePartlyDeletedError extends Error {
 		cause: unknown
 	) {
 		super(
-			`“${label || imageId}” was only partly deleted: ${removed} of its ` +
-				`${removed === 1 ? 'file was' : 'files were'} removed and the rest could not be. It is still ` +
-				`listed, and deleting it again will finish the job. The Workspace reported: ${messageOf(cause)}`,
+			`“${label || imageId}” was only partly deleted: ${removed} ` +
+				`${removed === 1 ? 'file was' : 'files were'} removed, but not the rest. Delete it again ` +
+				`to finish: ${messageOf(cause)}`,
 			{ cause }
 		);
 	}

@@ -35,7 +35,7 @@
 
 <MenuPopover
 	bind:this={menu}
-	label="Base Map Options"
+	label="Base Map options"
 	buttonClass="btn btn-sm"
 	menuClass="flex w-64 flex-col gap-4 p-3"
 >

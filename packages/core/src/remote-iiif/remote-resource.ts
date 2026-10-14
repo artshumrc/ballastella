@@ -28,7 +28,7 @@ export class RemoteImageResponseError extends RemoteIiifRejectedError {
 			url: options.url,
 			host: options.host,
 			reason:
-				`${options.host} sent an image file (${options.contentType}) rather than a IIIF ` +
+				`${options.host} sent an image file (${options.contentType}) instead of a IIIF ` +
 				`Manifest, Collection, or image description.`
 		});
 	}
@@ -40,7 +40,7 @@ export function remoteIiifUrl(input: string): URL {
 	if (text === '') {
 		throw new RemoteIiifRejectedError({
 			url: text,
-			reason: 'Paste the address of a IIIF Manifest, Collection, or image service to add a map.'
+			reason: 'Paste the address of a IIIF Manifest, Collection, or image service.'
 		});
 	}
 
@@ -50,9 +50,7 @@ export function remoteIiifUrl(input: string): URL {
 	} catch {
 		throw new RemoteIiifRejectedError({
 			url: text,
-			reason:
-				`“${text}” is not a web address. A IIIF resource is named by an absolute URL — it ` +
-				`starts with https:// — so this looks like part of one rather than the whole.`
+			reason: `“${text}” isn't a full web address. Paste the whole address, starting with https://.`
 		});
 	}
 
@@ -61,8 +59,8 @@ export function remoteIiifUrl(input: string): URL {
 			url: text,
 			host: url.hostname,
 			reason:
-				`Only https:// and http:// addresses can be added, and this one is ` +
-				`${url.protocol.replace(':', '')}:. A IIIF resource is always served over HTTP.`
+				`Only https:// and http:// addresses can be added. This one starts with ` +
+				`${url.protocol.replace(':', '')}:.`
 		});
 	}
 
@@ -71,10 +69,9 @@ export function remoteIiifUrl(input: string): URL {
 			url: text,
 			host: url.hostname,
 			reason:
-				`That address carries a username or password. Ballastella would write it into this ` +
-				`Project's files and into anything you exported from it, so it will not accept one. ` +
-				`Use the plain address of the resource — ${url.origin}${url.pathname} — and if it ` +
-				`needs a login, download the image and add it from a file instead.`
+				`That address contains a username or password, which would be saved in this Project's ` +
+				`files and anything exported from it. Use ${url.origin}${url.pathname} instead. If it ` +
+				`needs a login, download the image and add it from a file.`
 		});
 	}
 
@@ -106,32 +103,27 @@ export async function readRemoteIiifResource(
 	} catch (cause) {
 		throw refuse(
 			looksLikeImageService(document)
-				? `${url.hostname} describes an image but publishes no tiles for it, and does not offer ` +
-						`arbitrary regions either — so there is no request Ballastella could make that would ` +
-						`return part of this sheet: ${messageOf(cause)}\n\n` +
-						`This is a refusal rather than a blank map on purpose, and it is made now rather than ` +
-						`when you press Align, so that you are never given a Layer that cannot be aligned. If ` +
-						`you need this map, download the image and add it from a file — Ballastella then cuts ` +
-						`its own tiles.`
-				: `${url.hostname} answered, but what it sent is not a IIIF Manifest, Collection, or ` +
-						`image description: ${messageOf(cause)}. If you pasted the address of a viewer page ` +
-						`rather than of the IIIF resource itself, look for a “IIIF” link on that page.`
+				? `${url.hostname} describes this image but serves no tiles or regions of it, so it ` +
+						`can't be drawn or aligned: ${messageOf(cause)}. Download the image and add it from ` +
+						`a file instead.`
+				: `${url.hostname} didn't send a IIIF Manifest, Collection, or image description: ` +
+						`${messageOf(cause)}. If you copied a viewer page's address, look for a IIIF link ` +
+						`on that page.`
 		);
 	}
 
 	if (parsed.type === 'manifest' && parsed.canvases.length > canvases) {
 		throw refuse(
-			`That Manifest lists ${parsed.canvases.length} canvases, past the ${canvases} ` +
-				`Ballastella will browse at once. Nothing has been added. If it is a Collection of ` +
-				`volumes, paste the Collection's address instead — Ballastella will let you open one ` +
-				`volume at a time.`
+			`That Manifest lists ${parsed.canvases.length} canvases. Ballastella can browse up to ` +
+				`${canvases} at once. If it belongs to a Collection of volumes, paste the Collection's ` +
+				`address instead to open one volume at a time.`
 		);
 	}
 
 	if (parsed.type === 'collection' && parsed.items.length > collectionItems) {
 		throw refuse(
-			`That Collection lists ${parsed.items.length} items, past the ` +
-				`${collectionItems} Ballastella will browse at once. Nothing has been added.`
+			`That Collection lists ${parsed.items.length} items. Ballastella can browse up to ` +
+				`${collectionItems} at once.`
 		);
 	}
 
@@ -152,13 +144,12 @@ export async function fetchRemoteJson(url: URL, fetch: FetchFn): Promise<unknown
 			refuse: (fault) =>
 				refuse(
 					fault.kind === 'timeout'
-						? `${host} did not answer within ${Math.round(timeoutMs / 1000)} ` +
-								`seconds. Nothing has been added; try again, or check the address.`
+						? `${host} didn't respond within ${Math.round(timeoutMs / 1000)} seconds. Try ` +
+								`again, or check the address.`
 						: fault.kind === 'unreachable'
-							? `${host} could not be reached (${fault.detail}). Either it is not ` +
-								`responding, you are offline, or it does not allow other websites to read its ` +
-								`files — which it has to do for Ballastella to read a map from it.`
-							: `${host} answered ${fault.answered} for that address. Nothing has been added.`
+							? `Couldn't reach ${host}: ${fault.detail}. You may be offline, the host may be ` +
+								`down, or it may not allow other websites to read its files.`
+							: `${host} returned ${fault.answered} for that address.`
 				)
 		},
 		async (response) => {
@@ -174,17 +165,15 @@ export async function fetchRemoteJson(url: URL, fetch: FetchFn): Promise<unknown
 
 			if (/^\s*text\/html\b/i.test(contentType)) {
 				throw refuse(
-					`${host} sent a web page rather than a IIIF description. That usually means ` +
-						`the address is a viewer page, or a “not found” page answered with a 200. Look for a ` +
-						`“IIIF” or “Manifest” link on the page you copied it from.`
+					`${host} sent a web page instead of a IIIF description. Look for a IIIF or ` +
+						`Manifest link on the page you copied the address from.`
 				);
 			}
 
 			const bytes = await readCapped(response, documentBytes, (read) =>
 				refuse(
-					`${host} is sending more than ${Math.round(documentBytes / 1024)} kB of ` +
-						`IIIF description (${read} bytes so far), which is past what Ballastella will read. ` +
-						`Nothing has been added.`
+					`${host} is sending a IIIF description larger than ${Math.round(documentBytes / 1024)} ` +
+						`kB (${read} bytes so far), which is more than Ballastella reads.`
 				)
 			);
 			return bytes.text();
@@ -194,7 +183,7 @@ export async function fetchRemoteJson(url: URL, fetch: FetchFn): Promise<unknown
 	try {
 		return JSON.parse(text) as unknown;
 	} catch (cause) {
-		throw refuse(`${host} sent something that is not JSON: ${messageOf(cause)}.`);
+		throw refuse(`${host} sent something that isn't JSON: ${messageOf(cause)}.`);
 	}
 }
 

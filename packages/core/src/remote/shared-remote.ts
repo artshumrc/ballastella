@@ -131,17 +131,14 @@ export const count = (many: number, thing: string): string =>
 function whoseSentence(remote: RemoteReference, sharing: RemoteSharing): string {
 	const where = describeRemote(remote);
 	if (!sharing.known) {
-		return (
-			`Ballastella could not establish whether anybody else works in ${where}, so it is asking as ` +
-			`though somebody does.`
-		);
+		return `Someone else may also work in ${where}.`;
 	}
 	if (sharing.others.length === 1 && sharing.others[0] === sharing.owner) {
 		return `${where} belongs to ${sharing.owner}, not to you.`;
 	}
 	if (sharing.others.length === 0) return `${where} may not be yours alone.`;
 	const who = sentenceList([...sharing.others]);
-	return `${who} ${sharing.others.length === 1 ? 'has' : 'have'} worked in ${where} as well as you.`;
+	return `${who} ${sharing.others.length === 1 ? 'has' : 'have'} also worked in ${where}.`;
 }
 
 function removalMessage(
@@ -155,9 +152,8 @@ function removalMessage(
 	const whose = whoseSentence(remote, sharing);
 	if (paths.length === 0) {
 		return (
-			`${whose} Overwriting anyway takes nothing off ${describeRemote(remote)} — every file it ` +
-			`holds is one this Workspace has too — but it replaces the files you were just shown with ` +
-			`this Workspace's own copies of them, and whatever anybody else put in those is lost.`
+			`${whose} Overwriting replaces the files listed above with this Workspace's copies, and ` +
+			`any changes someone else made to them are lost.`
 		);
 	}
 	const named = [
@@ -170,11 +166,10 @@ function removalMessage(
 			: ` ${named.length === 0 ? 'It removes' : 'It also removes'} ` +
 				`${count(remaining.length, 'file')}: ${remaining.join(', ')}.`;
 	return (
-		`${whose} Overwriting anyway removes ${count(paths.length, 'file')} from ` +
-		`${describeRemote(remote)} that this Workspace has not got.` +
-		(named.length === 0 ? '' : ` That removes ${sentenceList(named)} completely.`) +
+		`${whose} Overwriting removes ${count(paths.length, 'file')} from ` +
+		`${describeRemote(remote)} that this Workspace doesn't have.` +
+		(named.length === 0 ? '' : ` That deletes ${sentenceList(named)}.`) +
 		rest +
-		` Nothing in this Workspace is changed either way, and there is no way to put them back from ` +
-		`here afterwards.`
+		` Ballastella can't bring them back afterwards.`
 	);
 }

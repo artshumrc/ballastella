@@ -282,10 +282,9 @@ export class EditorSession {
 			observer: this.#journal,
 			onDeletionNotRecorded: () => {
 				this.deletionWarning =
-					'This browser would not let Ballastella write the deletion down, so it is only as ' +
-					'safe as this tab: if the page closes before it finishes, the Project can come back. ' +
-					'Wait for it to disappear from the list before closing this tab. Site data may be ' +
-					'blocked for this site, or browser storage may be full.';
+					"This browser couldn't record the deletion, so if this tab closes before it " +
+					'finishes, the Project may come back. Wait until it is gone from the list before ' +
+					'closing this tab. Site data may be blocked for this site, or storage may be full.';
 			}
 		});
 		this.#autosave.subscribe((state) => {
@@ -362,8 +361,8 @@ export class EditorSession {
 	static unsupportedReason(): string {
 		if (OpfsProjectStore.isSupported()) return '';
 		return (
-			'This browser is not offering storage for a Workspace. That happens when the page is ' +
-			'not served over a secure connection — open it over https://, or from localhost.'
+			"This browser doesn't offer storage for a Workspace on this page. Open Ballastella over " +
+			'https://, or from localhost.'
 		);
 	}
 
@@ -489,7 +488,7 @@ export class EditorSession {
 		if (!directory) return;
 
 		if (this.ingest) {
-			this.ingestError = `“${file.name}” was not added: “${this.ingestLabel}” is still being prepared. Wait for it to finish, then pick the file again.`;
+			this.ingestError = `“${file.name}” wasn't added: “${this.ingestLabel}” is still being prepared. Wait for it to finish, then choose the file again.`;
 			return;
 		}
 
@@ -792,9 +791,8 @@ export class EditorSession {
 		const image = await this.#storedImageSize(imageId);
 		if (image === null) {
 			this.addMapError =
-				`That Map Image was not added: this Workspace holds no readable description of its ` +
-				`size, so there is nothing to place an Alignment over. Its record at ` +
-				`images/${imageId}/ is missing or damaged.`;
+				`That Map Image wasn't added because its record in images/${imageId}/ is missing or ` +
+				`damaged.`;
 			return null;
 		}
 
@@ -805,7 +803,7 @@ export class EditorSession {
 		});
 		if (added === null) {
 			this.addMapError =
-				this.saveError || 'That Map Image was not added: the Layer could not be written.';
+				this.saveError || "That Map Image wasn't added: its Layer couldn't be saved.";
 			return null;
 		}
 		track({ name: 'map-image-added', data: { source: 'workspace' } });
@@ -845,9 +843,8 @@ export class EditorSession {
 			this.mapImages = await listWorkspaceMapImages(this.#store);
 		} catch (cause) {
 			this.addMapError =
-				`The Map Images in this Workspace could not be looked through: ` +
-				`${messageOf(cause)} Everything already in this ` +
-				`Project is unaffected, and a file or a library address still works.`;
+				`Couldn't list the Map Images in this Workspace: ${messageOf(cause)} You can still ` +
+				`add one from a file or a library address.`;
 		} finally {
 			this.mapImagesLoading = false;
 		}
@@ -870,7 +867,7 @@ export class EditorSession {
 			this.mapImageError =
 				cause instanceof MapImageInUseError || cause instanceof MapImagePartlyDeletedError
 					? cause.message
-					: `“${label || imageId}” could not be deleted: ${messageOf(cause)}`;
+					: `“${label || imageId}” couldn't be deleted: ${messageOf(cause)}`;
 
 			await this.refreshMapImages();
 			return false;
@@ -1096,9 +1093,11 @@ export class EditorSession {
 		if (!directory || !this.openProject) return null;
 		this.#opacityDrag = {
 			id,
-			...this.#holdStep(directory, `Undo the opacity of the Layer ${this.#quotedLayerName(id)}`, [
-				projectFilePath(directory)
-			])
+			...this.#holdStep(
+				directory,
+				`Undo the opacity change to the Layer ${this.#quotedLayerName(id)}`,
+				[projectFilePath(directory)]
+			)
 		};
 		return this.#opacityDrag;
 	}
@@ -1145,7 +1144,7 @@ export class EditorSession {
 		const path = ref === '' ? '' : `${directory}/${ref}`;
 
 		return this.historyFor(directory).step(
-			`Undo delete of the Layer ${quotedName(layer.name)}`,
+			`Undo deleting the Layer ${quotedName(layer.name)}`,
 			path === '' ? [projectFilePath(directory)] : [path, projectFilePath(directory)],
 			async () => {
 				let present = false;
@@ -1408,8 +1407,8 @@ function describeProblem(cause: unknown, directory: string | null): ProjectProbl
 		return {
 			kind: 'missing',
 			message: directory
-				? `There is no Project called “${directory}” in this Workspace.`
-				: `Something this action needed is no longer in the Workspace: ${cause.message}`
+				? `There's no Project called “${directory}” in this Workspace.`
+				: `Something this needed is no longer in the Workspace: ${cause.message}`
 		};
 	}
 	if (cause instanceof ProjectFileUnreadableError) {

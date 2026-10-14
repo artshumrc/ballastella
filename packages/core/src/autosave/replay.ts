@@ -89,9 +89,7 @@ export async function replayJournal(
 					path: entry.path,
 					reason: verdict,
 					copy: null,
-					detail:
-						`An unsaved change to “${entry.path}” did not need to be put back — your ` +
-						`Workspace already had it.`
+					detail: `An unsaved change to “${entry.path}” was already in your Workspace.`
 				});
 				journal.forget(entry.path);
 				continue;
@@ -106,13 +104,13 @@ export async function replayJournal(
 					copy: setAside,
 					detail:
 						verdict === 'superseded'
-							? `An unsaved change to “${entry.path}” was not put back, because that file has been ` +
-								`changed since the change was made — putting it back would undo the newer one. ` +
+							? `An unsaved change to “${entry.path}” wasn't put back, because the file has ` +
+								`changed since. Putting it back would undo the newer change. ` +
 								`${describeWhereItWent(setAside)}`
-							: `An unsaved change to “${entry.path}” was found, and Ballastella cannot tell ` +
-								`whether it is newer than the file in your Workspace. The unsaved copy is ` +
+							: `Found an unsaved change to “${entry.path}”, but it's unclear whether it's newer ` +
+								`than the file in your Workspace. The unsaved copy is ` +
 								`${describeSize(entry.bytes.length)}${describeWhen(entry.at)}; ` +
-								`the file in your Workspace is ${describeSize(current.length)}. Nothing has been ` +
+								`the file in your Workspace is ${describeSize(current.length)}. Nothing was ` +
 								`overwritten. ${describeWhereItWent(setAside)}`
 				});
 				continue;
@@ -125,9 +123,9 @@ export async function replayJournal(
 			failed.push({
 				path: entry.path,
 				detail:
-					`An unsaved change to “${entry.path}” could not be put back: ` +
-					`${messageOf(cause)}. It has been kept and ` +
-					`will be tried again next time this Workspace is opened.`
+					`Couldn't put back an unsaved change to “${entry.path}”: ` +
+					`${messageOf(cause)}. It's been kept and ` +
+					`will be tried again next time this Workspace opens.`
 			});
 		}
 	}
@@ -140,12 +138,12 @@ export async function replayJournal(
 				reason: copy.reason === 'superseded' ? 'superseded' : 'cannot-tell-which-is-newer',
 				copy: copy.fingerprint,
 				detail:
-					`An unsaved change to “${copy.path}”${describeWhen(copy.at)} is still being kept: ` +
-					`it was not put back, and nothing has been overwritten. The kept copy is ` +
+					`An unsaved change to “${copy.path}”${describeWhen(copy.at)} is still kept. ` +
+					`It wasn't put back, and nothing was overwritten. The kept copy is ` +
 					`${describeSize(copy.bytes.length)}; ` +
 					`${
 						current === null
-							? 'there is no such file in your Workspace now'
+							? "there's no such file in your Workspace now"
 							: `the file in your Workspace is ${describeSize(current.length)}`
 					}.`
 			});
@@ -153,8 +151,8 @@ export async function replayJournal(
 			failed.push({
 				path: copy.path,
 				detail:
-					`A kept copy of “${copy.path}” could not be described: ` +
-					`${messageOf(cause)}. It is still being kept.`
+					`Couldn't read the kept copy of “${copy.path}”: ` +
+					`${messageOf(cause)}. It's still kept.`
 			});
 		}
 	}
@@ -164,9 +162,8 @@ export async function replayJournal(
 
 function describeWhereItWent(copy: string | null): string {
 	return copy === null
-		? `Ballastella could not set your copy aside — there is no room left in this browser's ` +
-				`storage for it. It is still in the journal, where the next change to this file will ` +
-				`replace it, so save or copy anything you need from it now.`
+		? `There's no room left in this browser's storage to set your copy aside. Your next ` +
+				`change to this file will replace it, so copy anything you need from it now.`
 		: `Your copy has been kept.`;
 }
 
@@ -215,9 +212,7 @@ async function missingOwner(
 			path,
 			reason: 'project-deleted',
 			copy: null,
-			detail:
-				`An unsaved change to “${path}” was not put back, because you deleted the ` +
-				`Project it belongs to.`
+			detail: `An unsaved change to “${path}” wasn't put back, because you deleted its Project.`
 		};
 	}
 
@@ -231,8 +226,8 @@ async function missingOwner(
 					reason: 'no-such-map-image',
 					copy: null,
 					detail:
-						`An unsaved change to “${path}” was not put back, because the Map Image it ` +
-						`belongs to is no longer in this Workspace.`
+						`An unsaved change to “${path}” wasn't put back, because its Map Image is no ` +
+						`longer in this Workspace.`
 				};
 	}
 
@@ -247,7 +242,7 @@ async function missingOwner(
 				reason: 'no-such-project',
 				copy: null,
 				detail:
-					`An unsaved change to “${path}” was not put back, because the Project it belongs to is ` +
-					`no longer in this Workspace.`
+					`An unsaved change to “${path}” wasn't put back, because its Project is no longer ` +
+					`in this Workspace.`
 			};
 }

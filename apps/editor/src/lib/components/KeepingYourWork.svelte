@@ -29,13 +29,12 @@
 	);
 
 	const DURABILITY_LEAD: Record<StorageDurability['kind'], string> = {
-		granted:
-			'Kept. This browser has promised not to clear your Workspace to make room for other sites.',
-		'can-ask': 'Not kept yet — this browser will ask you first.',
-		'install-to-keep': 'Not kept yet. Installing Ballastella is what changes that.',
+		granted: "Kept. This browser won't clear your Workspace to free up space.",
+		'can-ask': 'Not kept yet. You can ask this browser to keep it.',
+		'install-to-keep': 'Not kept yet. Install Ballastella to keep it.',
 		'seven-day': 'This browser deletes your Workspace after seven days without a visit.',
-		ephemeral: 'This window keeps nothing: your work will not survive closing it.',
-		unknown: 'This browser will not say whether it keeps your Workspace.'
+		ephemeral: "This window doesn't keep anything. Your work is lost when you close it.",
+		unknown: "This browser doesn't say whether it will keep your Workspace."
 	};
 
 	let durabilityShown = $state(false);
@@ -46,8 +45,8 @@
 		await storage.askToKeepStorage();
 		keeping =
 			durability?.kind === 'granted'
-				? 'Kept. This browser has promised to keep your Workspace, and you may store much more in it.'
-				: 'This browser did not grant it. A backup is the answer that does not depend on it.';
+				? 'Kept. This browser will keep your Workspace, and you can store much more in it.'
+				: "This browser didn't allow it. Keep a backup instead.";
 	}
 
 	const task = new Task();
@@ -78,8 +77,8 @@
 				`${describeBytes(backup.totalBytes)}, to “${backup.fileName}”.` +
 				(backup.displayName === backup.workspaceName
 					? ''
-					: ` Restoring it will make a Workspace called “${backup.workspaceName}”, because a ` +
-						`Workspace name can only hold letters, numbers, spaces and “-_()”.`)
+					: ` Restoring it creates a Workspace called “${backup.workspaceName}”, because ` +
+						`Workspace names can only use letters, numbers, spaces and “-_()”.`)
 			);
 		});
 
@@ -111,8 +110,8 @@
 		];
 		discarded =
 			parts.length > 0
-				? `Threw away ${parts.join(' and ')} held for “${storage.workspaceLabel(key)}”. Nothing in any Workspace was touched.`
-				: `There was nothing left to throw away for “${storage.workspaceLabel(key)}” — something else had already cleared it. Nothing in any Workspace was touched.`;
+				? `Discarded ${parts.join(' and ')} for “${storage.workspaceLabel(key)}”. No Workspace was changed.`
+				: `Nothing left to discard for “${storage.workspaceLabel(key)}”. It had already been cleared.`;
 	}
 </script>
 
@@ -136,15 +135,15 @@
 					</p>
 					<div class="flex flex-col items-start gap-2 text-sm">
 						<p>
-							Seven days of using this browser without opening Ballastella is enough to lose
-							everything in this Workspace. A tap, a click or a keypress on the page counts as a
-							visit; <strong>scrolling does not</strong>.
+							If you use this browser for seven days without opening Ballastella, everything in this
+							Workspace is deleted. A tap, click or keypress on the page counts as a visit;
+							<strong>scrolling doesn't</strong>.
 						</p>
 						<p>
-							<strong>Add Ballastella to your Home Screen and this stops</strong> — an installed
-							Ballastella is the one thing this browser will keep storage for. Do that
-							<strong>before you bring in large maps</strong>: the Home Screen copy starts empty, so
-							anything already here has to be restored from a backup into it.
+							<strong>Add Ballastella to your Home Screen to stop this.</strong> This browser only
+							keeps storage for installed apps. Do it
+							<strong>before you bring in large Map Images</strong>: the Home Screen copy starts
+							empty, so anything already here has to be restored into it from a backup.
 						</p>
 					</div>
 				</div>
@@ -162,7 +161,7 @@
 						aria-expanded={durabilityShown}
 						onclick={() => (durabilityShown = !durabilityShown)}
 					>
-						{durabilityShown ? 'Hide this' : 'Learn more'}
+						{durabilityShown ? 'Hide details' : 'Learn more'}
 					</button>
 				</div>
 				{#if durabilityShown}
@@ -172,43 +171,37 @@
 					>
 						{#if durability.kind === 'granted'}
 							<p>
-								This browser will not clear your Workspace to make room for other sites, and there
-								is nothing left to ask it for. It is still one computer, so a backup is the copy
-								that survives losing it.
+								This browser won't clear your Workspace to free up space. It's still one computer,
+								so keep a backup in case you lose it.
 							</p>
 						{:else if durability.kind === 'can-ask'}
 							<p>
-								This browser will ask you before it promises anything, and it is the one that really
-								asks. Saying yes also raises how much you may keep here — from about 10 GB to around
-								half this disk — and takes this Workspace out of the allowance it shares with every
-								other site.
+								Your browser will ask you to confirm. Saying yes also raises how much you can store
+								here, from about 10 GB to around half this disk.
 							</p>
 							<button type="button" class="btn btn-sm" onclick={() => void askToKeepStorage()}>
-								Ask this browser to keep my work…
+								Ask to keep my work…
 							</button>
 							<p aria-live="polite">{keeping}</p>
 						{:else if durability.kind === 'install-to-keep'}
 							<p>
-								<strong>Installing Ballastella makes this browser promise to keep your work</strong> —
-								it grants that to an installed application outright, and never asks about it otherwise.
-								The offer is just below.
+								<strong>Installing Ballastella makes this browser keep your work.</strong> Browsers keep
+								storage for installed apps without asking. The install option is below.
 							</p>
 							<p>
-								Moving this Workspace into a folder on your own computer does the same thing a
-								different way: then the files are yours, and no browser decides what happens to
-								them.
+								Or move this Workspace into a folder on your computer. Then the files are yours, and
+								no browser can clear them.
 							</p>
 						{:else if durability.kind === 'ephemeral'}
 							<p>
-								This browser is not letting Ballastella keep anything between visits, which is what
-								a private window does. Everything in this Workspace goes when the window closes, and
-								there is nothing this browser will promise instead.
+								This browser isn't keeping anything between visits, as in a private window.
+								Everything in this Workspace is lost when the window closes.
 							</p>
 						{:else}
 							<p>
-								Nothing this browser answers says whether it will clear your Workspace to make room
-								for other sites. Take it as evictable: keep a backup, or move this Workspace into a
-								folder on your own computer, where the files are yours.
+								This browser doesn't say whether it might clear your Workspace to free up space.
+								Assume it might: keep a backup, or move this Workspace into a folder on your
+								computer.
 							</p>
 						{/if}
 					</div>
@@ -221,22 +214,21 @@
 
 	<h3 class="mt-3 text-sm font-semibold">Backing up and restoring</h3>
 	<p class="text-sm opacity-70">
-		One <code>.tar</code> file holding this whole Workspace. Restoring always makes a
-		<em>new</em>
-		Workspace and switches to it — it never overwrites and never merges.
+		One <code>.tar</code> file with this whole Workspace. Restoring always creates a <em>new</em>
+		Workspace and switches to it. It never overwrites or merges.
 	</p>
 
 	{#if storage.review !== null}
 		<p class="text-sm text-warning">
-			This is a review copy of somebody else's Project, so it is not backed up. Restoring still
-			works, and lands in a new Workspace of your own.
+			This is a review copy of someone else's Project, so you can't back it up. You can still
+			restore a backup into a new Workspace of your own.
 		</p>
 	{/if}
 
 	{#if storage.unavailable}
 		<p class="text-sm text-warning">
-			This Workspace has not opened yet, so it is not backed up. Reload the page to finish clearing
-			up the transfer that did not finish.
+			This Workspace hasn't opened yet, so you can't back it up. Reload the page to clean up the
+			unfinished transfer.
 		</p>
 	{/if}
 
@@ -268,22 +260,22 @@
 	{#if storage.backing === 'folder'}
 		<h3 class="mt-3 text-sm font-semibold">Where this Workspace's files are</h3>
 		<p class="text-sm opacity-70">
-			A folder on this computer: <code>{storage.folderName}</code>. Real files you can back up,
-			sync, or commit yourself.
+			A folder on this computer: <code>{storage.folderName}</code>. These are real files you can
+			back up, sync or commit yourself.
 		</p>
 	{:else if storage.canChooseFolder}
 		<h3 class="mt-3 text-sm font-semibold">Where this Workspace's files are</h3>
 		<p class="text-sm opacity-70">
 			This browser's own storage: <code>{storage.workspaceName}</code>. Kept between visits, but not
-			visible as files and not shared with another browser.
+			visible as files or shared with other browsers.
 		</p>
 		<BusyButton busy={task.working} class="btn btn-sm" onclick={moveIntoFolder}>
 			Move this Workspace into a folder…
 		</BusyButton>
 		<p class="text-sm opacity-70">
-			Choose an empty folder and this Workspace's files are copied into it, where you can see them.
-			What is in browser storage now is left exactly as it is, so you can look in the folder first
-			and delete it from the Workspace list afterwards.
+			Choose an empty folder and this Workspace's files are copied into it. The copy in browser
+			storage stays as it is, so you can check the folder first, then delete the old copy from the
+			Workspace list.
 		</p>
 	{/if}
 
@@ -300,19 +292,18 @@
 
 	{#if storage.orphanedJournals.length > 0}
 		<div class="flex flex-col items-start gap-3" aria-live="polite">
-			<h3 class="mt-3 text-sm font-semibold">Unsaved changes with nowhere to go</h3>
+			<h3 class="mt-3 text-sm font-semibold">Unsaved changes for a missing Workspace</h3>
 			<div class="alert items-start alert-soft alert-warning">
 				<TriangleAlert class="size-5 shrink-0" aria-hidden="true" />
 				<div class="flex flex-col items-start gap-2">
 					<p>
-						Held for {storage.orphanedJournals.length === 1 ? 'a Workspace' : 'Workspaces'} not listed
-						here: {storage.orphanedJournals.map((key) => storage.workspaceLabel(key)).join(', ')}.
-						Open that Workspace and the changes go back into it; if it is gone for good, throw them
-						away.
+						Kept for {storage.orphanedJournals.length === 1 ? 'a Workspace' : 'Workspaces'} not in this
+						list: {storage.orphanedJournals.map((key) => storage.workspaceLabel(key)).join(', ')}.
+						Open that Workspace to put the changes back, or discard them if it's gone for good.
 					</p>
 					{#each storage.orphanedJournals as key (key)}
 						<button class="btn btn-sm" onclick={() => discardOrphanedJournal(key)}>
-							Throw away the changes for {storage.workspaceLabel(key)}
+							Discard changes for {storage.workspaceLabel(key)}
 						</button>
 					{/each}
 				</div>

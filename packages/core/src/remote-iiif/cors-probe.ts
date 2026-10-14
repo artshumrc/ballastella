@@ -35,18 +35,15 @@ export async function probeRemoteImageService(
 		fetch: options.fetch,
 		host,
 		refusals: {
-			subject: 'its description of this image',
+			subject: "this image's description",
 			crossOrigin: (detail) =>
-				`${host} will not let another website read its image descriptions${detail}. Ballastella ` +
-				`needs to read ${infoUrl} from your browser, and this host does not send the ` +
-				`Access-Control-Allow-Origin header that permits it. Nothing has been added. Ask whoever ` +
-				`runs ${host} to allow cross-origin reads — most IIIF services do — or download the image ` +
-				`and add it from a file.`,
+				`${host} doesn't let other websites read its image descriptions${detail}, so ` +
+				`Ballastella can't read ${infoUrl}. Ask the people who run ${host} to allow cross-origin ` +
+				`reads (most IIIF services do), or download the image and add it from a file.`,
 			declined: (status) =>
-				`${host} answered ${status} for ${infoUrl}. That is the image description Ballastella ` +
-				`has to read before it can draw anything, so there is nothing to add. Check the address ` +
-				`— if you copied it from a viewer page rather than from a “IIIF” link, it may name a page ` +
-				`rather than the image service.`
+				`${host} returned ${status} for ${infoUrl}, the image description Ballastella needs. ` +
+				`Check the address. If you copied it from a viewer page, look for the image's IIIF link ` +
+				`instead.`
 		}
 	});
 
@@ -59,27 +56,22 @@ export async function probeRemoteImageService(
 			host,
 			refusals: {
 				subject: synthesised
-					? 'the wider tile Ballastella needs to show the whole sheet at once'
+					? 'the overview tile that shows the whole sheet'
 					: 'a tile of this image',
 				crossOrigin: (detail) =>
-					`${host} serves its image descriptions to other websites but not its image ` +
-					`tiles${detail}. Ballastella draws a Map Image by uploading tiles into the ` +
-					`graphics card, which the browser only permits for a response marked readable ` +
-					`cross-origin — so this map would appear completely blank with nothing to say why. ` +
-					`Nothing has been added. The tile that was refused is ${tileUrl}.`,
+					`${host} lets other websites read its image descriptions but not its tiles${detail}, ` +
+					`so this Map Image would draw blank. Ask the people who run ${host} to allow ` +
+					`cross-origin reads, or download the image and add it from a file. The refused tile ` +
+					`was ${tileUrl}.`,
 				declined: (status) =>
 					synthesised
-						? `${host} declares tiles only down to a zoom at which this image is still ` +
-							`${Math.ceil(service.width / (service.tileSize * (service.synthesisedCoarsestScaleFactor ?? 1)))} ` +
-							`tiles across, and it also declares that it serves any region at any size — so ` +
-							`Ballastella asked for the wider tile it needs to show the whole sheet at once, and ` +
-							`the answer was no — it answered ${status}. Nothing has been added. The request was ` +
-							`${tileUrl}.`
-						: `${host} answered ${status} for a tile its own image description says it serves. ` +
-							`Ballastella asked for ${tileUrl}, which is the ${tile.request.size.width}×` +
-							`${tile.request.size.height} tile at the corner of the sheet. Either this image is ` +
-							`incomplete on the host or its description does not match what it will serve — ` +
-							`nothing has been added, and this is one to report to whoever runs ${host}.`
+						? `${host} returned ${status} for the overview tile that shows the whole sheet, ` +
+							`although its description says any size is available. Its smallest listed zoom ` +
+							`is still ${Math.ceil(service.width / (service.tileSize * (service.synthesisedCoarsestScaleFactor ?? 1)))} ` +
+							`tiles across. The request was ${tileUrl}.`
+						: `${host} returned ${status} for a tile its own description lists: the ` +
+							`${tile.request.size.width}×${tile.request.size.height} corner tile at ${tileUrl}. ` +
+							`The image may be incomplete on the host. Report it to the people who run ${host}.`
 			}
 		});
 
@@ -92,9 +84,8 @@ export async function probeRemoteImageService(
 				host,
 				url: tileUrl,
 				reason:
-					`${host} answered for a tile, but your browser could not decode it as an image ` +
-					`(${messageOf(cause)}). Ballastella has to be able to read a tile's pixels to draw it, so ` +
-					`this map would render blank. Nothing has been added. The tile was ${tileUrl}.`
+					`Your browser couldn't decode a tile from ${host} as an image (${messageOf(cause)}), ` +
+					`so this Map Image would draw blank. The tile was ${tileUrl}.`
 			});
 		}
 
@@ -103,14 +94,10 @@ export async function probeRemoteImageService(
 				host,
 				url: tileUrl,
 				reason:
-					`${host} served a ${measured.width}×${measured.height} tile where Ballastella asked ` +
-					`for ${requested.width}×${requested.height}. IIIF's size parameter means the returned ` +
-					`image *is* exactly that many pixels, and Ballastella places every tile on that basis — ` +
-					`so a service that rounds, pads, or substitutes a size draws this map slightly stretched ` +
-					`at its right and bottom edges, which looks like an imprecise alignment rather than ` +
-					`like a broken service. That is why this is refused instead of drawn. Nothing has been ` +
-					`added; “make an offline copy” re-cuts the tiles with Ballastella's own geometry and ` +
-					`avoids the problem entirely. The tile was ${tileUrl}.`
+					`${host} served a ${measured.width}×${measured.height} tile instead of the ` +
+					`${requested.width}×${requested.height} one requested. Tiles of the wrong size draw ` +
+					`the map stretched at its edges, which looks like a bad Alignment. Making an offline ` +
+					`copy avoids this, because it cuts its own tiles. The tile was ${tileUrl}.`
 			});
 		}
 	}
@@ -174,22 +161,19 @@ async function readOrRefuse(
 	const refuse = (reason: string) => new RemoteImageUnusableError({ host, url, reason });
 	const unavailable = (detail: string) =>
 		refuse(
-			`${host} did not manage to serve ${refusals.subject}. Ballastella asked ${attempts} times, ` +
-				`pausing between each, and ${detail}. That is a fault at the host — it says nothing about ` +
-				`your Project or about this map, and a service that answers most requests and fails some is ` +
-				`usually busy or briefly broken rather than unable to do it at all. Nothing has been added; ` +
-				`trying again, now or in a few minutes, is often all it takes. The request was ${url}.`
+			`${host} couldn't serve ${refusals.subject} after ${attempts} tries: ${detail}. The host ` +
+				`may be busy. Try again in a few minutes. The request was ${url}.`
 		);
 
 	switch (failure.kind) {
 		case 'unreachable':
 			throw refuse(refusals.crossOrigin(` (${failure.detail})`));
 		case 'opaque':
-			throw refuse(refusals.crossOrigin(` (its response could not be read: ${failure.detail})`));
+			throw refuse(refusals.crossOrigin(` (the response couldn't be read: ${failure.detail})`));
 		case 'status':
 			if (!isTransient(failure)) throw refuse(refusals.declined(failure.status));
-			throw unavailable(`the last answer was ${failure.status}`);
+			throw unavailable(`the last response was ${failure.status}`);
 		case 'timeout':
-			throw unavailable('nothing came back inside the time allowed');
+			throw unavailable('it timed out');
 	}
 }

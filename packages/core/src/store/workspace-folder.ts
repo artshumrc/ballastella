@@ -31,8 +31,8 @@ export class FolderPermissionDeniedError extends Error {
 	override readonly name = 'FolderPermissionDeniedError';
 	constructor(folderName: string) {
 		super(
-			`Ballastella was not given permission to read and write the folder “${folderName}”. ` +
-				'Your work has not been moved or lost.'
+			`Ballastella wasn't given permission to read and write the folder “${folderName}”. ` +
+				"Your work hasn't been moved or lost."
 		);
 	}
 }
@@ -58,7 +58,7 @@ export function isFolderWorkspaceSupported(): boolean {
 /** Needs transient user activation, so it must be called from a click or a keypress. */
 export async function chooseWorkspaceFolder(): Promise<FileSystemAccessProjectStore | null> {
 	const picker = directoryPicker();
-	if (!picker) throw new Error('This browser cannot put a Workspace in a folder.');
+	if (!picker) throw new Error("This browser can't keep a Workspace in a folder.");
 	let folder: FileSystemDirectoryHandle;
 	try {
 		folder = await picker({ id: PICKER_ID, mode: 'readwrite' });

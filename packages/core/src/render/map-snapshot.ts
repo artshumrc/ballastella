@@ -28,7 +28,7 @@ function flipPixelRows(
 
 function readDrawingBuffer(canvas: HTMLCanvasElement): DrawingBufferRead {
 	const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-	if (gl === null) throw new Error('This canvas has no WebGL context to read a frame from.');
+	if (gl === null) throw new Error("Couldn't capture the map: this canvas has no WebGL context.");
 	const width = gl.drawingBufferWidth;
 	const height = gl.drawingBufferHeight;
 	const pixels = new Uint8Array(width * height * BYTES_PER_PIXEL);
@@ -44,12 +44,13 @@ async function encodeSnapshotPng(read: DrawingBufferRead): Promise<Blob> {
 	canvas.width = width;
 	canvas.height = height;
 	const context = canvas.getContext('2d');
-	if (context === null) throw new Error('This browser gave no 2d context to encode the PNG in.');
+	if (context === null)
+		throw new Error("Couldn't create the PNG: this browser has no 2D canvas context.");
 	context.putImageData(image, 0, 0);
 	return new Promise<Blob>((resolve, reject) => {
 		canvas.toBlob((blob) => {
 			if (blob === null) {
-				reject(new Error('The browser produced no PNG for this frame.'));
+				reject(new Error("The browser didn't produce a PNG for this frame."));
 				return;
 			}
 			resolve(blob);

@@ -132,7 +132,7 @@
 				frameOn(stored, mine);
 			} catch (cause) {
 				if (mine !== generation) return;
-				failure = `The Alignment for “${imageId}” could not be opened: ${messageOf(cause)}`;
+				failure = `Couldn't open the Alignment for “${imageId}”: ${messageOf(cause)}`;
 			}
 		})();
 	};
@@ -283,8 +283,8 @@
 					maskStatus = {
 						kind: 'refused',
 						message:
-							`A Resource Mask needs at least ${MINIMUM_MASK_VERTICES} corners, so this one cannot ` +
-							'be removed. Move it instead, or reset the crop.'
+							`A Resource Mask needs at least ${MINIMUM_MASK_VERTICES} corners. Move this one ` +
+							'instead, or reset the crop.'
 					};
 					return;
 				}
@@ -307,7 +307,7 @@
 				asStep(`Undo the Crop of ${quotedMapName}`, current, () => {
 					current.insertMaskVertexAfter(index);
 					maskDone(
-						`A Resource Mask corner was added after corner ${index + 1}. ` +
+						`Corner added after corner ${index + 1}. ` +
 							`${current.resourceMask.length} corners now.`
 					);
 				});
@@ -346,11 +346,9 @@
 			if (destroyed) return;
 			if (restored) reload();
 			concurrentEditOutcome = restored
-				? 'Their version of this Alignment is back, and the Control Points you placed over ' +
-					'it have been discarded. The list below is what is on disk now.'
-				: 'Their version could not be put back, so nothing has changed: your Control Points ' +
-					'are still on screen and still on disk. The warning above is still there, and ' +
-					'the reason is with the save indicator.';
+				? 'Their version is back. The Control Points you placed over it were discarded.'
+				: "Couldn't restore their version. Your Control Points are still saved; the save " +
+					'indicator shows why.';
 			concurrentEditOutcomeLine?.focus();
 		} finally {
 			restoring = false;
@@ -400,10 +398,7 @@
 										asStep(`Undo the Crop reset of ${quotedMapName}`, current, () => {
 											current.resetMask();
 											maskPreview = null;
-											maskDone(
-												'The whole sheet is the map again, with ' +
-													`${current.resourceMask.length} Resource Mask corners.`
-											);
+											maskDone('Crop reset. The whole Map Image is shown again.');
 										});
 									}}
 								>
@@ -419,7 +414,7 @@
 					source={paneSource}
 					{fetchTile}
 					frameClass="{solvable ? 'mt-3' : 'mt-2'} h-[45dvh] lg:h-auto lg:min-h-64 lg:grow"
-					label="Map Image, unwarped, in image pixel coordinates. Click a feature to start a Control Point."
+					label="Map Image. Click a feature to start a Control Point."
 					overlayPoints={imagePoints}
 					maskRing={maskPreview ?? pairing?.resourceMask ?? []}
 					onclickpoint={(point) => place('resource', point)}
@@ -432,8 +427,8 @@
 					<div class="mt-2 flex shrink-0 flex-col gap-1">
 						{#if editingMask}
 							<p class="text-sm opacity-70">
-								{pairing.resourceMask.length} corners. Drag a corner to move it. Click a dashed handle
-								to add a corner there. Arrow keys move the corner you have focused; Delete removes it.
+								{pairing.resourceMask.length} corners. Drag a corner to move it, or click a dashed handle
+								to add one. Arrow keys move the focused corner; Delete removes it.
 							</p>
 						{/if}
 
@@ -507,12 +502,11 @@
 				</div>
 				<p class="sr-only" aria-live="polite" aria-atomic="true">
 					{#if openingOutcome === 'control-points'}
-						Framed on this Map Image’s Control Points, where the work was left.
+						Showing this Map Image’s Control Points.
 					{:else if openingOutcome === 'content'}
-						No Control Points yet, so the Base Map is framed on this Project’s own content.
+						No Control Points yet. Showing this Project’s content.
 					{:else if openingOutcome === 'default'}
-						No Control Points yet and nothing else placed on the earth, so the Base Map is on the
-						default view.
+						No Control Points yet. Showing the default view.
 					{/if}
 				</p>
 			</section>
@@ -553,22 +547,18 @@
 			{#if session.alignmentChangedElsewhere?.imageId === imageId}
 				<Alert>
 					<p class="max-w-prose">
-						Somebody else changed this Map Image’s Alignment while you had it open — through a
-						Workspace shared with this one — and your edit has just been saved over theirs. A Map
-						Image has one Alignment, shared by every Project that draws it, so there is only ever
-						one file to change.
+						Someone else changed this Alignment while you had it open, and your edit was saved over
+						theirs. A Map Image has only one Alignment, shared by every Project that uses it.
 					</p>
 					<div class="flex flex-wrap gap-2">
 						<BusyButton busy={restoring} class="btn btn-sm" onclick={restoreTheirs}>
-							Put their version back instead
+							Restore their version
 						</BusyButton>
 						<button
 							class="btn btn-outline btn-sm"
 							onclick={() => {
 								session.alignmentChangedElsewhere = null;
-								concurrentEditOutcome =
-									'Your version has been kept. Theirs is not on disk any more, and nothing on this ' +
-									'screen has changed.';
+								concurrentEditOutcome = 'Kept your version. Theirs has been overwritten.';
 								concurrentEditOutcomeLine?.focus();
 							}}
 						>
@@ -648,12 +638,12 @@
 				data-warped-status={warped?.status ?? ''}
 			>
 				{#if warped?.status === 'drawn'}
-					The Map Image is being drawn over the Base Map from {controlPoints.length} Control Points.
+					The Map Image is drawn over the Base Map from {controlPoints.length} Control Points.
 				{:else if warped?.status === 'refused'}
-					The Map Image could not be drawn over the Base Map: {warped.reason}
+					Couldn't draw the Map Image over the Base Map: {warped.reason}
 				{:else if controlPoints.length < needed}
-					{count(needed - controlPoints.length, 'more Control Point')} and the Map Image will be drawn
-					over the Base Map.
+					Add {count(needed - controlPoints.length, 'more Control Point')} to draw the Map Image over
+					the Base Map.
 				{/if}
 			</p>
 

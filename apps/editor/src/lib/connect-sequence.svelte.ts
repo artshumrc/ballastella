@@ -1,9 +1,6 @@
 import { readItem, writeItem } from './browser-storage.js';
 
 const RESUMING_KEY = 'ballastella.connect-sequence-resuming';
-const ACCOUNT_KEY = 'ballastella.connect-sequence-account-known';
-export const gitHubAccountKnown = (): boolean => readItem('sessionStorage', ACCOUNT_KEY) === 'yes';
-export const rememberGitHubAccount = (): void => writeItem('sessionStorage', ACCOUNT_KEY, 'yes');
 
 function resuming(): boolean {
 	const held = readItem('sessionStorage', RESUMING_KEY) === 'yes';

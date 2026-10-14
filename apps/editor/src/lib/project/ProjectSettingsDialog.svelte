@@ -82,8 +82,8 @@
 			<section class="flex flex-col items-start gap-3 pt-6">
 				<h3 class="font-serif text-lg">How this Project got here</h3>
 				<p class="max-w-prose text-sm opacity-70">
-					A read-only record of the transfers that brought this Project into this Workspace. It does
-					not say who made the work or who holds rights in it.
+					Where this Project was copied from. It doesn't record who made the work or who holds
+					rights in it.
 				</p>
 				<ol class="flex w-full flex-col gap-3 text-sm">
 					{#each provenance as entry, at (at)}
@@ -104,8 +104,8 @@
 		<section class="flex flex-col items-start gap-3 pt-6">
 			<h3 class="font-serif text-lg">Borders</h3>
 			<p class="max-w-prose text-sm opacity-70">
-				How this Project draws administrative boundaries. Which boundaries it draws — none,
-				national, or every division inside them — is chosen on the map itself.
+				How borders look in this Project. Choose which borders to show in the Base Map options on
+				the map.
 			</p>
 			<BorderStyleFields
 				{borders}
@@ -128,7 +128,7 @@
 		<section class="flex flex-col items-start gap-3 pt-6">
 			<h3 class="font-serif text-lg">Base Map offline</h3>
 			<p class="max-w-prose text-sm opacity-70">
-				Store the Base Map tiles for this Project in this Workspace for use without a network
+				Save the Base Map tiles this Project needs in this Workspace, so the map works without a
 				connection.
 			</p>
 			<button

@@ -40,7 +40,7 @@ export async function restoreWorkspaceTar(
 		const short = await storageShortfall(options.archiveBytes, options.estimateStorage);
 		if (short !== null) {
 			throw new BackupRejectedError(
-				`This backup ${short} Delete a Workspace you no longer need, or free space on this ` +
+				`This backup ${short} Delete a Workspace you no longer need, or free up space on this ` +
 					`device, and try again.`
 			);
 		}
@@ -50,9 +50,9 @@ export async function restoreWorkspaceTar(
 		archive,
 		(detail) =>
 			new BackupRejectedError(
-				`This file could not be read as a Ballastella backup: ${detail}. A backup is the ` +
-					`“.tar” file the Back up button produces; if this is one, it may not have ` +
-					`downloaded completely, in which case ask for it again.`
+				`This file could not be read as a Ballastella backup: ${detail}. A backup is the .tar ` +
+					`file that Back up creates. If this is one, it may not have downloaded completely; ` +
+					`download it again.`
 			)
 	);
 	let destination: RestoreDestination | null = null;
@@ -60,8 +60,7 @@ export async function restoreWorkspaceTar(
 		const first = await entries.next();
 		if (first.done) {
 			throw new BackupRejectedError(
-				'This is a valid archive, but it holds nothing at all — not even the folder a ' +
-					'Ballastella backup names its Workspace with.'
+				'This archive is empty. A Ballastella backup holds a folder named after its Workspace.'
 			);
 		}
 		const { header } = first.value;
@@ -69,9 +68,9 @@ export async function restoreWorkspaceTar(
 		await first.value.skip();
 		if (backupName === null) {
 			throw new BackupRejectedError(
-				`A Ballastella backup begins with the folder it is a backup of, and this one begins with ` +
-					`“${header.name}”. If it came from another program, or was repacked, ` +
-					`restore cannot tell what Workspace it holds.`
+				`A Ballastella backup begins with the folder it is a backup of, but this one begins with ` +
+					`“${header.name}”. If another program made or repacked it, Ballastella can't tell ` +
+					`which Workspace it holds.`
 			);
 		}
 		const displayName = backupDisplayName(header.pax) ?? backupName;
@@ -103,8 +102,7 @@ export async function restoreWorkspaceTar(
 			}
 			if (!name.startsWith(prefix)) {
 				throw new BackupRejectedError(
-					`This backup contains “${name}”, which is outside the “${backupName}” folder the ` +
-						`archive says it is a backup of.`
+					`This backup contains “${name}”, which is outside its “${backupName}” folder.`
 				);
 			}
 			const path = name.slice(prefix.length);
@@ -123,17 +121,17 @@ export async function restoreWorkspaceTar(
 			}
 			if (manifests.length >= MAX_PROJECTS) {
 				throw new BackupRejectedError(
-					`This backup holds more than ${MAX_PROJECTS} Projects, which is more than a Workspace ` +
-						`is. It has not been read further.`
+					`This backup has more than ${MAX_PROJECTS} Projects, which is more than a Workspace ` +
+						`can hold.`
 				);
 			}
 			if (content.length > MAX_PROJECT_FILE_BYTES) {
 				throw new BackupRejectedError(
-					`“${path}” in this backup is ${describeBytes(content.length)}, and a ` +
-						`${PROJECT_FILE_NAME} is a short manifest rather than a document of that size.`
+					`“${path}” in this backup is ${describeBytes(content.length)}, which is far too large ` +
+						`for a ${PROJECT_FILE_NAME}.`
 				);
 			}
-			parseProjectFile(content, 'Nothing has been restored.');
+			parseProjectFile(content, 'Nothing was restored.');
 			manifests.push({ path, bytes: content });
 		}
 		for (const manifest of manifests) {
@@ -145,14 +143,13 @@ export async function restoreWorkspaceTar(
 			workspaceName: destination.name,
 			backupName: displayName,
 			notice:
-				`Restored into a new Workspace called “${destination.name}”. Your other Workspaces have ` +
-				`not been touched. A backup holds your work rather than a website, so turn Share Links on for this ` +
-				`Workspace again to make it one — and if you had made a Project available ` +
-				`offline, make its offline copy again.` +
+				`Restored into a new Workspace called “${destination.name}”. Your other Workspaces ` +
+				`aren't affected. Backups don't include Share Links or Projects made available ` +
+				`offline, so set those up again if you used them.` +
 				(declined.length === 0
 					? ''
 					: ` ${declined.length} ${declined.length === 1 ? 'Alignment' : 'Alignments'} in the ` +
-						`backup ${declined.length === 1 ? 'was' : 'were'} not restored, because this ` +
+						`backup ${declined.length === 1 ? "wasn't" : "weren't"} restored because this ` +
 						`Workspace already had one for the same Map Image: ${declined.join(', ')}.`)
 		};
 	} catch (cause) {

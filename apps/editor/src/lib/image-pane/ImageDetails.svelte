@@ -30,7 +30,7 @@
 
 	{#if showing}
 		<dl id="map-image-details" class="mt-2 grid gap-x-4 text-sm">
-			<dt class="font-medium">Pyramid</dt>
+			<dt class="font-medium">Image</dt>
 			<dd>
 				{pane.image.width} × {pane.image.height} pixels, {pane.tileSize}-pixel tiles, scale factors
 				{pane.image.tileZoomLevels.map((level) => level.scaleFactor).join(', ')}
