@@ -48,6 +48,7 @@ dependency at a time.
 | `@lucide/svelte`                 | ISC, with portions of Feather under MIT | Icons, one glyph at a time — **`apps/editor` only** (ADR-0016's icon amendment) |
 | `tailwindcss`                    | MIT           | Styling                                         |
 | `svelte`, `@sveltejs/*`          | MIT           | Framework and static adapter                    |
+| `axe-core`, `@axe-core/playwright` | MPL-2.0     | Accessibility checks in the browser tests — **development only, never distributed** |
 
 **`triiiceratops` is a dependency of `apps/viewer` alone**, and its three rows stay
 because that changes *where* it is redistributed and not *whether*. `apps/editor` dropped it with

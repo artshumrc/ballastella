@@ -21,20 +21,31 @@ const readStoredFile = (page: Page, path: string): Promise<string | null> =>
 export const readStoredJson = async <T>(page: Page, path: string): Promise<T | null> =>
 	JSON.parse((await readStoredFile(page, path)) ?? 'null');
 
-export const writeStoredFiles = (page: Page, files: Record<string, string>): Promise<void> =>
-	page.evaluate(async (files) => {
-		for (const [path, text] of Object.entries(files)) {
-			const segments = path.split('/');
-			let directory = await workspaceRoot();
-			for (const segment of segments.slice(0, -1)) {
-				directory = await directory.getDirectoryHandle(segment, { create: true });
+export const writeStoredFiles = (
+	page: Page,
+	files: Record<string, string | Uint8Array>
+): Promise<void> =>
+	page.evaluate(
+		async (files) => {
+			for (const [path, contents] of Object.entries(files)) {
+				const segments = path.split('/');
+				let directory = await workspaceRoot();
+				for (const segment of segments.slice(0, -1)) {
+					directory = await directory.getDirectoryHandle(segment, { create: true });
+				}
+				const file = await directory.getFileHandle(segments.at(-1)!, { create: true });
+				const writable = await file.createWritable();
+				await writable.write(typeof contents === 'string' ? contents : new Uint8Array(contents));
+				await writable.close();
 			}
-			const file = await directory.getFileHandle(segments.at(-1)!, { create: true });
-			const writable = await file.createWritable();
-			await writable.write(text);
-			await writable.close();
-		}
-	}, files);
+		},
+		Object.fromEntries(
+			Object.entries(files).map(([path, contents]) => [
+				path,
+				typeof contents === 'string' ? contents : [...contents]
+			])
+		)
+	);
 
 export const storedPaths = (page: Page): Promise<string[]> =>
 	page.evaluate(async () => {

@@ -210,6 +210,10 @@ Accessibility is an acceptance criterion inside every change that adds UI — ke
 focus management, announced status — not a pass at the end. A single accessibility pass at
 the end reliably becomes a graveyard.
 
+`e2e/accessibility.e2e.ts` runs axe against WCAG 2.1 AA in both apps, light and dark, on every
+push and pull request. It catches what a machine can; keyboard reach and focus order still need a
+person.
+
 ## Tests
 
 **The user's folder is the product**, so "after this sequence of actions

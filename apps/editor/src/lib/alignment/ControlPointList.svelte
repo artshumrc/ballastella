@@ -173,11 +173,10 @@
 							type="button"
 							class="min-w-0 flex-1 truncate text-left font-mono opacity-70 hover:underline"
 							title={pointReadout(point)}
-							aria-label={`Edit Control Point ${point.ordinal} coordinates`}
 							data-control-point-id={point.id}
 							onclick={() => startEdit(point)}
 						>
-							{pointReadout(point)}
+							<span class="sr-only">Edit Control Point {point.ordinal}: </span>{pointReadout(point)}
 						</button>
 					{/if}
 					<button
